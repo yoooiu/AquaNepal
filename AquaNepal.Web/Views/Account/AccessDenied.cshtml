@@ -1,0 +1,24 @@
+@{
+    Layout = "_LayoutAuth";
+    ViewData["Title"] = "Access denied";
+}
+
+<div class="auth-message">
+    <div class="auth-message-card">
+        <span class="service-icon"><i class="bi bi-shield-lock" aria-hidden="true"></i></span>
+        <h1>You don't have access to that page</h1>
+        <p class="muted">
+            Your account is signed in, but this section needs a different role.
+            Ask an administrator if you think you should have access.
+        </p>
+        <div class="d-flex flex-wrap gap-3 justify-content-center">
+            <a class="btn-aqua" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
+                Back to dashboard
+            </a>
+            <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn-aqua-outline">Sign out</button>
+            </form>
+        </div>
+    </div>
+</div>

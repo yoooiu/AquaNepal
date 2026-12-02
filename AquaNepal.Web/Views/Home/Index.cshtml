@@ -1,0 +1,314 @@
+@model HomeViewModel
+@inject IOptions<SiteInfo> Site
+@{
+    ViewData["Title"] = "Home";
+    ViewData["Description"] = "AquaNepal designs, installs and maintains freshwater, planted and reef aquariums across Kathmandu, Lalitpur and Bhaktapur.";
+    var site = Site.Value;
+}
+
+<!-- Hero -->
+<section class="hero">
+    <img class="hero-media" src="~/images/hero-aquarium.jpg"
+         alt="A large aquascaped aquarium with lush plants in a modern living room" />
+    <div class="hero-overlay"></div>
+
+    <div class="container hero-inner">
+        <div class="hero-copy">
+            <span class="hero-badge">
+                <i class="bi bi-droplet-half" aria-hidden="true"></i>
+                Nepal's aquarium specialists since 2018
+            </span>
+            <h1>Beautiful aquariums,<br />built and cared for.</h1>
+            <p class="hero-lead">
+                We design, install and maintain freshwater, planted and reef aquariums across the
+                Kathmandu Valley — with scheduled maintenance, healthy livestock and honest advice.
+            </p>
+            <div class="hero-actions">
+                <a class="btn-aqua btn-lg" asp-controller="Pages" asp-action="BookAppointment">
+                    <i class="bi bi-calendar2-check" aria-hidden="true"></i> Book an appointment
+                </a>
+                <a class="btn-glass btn-lg" asp-controller="Pages" asp-action="Services">Explore our services</a>
+            </div>
+            <ul class="hero-points">
+                @foreach (var point in Model.TrustPoints)
+                {
+                    <li><i class="bi bi-check2-circle" aria-hidden="true"></i> @point</li>
+                }
+            </ul>
+        </div>
+    </div>
+
+    <div class="hero-fade"></div>
+</section>
+
+<!-- Introduction -->
+<section class="section">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6">
+                <div class="media-frame reveal">
+                    <img src="~/images/showroom.jpg" alt="The AquaNepal showroom with rows of illuminated aquariums" />
+                    <div class="media-badge">
+                        <i class="bi bi-award" aria-hidden="true"></i>
+                        <div>
+                            <strong>8 years</strong>
+                            <span>keeping valley tanks healthy</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <span class="eyebrow">Who we are</span>
+                <h2 class="section-title">Aquarium care, handled by people who keep aquariums themselves.</h2>
+                <p class="section-lead mb-4">
+                    AquaNepal started as a two-person workshop in Lalitpur building planted tanks for
+                    friends. Today our team designs, installs and services aquariums for homes, offices,
+                    cafés and hotels — and we still do the water changes ourselves.
+                </p>
+                <ul class="check-list mb-4">
+                    <li><i class="bi bi-check2-circle" aria-hidden="true"></i> Custom builds planned around your space, budget and schedule</li>
+                    <li><i class="bi bi-check2-circle" aria-hidden="true"></i> Quarantined livestock and plants, checked before they reach your tank</li>
+                    <li><i class="bi bi-check2-circle" aria-hidden="true"></i> Written maintenance reports after every visit</li>
+                </ul>
+                <a class="btn-aqua-outline" asp-controller="Pages" asp-action="About">
+                    More about AquaNepal <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Featured services -->
+<section class="section section--tint">
+    <div class="container">
+        <div class="section-head section-head--center">
+            <span class="eyebrow">What we do</span>
+            <h2 class="section-title">Services for every kind of aquarium</h2>
+            <p class="section-lead">
+                From a first nano tank to a restaurant centrepiece, we cover installation,
+                scheduled maintenance, repairs and aquascaping.
+            </p>
+        </div>
+
+        <div class="row g-4">
+            @foreach (var service in Model.FeaturedServices)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <article class="aqua-card service-card h-100">
+                        <span class="service-icon"><i class="bi @service.Icon" aria-hidden="true"></i></span>
+                        <h3>@service.Title</h3>
+                        <p>@service.Description</p>
+                        <span class="service-price">@service.StartingPrice</span>
+                    </article>
+                </div>
+            }
+        </div>
+
+        <div class="text-center mt-5">
+            <a class="link-arrow" asp-controller="Pages" asp-action="Services">
+                See all services <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Featured categories -->
+<section class="section">
+    <div class="container">
+        <div class="row align-items-end g-4 mb-5">
+            <div class="col-lg-7">
+                <span class="eyebrow">From our shop</span>
+                <h2 class="section-title mb-0">Tanks, livestock and everything they need</h2>
+            </div>
+            <div class="col-lg-5 text-lg-end">
+                <a class="btn-aqua-outline" asp-controller="Pages" asp-action="Products">
+                    Browse products <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </a>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            @foreach (var category in Model.FeaturedCategories)
+            {
+                <div class="col-md-4">
+                    <article class="category-card">
+                        <span class="service-icon"><i class="bi @category.Icon" aria-hidden="true"></i></span>
+                        <h3>@category.Name</h3>
+                        <p>@category.Description</p>
+                        <span class="category-examples">@category.Examples</span>
+                    </article>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- Why choose us -->
+<section class="section section--navy">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6">
+                <span class="eyebrow">Why AquaNepal</span>
+                <h2 class="section-title">A specialist team, not a hobby shop counter.</h2>
+                <p class="section-lead mb-4">
+                    Aquariums fail slowly — through missed water changes, wrong stocking and
+                    equipment that was never sized for the tank. Our job is to make sure none of
+                    that happens to yours.
+                </p>
+
+                <div class="row g-4">
+                    <div class="col-sm-6">
+                        <div class="feature-item">
+                            <span class="feature-icon"><i class="bi bi-people" aria-hidden="true"></i></span>
+                            <div>
+                                <h4>One team, start to finish</h4>
+                                <p>The people who design your tank are the ones who maintain it.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="feature-item">
+                            <span class="feature-icon"><i class="bi bi-shield-check" aria-hidden="true"></i></span>
+                            <div>
+                                <h4>Health-checked livestock</h4>
+                                <p>Quarantined fish and plants, with water parameters matched to your tank.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="feature-item">
+                            <span class="feature-icon"><i class="bi bi-clock-history" aria-hidden="true"></i></span>
+                            <div>
+                                <h4>Scheduled, not forgotten</h4>
+                                <p>Recurring maintenance with reminders, so visits never slip.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="feature-item">
+                            <span class="feature-icon"><i class="bi bi-truck" aria-hidden="true"></i></span>
+                            <div>
+                                <h4>Valley-wide service</h4>
+                                <p>Kathmandu, Lalitpur and Bhaktapur, with equipment and stock in hand.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="media-frame reveal">
+                    <img src="~/images/service-maintenance.jpg"
+                         alt="An AquaNepal technician cleaning and checking a large aquarium" />
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Stats -->
+<section class="stat-band">
+    <div class="container">
+        <div class="stat-grid">
+            @foreach (var stat in Model.Stats)
+            {
+                <div>
+                    <span class="stat-value">@stat.Value</span>
+                    <span class="stat-label">@stat.Label</span>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- Testimonials -->
+<section class="section">
+    <div class="container">
+        <div class="section-head section-head--center">
+            <span class="eyebrow">Customer stories</span>
+            <h2 class="section-title">Tanks we look after, people we work with</h2>
+        </div>
+
+        <div class="row g-4">
+            @foreach (var testimonial in Model.Testimonials)
+            {
+                <div class="col-md-4">
+                    <article class="testimonial-card">
+                        <div class="stars" aria-label="@testimonial.Rating out of 5 stars">
+                            @for (var i = 0; i < testimonial.Rating; i++)
+                            {
+                                <i class="bi bi-star-fill" aria-hidden="true"></i>
+                            }
+                        </div>
+                        <p class="testimonial-quote">&ldquo;@testimonial.Quote&rdquo;</p>
+                        <div class="testimonial-person">
+                            <span class="avatar-initials" aria-hidden="true">
+                                @testimonial.CustomerName.Substring(0, 1)
+                            </span>
+                            <div>
+                                <strong>@testimonial.CustomerName</strong>
+                                <span>@testimonial.Location</span>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- Booking CTA -->
+<section class="cta-band">
+    <div class="container">
+        <div class="cta-inner">
+            <div class="cta-content">
+                <span class="eyebrow">Ready when you are</span>
+                <h2>Let's plan your aquarium — or fix the one you have.</h2>
+                <p>
+                    Tell us about your space and what you have in mind. We'll suggest a tank,
+                    a maintenance plan and a clear price in Nepalese Rupees before any work starts.
+                </p>
+                <div class="cta-actions">
+                    <a class="btn-aqua btn-lg" asp-controller="Pages" asp-action="BookAppointment">
+                        <i class="bi bi-calendar2-check" aria-hidden="true"></i> Request an appointment
+                    </a>
+                    <a class="btn-glass btn-lg" href="tel:@site.Mobile.Replace(" ", string.Empty)">
+                        <i class="bi bi-telephone" aria-hidden="true"></i> @site.Mobile
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Contact strip -->
+<section class="section section--tint">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="info-card">
+                    <span class="service-icon"><i class="bi bi-telephone" aria-hidden="true"></i></span>
+                    <h3>Call or WhatsApp</h3>
+                    <a href="tel:@site.Mobile.Replace(" ", string.Empty)">@site.Mobile</a>
+                    <a href="tel:@site.Phone.Replace(" ", string.Empty)">@site.Phone</a>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="info-card">
+                    <span class="service-icon"><i class="bi bi-geo-alt" aria-hidden="true"></i></span>
+                    <h3>Showroom</h3>
+                    <p>@site.Address</p>
+                    <p>@site.ServiceArea</p>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="info-card">
+                    <span class="service-icon"><i class="bi bi-clock-history" aria-hidden="true"></i></span>
+                    <h3>Opening hours</h3>
+                    <p>@site.OpeningHours</p>
+                    <p>@site.ClosedNote</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

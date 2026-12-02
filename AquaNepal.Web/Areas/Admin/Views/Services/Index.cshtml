@@ -1,0 +1,123 @@
+@model ServiceListViewModel
+@{
+    ViewData["Title"] = "Services";
+}
+
+<div class="admin-page-head">
+    <div>
+        <p class="admin-eyebrow">Catalogue</p>
+        <h1>Services</h1>
+        <p class="admin-lead">Every visit the team offers, with the duration and starting price used when an appointment is booked.</p>
+    </div>
+    <a class="btn-aqua" asp-area="Admin" asp-controller="Services" asp-action="Create">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> New service
+    </a>
+</div>
+
+<section class="admin-card">
+    <div class="admin-card-head">
+        <div>
+            <h2>@Model.ActiveCount bookable service(s)</h2>
+            <p>@(Model.IncludeInactive ? "Showing paused services too" : "Paused services are hidden")</p>
+        </div>
+
+        <form asp-area="Admin" asp-controller="Services" asp-action="Index" method="get" class="admin-search-form" role="search">
+            <input type="hidden" name="includeInactive" value="@(Model.IncludeInactive ? "true" : "false")" />
+            <div class="admin-search">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input type="search" name="q" value="@Model.Query" placeholder="Search services…" aria-label="Search services" />
+            </div>
+            <button type="submit" class="btn-aqua btn-sm-aqua">Search</button>
+            <a class="btn-aqua-outline btn-sm-aqua"
+               asp-area="Admin" asp-controller="Services" asp-action="Index"
+               asp-route-q="@Model.Query" asp-route-includeInactive="@(Model.IncludeInactive ? "false" : "true")">
+                @(Model.IncludeInactive ? "Hide paused" : "Show paused")
+            </a>
+        </form>
+    </div>
+
+    @if (Model.Services.Count == 0)
+    {
+        <div class="empty-state">
+            <i class="bi bi-tags" aria-hidden="true"></i>
+            <h3>No services here yet</h3>
+            <p>Add the services customers can book, such as cleaning or installation.</p>
+            <a class="btn-aqua" asp-area="Admin" asp-controller="Services" asp-action="Create">Add a service</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Service</th>
+                        <th scope="col">Starting price</th>
+                        <th scope="col">Visit length</th>
+                        <th scope="col">Bookings</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var service in Model.Services)
+                    {
+                        <tr>
+                            <td>
+                                <strong><i class="bi @service.Icon" aria-hidden="true"></i> @service.Name</strong>
+                                <span class="admin-table-sub">@service.Description</span>
+                            </td>
+                            <td class="text-nowrap">@AppointmentDisplay.Money(service.BasePrice)</td>
+                            <td class="text-nowrap">@AppointmentDisplay.Duration(service.DurationMinutes)</td>
+                            <td>@service.AppointmentCount</td>
+                            <td>
+                                <span class="status-pill @(service.IsActive ? "is-active" : "is-inactive")">
+                                    @(service.IsActive ? "Bookable" : "Paused")
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <div class="admin-row-actions">
+                                    <a class="admin-icon-button" asp-area="Admin" asp-controller="Services" asp-action="Edit" asp-route-id="@service.Id"
+                                       title="Edit @service.Name" aria-label="Edit @service.Name">
+                                        <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                    </a>
+                                    <form asp-area="Admin" asp-controller="Services" asp-action="SetActive" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@service.Id" />
+                                        <input type="hidden" name="isActive" value="@(service.IsActive ? "false" : "true")" />
+                                        <button type="submit" class="admin-icon-button" title="@(service.IsActive ? "Pause" : "Resume") @service.Name"
+                                                aria-label="@(service.IsActive ? "Pause" : "Resume") @service.Name">
+                                            <i class="bi @(service.IsActive ? "bi-pause-circle" : "bi-play-circle")" aria-hidden="true"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<div class="row g-4 mt-1">
+    <div class="col-lg-8">
+        <section class="admin-card">
+            <h2 class="admin-card-title">How the catalogue is used</h2>
+            <p class="module-note mb-0">
+                The price is a starting point, not a fixed quote: the estimated cost on an appointment
+                can be changed for the individual visit. The duration decides the end time of a booking
+                and is what stops a technician being double-booked.
+            </p>
+        </section>
+    </div>
+    <div class="col-lg-4">
+        <section class="admin-card">
+            <h2 class="admin-card-title">Pausing a service</h2>
+            <p class="module-note mb-0">
+                A paused service disappears from the public booking form and cannot be chosen for new
+                appointments. Existing bookings keep their price and remain on record.
+            </p>
+        </section>
+    </div>
+</div>

@@ -1,0 +1,176 @@
+@model AppointmentListViewModel
+@{
+    ViewData["Title"] = "Appointments";
+    var scopes = new[] { "upcoming", "today", "past", "all" };
+}
+
+<div class="admin-page-head">
+    <div>
+        <p class="admin-eyebrow">Bookings</p>
+        <h1>Appointments</h1>
+        <p class="admin-lead">Every visit on the schedule. A technician cannot be booked for two overlapping appointments.</p>
+    </div>
+    <a class="btn-aqua" asp-area="Admin" asp-controller="Appointments" asp-action="Create">
+        <i class="bi bi-calendar2-plus" aria-hidden="true"></i> New appointment
+    </a>
+</div>
+
+<section class="admin-card">
+    <div class="admin-card-head">
+        <div>
+            <h2>@Model.TotalCount appointment(s)</h2>
+            <p>@AppointmentDisplay.ScopeLabel(Model.Filter.Scope) &middot; page @Model.Filter.Page of @Model.TotalPages</p>
+        </div>
+
+        <form asp-area="Admin" asp-controller="Appointments" asp-action="Index" method="get" class="admin-search-form" role="search">
+            <input type="hidden" name="scope" value="@Model.Filter.Scope" />
+            <div class="admin-search">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input type="search" name="q" value="@Model.Filter.Query" placeholder="Reference, name or phone…" aria-label="Search appointments" />
+            </div>
+            <select name="status" class="form-select admin-filter-select" aria-label="Filter by status">
+                <option value="">All statuses</option>
+                @foreach (var status in Enum.GetValues<AppointmentStatus>())
+                {
+                    <option value="@status" selected="@(Model.Filter.Status == status ? "selected" : null)">
+                        @AppointmentStatusRules.Label(status)
+                    </option>
+                }
+            </select>
+            <button type="submit" class="btn-aqua btn-sm-aqua">Filter</button>
+            <a class="btn-aqua-outline btn-sm-aqua" asp-area="Admin" asp-controller="Appointments" asp-action="Index">Reset</a>
+        </form>
+    </div>
+
+    <nav class="admin-filter-tabs" aria-label="Appointment period">
+        @foreach (var scope in scopes)
+        {
+            <a class="admin-filter-tab @(Model.Filter.Scope == scope ? "is-current" : string.Empty)"
+               asp-area="Admin" asp-controller="Appointments" asp-action="Index"
+               asp-route-scope="@scope" asp-route-q="@Model.Filter.Query" asp-route-status="@Model.Filter.Status">
+                @AppointmentDisplay.ScopeLabel(scope)
+            </a>
+        }
+    </nav>
+
+    @if (Model.Appointments.Count == 0)
+    {
+        <div class="empty-state">
+            <i class="bi bi-calendar2-week" aria-hidden="true"></i>
+            @if (Model.TotalCount == 0 && string.IsNullOrWhiteSpace(Model.Filter.Query) && Model.Filter.Status is null)
+            {
+                <h3>No appointments in this period</h3>
+                <p>Book a visit, or switch to “All” to see completed and cancelled bookings.</p>
+                <a class="btn-aqua" asp-area="Admin" asp-controller="Appointments" asp-action="Create">Book an appointment</a>
+            }
+            else
+            {
+                <h3>No appointments match these filters</h3>
+                <p>Try a different period, status or search term.</p>
+                <a class="btn-aqua-outline" asp-area="Admin" asp-controller="Appointments" asp-action="Index">Clear filters</a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th scope="col">When</th>
+                        <th scope="col">Customer</th>
+                        <th scope="col">Service</th>
+                        <th scope="col">Technician</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="text-end">Estimate</th>
+                        <th scope="col" class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var appointment in Model.Appointments)
+                    {
+                        <tr>
+                            <td class="text-nowrap">
+                                <strong>@appointment.AppointmentDate.ToString("ddd d MMM yyyy")</strong>
+                                <span class="admin-table-sub">@AppointmentDisplay.TimeRange(appointment.StartTime, appointment.EndTime)</span>
+                            </td>
+                            <td>
+                                <strong>@appointment.CustomerName</strong>
+                                <span class="admin-table-sub">@appointment.CustomerPhone</span>
+                            </td>
+                            <td>@appointment.ServiceName</td>
+                            <td>
+                                @if (string.IsNullOrWhiteSpace(appointment.TechnicianName))
+                                {
+                                    <span class="text-muted">Unassigned</span>
+                                }
+                                else
+                                {
+                                    @appointment.TechnicianName
+                                }
+                            </td>
+                            <td>
+                                <span class="status-pill @AppointmentStatusRules.CssClass(appointment.Status)">
+                                    @AppointmentStatusRules.Label(appointment.Status)
+                                </span>
+                            </td>
+                            <td class="text-end text-nowrap">@AppointmentDisplay.Money(appointment.EstimatedCost)</td>
+                            <td class="text-end">
+                                <div class="admin-row-actions">
+                                    <a class="admin-icon-button" asp-area="Admin" asp-controller="Appointments" asp-action="Details" asp-route-id="@appointment.Id"
+                                       title="Open @appointment.ReferenceNumber" aria-label="Open appointment @appointment.ReferenceNumber">
+                                        <i class="bi bi-eye" aria-hidden="true"></i>
+                                    </a>
+                                    <a class="admin-icon-button" asp-area="Admin" asp-controller="Appointments" asp-action="Edit" asp-route-id="@appointment.Id"
+                                       title="Edit @appointment.ReferenceNumber" aria-label="Edit appointment @appointment.ReferenceNumber">
+                                        <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="admin-pagination" aria-label="Appointment pages">
+                @if (Model.HasPrevious)
+                {
+                    <a class="admin-page-link" asp-area="Admin" asp-controller="Appointments" asp-action="Index"
+                       asp-route-q="@Model.Filter.Query" asp-route-status="@Model.Filter.Status"
+                       asp-route-scope="@Model.Filter.Scope" asp-route-page="@(Model.Filter.Page - 1)" rel="prev">
+                        <i class="bi bi-chevron-left" aria-hidden="true"></i> Previous
+                    </a>
+                }
+                else
+                {
+                    <span class="admin-page-link is-disabled"><i class="bi bi-chevron-left" aria-hidden="true"></i> Previous</span>
+                }
+
+                @for (var number = 1; number <= Model.TotalPages; number++)
+                {
+                    <a class="admin-page-link @(number == Model.Filter.Page ? "is-current" : string.Empty)"
+                       asp-area="Admin" asp-controller="Appointments" asp-action="Index"
+                       asp-route-q="@Model.Filter.Query" asp-route-status="@Model.Filter.Status"
+                       asp-route-scope="@Model.Filter.Scope" asp-route-page="@number"
+                       aria-current="@(number == Model.Filter.Page ? "page" : null)">@number</a>
+                }
+
+                @if (Model.HasNext)
+                {
+                    <a class="admin-page-link" asp-area="Admin" asp-controller="Appointments" asp-action="Index"
+                       asp-route-q="@Model.Filter.Query" asp-route-status="@Model.Filter.Status"
+                       asp-route-scope="@Model.Filter.Scope" asp-route-page="@(Model.Filter.Page + 1)" rel="next">
+                        Next <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                    </a>
+                }
+                else
+                {
+                    <span class="admin-page-link is-disabled">Next <i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+                }
+            </nav>
+        }
+    }
+</section>

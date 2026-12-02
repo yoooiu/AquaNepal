@@ -1,0 +1,77 @@
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
+
+    string Active(string name) => controller.Equals(name, StringComparison.OrdinalIgnoreCase) ? "admin-nav-link active" : "admin-nav-link";
+    string ActiveAction(string name, string actionName) =>
+        controller.Equals(name, StringComparison.OrdinalIgnoreCase) &&
+        action.Equals(actionName, StringComparison.OrdinalIgnoreCase) ? "admin-nav-link active" : "admin-nav-link";
+}
+
+<aside class="admin-sidebar" id="adminSidebar" aria-label="Admin navigation">
+    <div class="admin-brand">
+        <span class="brand-mark"><i class="bi bi-droplet-half"></i></span>
+        <span class="admin-brand-text">
+            Aqua<span>Nepal</span>
+            <small>Admin</small>
+        </span>
+    </div>
+
+    <nav class="admin-nav">
+        <p class="admin-nav-label">Overview</p>
+        <a class="@ActiveAction("Dashboard", "Index")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
+            <i class="bi bi-grid" aria-hidden="true"></i><span>Dashboard</span>
+        </a>
+
+        @if (User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Manager) ||
+             User.IsInRole(AppRoles.Staff) || User.IsInRole(AppRoles.Receptionist))
+        {
+            <a class="@Active("Customers")" asp-area="Admin" asp-controller="Customers" asp-action="Index">
+                <i class="bi bi-person-badge" aria-hidden="true"></i><span>Customers</span>
+            </a>
+        }
+
+        @if (User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Manager) ||
+             User.IsInRole(AppRoles.Staff) || User.IsInRole(AppRoles.Receptionist) ||
+             User.IsInRole(AppRoles.Technician))
+        {
+            <a class="@Active("Appointments")" asp-area="Admin" asp-controller="Appointments" asp-action="Index">
+                <i class="bi bi-calendar2-week" aria-hidden="true"></i><span>Appointments</span>
+            </a>
+        }
+
+        @if (User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Manager))
+        {
+            <a class="@Active("Services")" asp-area="Admin" asp-controller="Services" asp-action="Index">
+                <i class="bi bi-tags" aria-hidden="true"></i><span>Services</span>
+            </a>
+        }
+
+        @if (User.IsInRole(AppRoles.Admin))
+        {
+            <a class="@Active("Staff")" asp-area="Admin" asp-controller="Staff" asp-action="Index">
+                <i class="bi bi-people" aria-hidden="true"></i><span>Staff accounts</span>
+            </a>
+        }
+
+        <p class="admin-nav-label">Coming next</p>
+        <span class="admin-nav-link is-disabled" title="Phase 5">
+            <i class="bi bi-water" aria-hidden="true"></i><span>Aquariums</span><em>P5</em>
+        </span>
+        <span class="admin-nav-link is-disabled" title="Phase 7">
+            <i class="bi bi-box" aria-hidden="true"></i><span>Inventory</span><em>P7</em>
+        </span>
+        <span class="admin-nav-link is-disabled" title="Phase 9">
+            <i class="bi bi-receipt" aria-hidden="true"></i><span>Invoices</span><em>P9</em>
+        </span>
+        <span class="admin-nav-link is-disabled" title="Phase 10">
+            <i class="bi bi-graph-up" aria-hidden="true"></i><span>Reports</span><em>P10</em>
+        </span>
+    </nav>
+
+    <div class="admin-sidebar-footer">
+        <a class="admin-nav-link" asp-area="" asp-controller="Home" asp-action="Index">
+            <i class="bi bi-arrow-up-right" aria-hidden="true"></i><span>View website</span>
+        </a>
+    </div>
+</aside>

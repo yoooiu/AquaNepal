@@ -1,0 +1,31 @@
+@{
+    var success = TempData["Success"] as string;
+    var error = TempData["Error"] as string;
+    var warning = TempData["Warning"] as string;
+}
+@if (!string.IsNullOrWhiteSpace(success) || !string.IsNullOrWhiteSpace(error) || !string.IsNullOrWhiteSpace(warning))
+{
+    <div class="container alert-stack">
+        @if (!string.IsNullOrWhiteSpace(success))
+        {
+            <div class="alert-aqua" role="status" data-auto-dismiss>
+                <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                <span>@success</span>
+            </div>
+        }
+        @if (!string.IsNullOrWhiteSpace(error))
+        {
+            <div class="alert-aqua is-error" role="alert">
+                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                <span>@error</span>
+            </div>
+        }
+        @if (!string.IsNullOrWhiteSpace(warning))
+        {
+            <div class="alert-aqua is-warning" role="status">
+                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                <span>@warning</span>
+            </div>
+        }
+    </div>
+}

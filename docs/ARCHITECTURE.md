@@ -1,0 +1,277 @@
+# AquaNepal — System Architecture & Roadmap
+
+AquaNepal is an aquarium business management system for a Kathmandu Valley aquarium
+company. It combines a public marketing website with a secure, role-based back office
+covering bookings, aquariums, maintenance, inventory, billing and reporting.
+
+This document is the design reference for the build. **Phases 1–4 are implemented**;
+later phases are added one module at a time, each with its own migration.
+
+---
+
+## 1. Technology stack
+
+| Layer | Technology |
+| --- | --- |
+| Backend | ASP.NET Core MVC (.NET 10, C#) |
+| Views | Razor `.cshtml`, HTML5, CSS3, vanilla JavaScript |
+| UI | Bootstrap 5, Bootstrap Icons, custom ocean theme (`wwwroot/css/site.css`) |
+| Database | Microsoft SQL Server (LocalDB for development, full SQL Server for deployment) |
+| ORM | Entity Framework Core 10 (SQL Server provider, code-first migrations) |
+| Auth | ASP.NET Core Identity (cookie authentication, hashed passwords) |
+| Charts | Chart.js (dashboard and reports) |
+| Currency | Nepalese Rupees (NPR), `decimal(18,2)` |
+
+No SPA framework, no Node build step, no payment gateway in the initial scope.
+
+---
+
+## 2. Solution layout
+
+```
+AquaNepal.slnx
+dotnet-tools.json                  dotnet-ef pinned to the EF Core version
+docs/ARCHITECTURE.md               this document
+AquaNepal.Web/
+  Program.cs                       DI, Identity, EF Core, pipeline, DB bootstrap
+  appsettings.json                 connection string + public company details
+  Data/
+    ApplicationDbContext.cs        EF Core context (Identity + business entities)
+    DatabaseInitializer.cs         migrations on startup (dev) + role seeding
+  Models/
+    SiteInfo.cs                    strongly typed public contact settings
+    Entities/                      EF Core entities (ApplicationUser, Customer, ...)
+    ViewModels/                    view-only models passed to Razor views
+  Services/                        business logic (one service per module)
+    IPublicContentService.cs
+    PublicContentService.cs
+  Controllers/                     thin controllers; no business logic
+    HomeController.cs
+    PagesController.cs
+  Views/
+    _ViewImports.cshtml, _ViewStart.cshtml
+    Shared/_LayoutPublic.cshtml    public website shell
+    Shared/_LayoutAdmin.cshtml     admin shell (Phase 2)
+    Shared/_PublicNavbar.cshtml, _PublicFooter.cshtml, _PageHeader.cshtml, _Alerts.cshtml
+    Home/, Pages/                  public pages (including the booking form)
+    Areas/Admin/...                admin views: dashboard, staff, customers, services, appointments
+  wwwroot/
+    css/site.css, js/site.js
+    images/                        hero, gallery and section imagery
+    lib/                           Bootstrap, Bootstrap Icons, jQuery validation
+```
+
+### Architectural rules
+
+1. **Controllers stay thin.** They validate the request, call a service, and return a
+   view or redirect with a `TempData` message.
+2. **Services own business logic.** One interface per module (`ICustomerService`,
+   `IAppointmentService`, ...) registered with dependency injection.
+3. **Entities are never posted directly from forms.** Each form has a view model with its
+   own validation attributes.
+4. **Repository pattern is not used.** EF Core's `DbContext` and `DbSet` already provide
+   unit-of-work and repository semantics; adding another layer would add code without value.
+5. **Areas** separate the public site from `/Admin`, so the two layouts and navigation
+   never mix.
+6. **Shared partials** for page headers, alerts, empty states, tables and pagination keep
+   the views consistent.
+
+---
+
+## 3. Database design
+
+All tables use `int` identity primary keys, foreign keys with explicit delete behaviour,
+and `decimal(18,2)` for money. Reference data uses unique indexes (SKU, invoice number,
+appointment reference). Business records carry `CreatedAt`/`UpdatedAt`; entities that
+users delete use `IsDeleted` soft deletion so history and reports stay intact.
+
+### Identity & staff
+
+| Entity | Key fields | Relationships |
+| --- | --- | --- |
+| `ApplicationUser` | FullName, Email, PhoneNumber, IsActive, CreatedAt | Identity user; 1–1 optional `Employee` |
+| `Employee` | FullName, JobTitle, Phone, Email, Salary, JoiningDate, IsActive, UserId? | N–1 `ApplicationUser`; 1–N appointments, maintenance records |
+
+Roles seeded: **Admin, Manager, Staff, Technician, Receptionist**.
+
+### Customers & aquariums
+
+| Entity | Key fields | Relationships |
+| --- | --- | --- |
+| `Customer` | FullName, PhoneNumber (display), PhoneNormalized (duplicate key), Email, Address, City, Notes, IsActive, CreatedAt, UpdatedAt | 1–N Aquariums, Appointments, Invoices |
+| `Aquarium` | Code, Name, TankType, LengthCm, WidthCm, HeightCm, VolumeLitres, Location, InstalledOn, MaintenanceFrequency, Condition, Notes | N–1 Customer; 1–N Equipment, Inhabitants, WaterRecords, MaintenanceSchedules |
+| `AquariumEquipment` | Name, EquipmentType, Brand, InstalledOn, WarrantyUntil, Notes | N–1 Aquarium |
+| `AquariumInhabitant` | Quantity, AddedOn, Notes, ProductId? | N–1 Aquarium, N–1 Product (livestock) |
+| `WaterParameterRecord` | RecordedAt, TemperatureC, Ph, Ammonia, Nitrite, Nitrate, Salinity, Notes | N–1 Aquarium |
+| `MaintenanceSchedule` | Frequency, IntervalDays, NextDueDate, IsActive, Notes | N–1 Aquarium, N–1 Employee (technician) |
+| `MaintenanceRecord` | CompletedOn, WaterChangePercent, TasksDone flags, Observations, Status | N–1 Aquarium, N–1 Employee, N–1 `MaintenanceSchedule`? |
+
+### Services & appointments
+
+| Entity | Key fields | Relationships |
+| --- | --- | --- |
+| `Service` | Name, Slug (unique), Description, BasePrice, DurationMinutes, IsActive, Icon | 1–N Appointments, InvoiceItems |
+| `Appointment` | ReferenceNumber (unique), AppointmentDate, StartTime, EndTime, Status, AquariumType, Requirements, EstimatedCost, AdminNotes | N–1 Customer, Service, ApplicationUser (technician) |
+
+`Status` enum: Pending → Confirmed → InProgress → Completed, plus Cancelled/Rejected.
+The stage changes are validated by `AppointmentStatusRules`, so a Pending booking cannot
+jump straight to Completed and a finished booking cannot be edited.
+
+**Booking rules.** The end time is stored rather than recalculated, so changing a service’s
+duration never rewrites history. When a technician is assigned, the service layer checks
+their other Pending/Confirmed/InProgress appointments for that day and rejects an overlapping
+window; back-to-back visits (one ending exactly when the next starts) are allowed. A booking
+can be recorded without a technician (a public request) but cannot be **confirmed** until
+one is assigned. The eight advertised services are seeded as reference data on first run,
+and appointments may only be booked against an active service.
+
+### Inventory & purchasing
+
+| Entity | Key fields | Relationships |
+| --- | --- | --- |
+| `ProductCategory` | Name, Description, IsLivestock | 1–N Products |
+| `Product` | SKU (unique), Name, Description, CostPrice, SellingPrice, StockQuantity, MinimumStockLevel, ImageUrl, IsActive | N–1 Category, Supplier; 1–N StockTransactions, InvoiceItems |
+| `StockTransaction` | Type (StockIn/StockOut/Adjustment/Sale/Return/Mortality), Quantity, UnitCost, Reference, Notes, CreatedAt | N–1 Product, ApplicationUser |
+| `Supplier` | Name, ContactPerson, Phone, Email, Address, Notes, IsActive | 1–N Products, Purchases |
+| `Purchase` | PurchaseNumber, PurchaseDate, TotalAmount, AmountPaid, Status | N–1 Supplier; 1–N PurchaseItems |
+| `PurchaseItem` | Quantity, UnitCost, LineTotal | N–1 Purchase, Product |
+
+Stock is **never overwritten**: every movement is a `StockTransaction` row and
+`Product.StockQuantity` is updated in the same transaction.
+
+### Billing & expenses
+
+| Entity | Key fields | Relationships |
+| --- | --- | --- |
+| `Invoice` | InvoiceNumber (unique), InvoiceDate, DueDate, SubTotal, DiscountAmount, TaxRate, TaxAmount, TotalAmount, AmountPaid, BalanceDue, Status | N–1 Customer; 1–N InvoiceItems, Payments |
+| `InvoiceItem` | ItemType (Product/Service), Description, Quantity, UnitPrice, Discount, LineTotal | N–1 Invoice, Product?, Service? |
+| `Payment` | Amount, PaidOn, Method, Reference | N–1 Invoice, ApplicationUser |
+| `Expense` | Category, Amount, ExpenseDate, Description, PaymentMethod, ReceiptReference | 1–N (no parent) |
+
+Payment status is derived from paid total vs invoice total (Unpaid / PartiallyPaid / Paid).
+
+### Cross-cutting
+
+| Entity | Purpose |
+| --- | --- |
+| `Notification` | In-app alerts: new bookings, overdue maintenance, low stock, unpaid invoices |
+| `AuditLog` | Actor, action, entity, timestamp — powers the dashboard "recent activity" feed |
+
+### Suggested indexes
+
+- `Customer(Phone)`, `Customer(Email)` — lookup and duplicate prevention.
+- `Appointment(AppointmentDate, Status)`, `Appointment(ReferenceNumber)` unique.
+- `Aquarium(CustomerId)`, `MaintenanceSchedule(NextDueDate, IsActive)`.
+- `Product(SKU)` unique, `Product(CategoryId)`, `Product(StockQuantity)` for low-stock queries.
+- `StockTransaction(ProductId, CreatedAt)`, `Invoice(CustomerId, InvoiceDate)`,
+  `Invoice(Status)`, `Payment(InvoiceId)`, `Expense(ExpenseDate)`.
+
+---
+
+## 4. UI / UX system
+
+- **Palette:** deep navy `#031A28` → `#073D52`, aqua `#14B1C4`, turquoise `#3CCFDD`,
+  pale aqua surfaces `#F0FBFD`, white cards, muted slate text. Navy carries structure,
+  aqua carries action; nothing else is saturated.
+- **Type:** Segoe UI / system sans, tight letter-spacing on headings, generous line height.
+- **Shape:** 22 px cards, 999 px pill buttons, hairline `#E2EEF2` borders, layered soft
+  shadows, 6 px hover lift.
+- **Navigation:** public site uses a transparent-over-hero navbar that turns solid on
+  scroll and collapses into a full-width panel on mobile. Admin uses a fixed navy sidebar
+  (collapsible to icons) with a light content area.
+- **Feedback:** shared alert partial for success/error, validation summaries on every form,
+  skeleton/spinner states on async tables, illustrated empty states, 404 page.
+- **Data display:** Bootstrap tables wrapped in search/sort/paginated panels; Chart.js
+  canvases on the dashboard and reports.
+- **Accessibility:** semantic landmarks, visible focus rings, `aria-label`s on icon-only
+  controls, AA contrast on text, `prefers-reduced-motion` respected.
+
+---
+
+## 5. Development roadmap
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| 1 | Solution setup, SQL Server connection, Identity schema, ocean theme, public layout + navigation, home page and public pages | **Implemented** |
+| 2 | Login/logout, role-based authorization, admin shell (collapsible sidebar), staff accounts, dashboard cards and charts from SQL Server | **Implemented** |
+| 3 | Customer management (CRM): list with search + pagination, create/edit forms, customer profile page | **Implemented** |
+| 4 | Services catalogue, appointment booking with slot/technician conflict checks, public booking form | **Implemented** |
+| 5 | Aquarium & tank management, equipment, inhabitants, water parameters | Planned |
+| 6 | Maintenance schedules, records, reminders, overdue tracking | Planned |
+| 7 | Products, categories, stock transactions, suppliers' product links, fish/livestock + mortality | Planned |
+| 8 | Suppliers, purchases and purchase-driven stock-in | Planned |
+| 9 | Invoices, payments, expenses, printable invoices | Planned |
+| 10 | Reports, notifications, final UI polish, seed/demo data | Planned |
+
+Each phase ends with `dotnet build`, a database migration applied, and a manual check of
+the affected pages before moving on.
+
+---
+
+## 6. Database & running the project
+
+This machine uses **SQL Server Express** on instance `7RU7H\SQLSERVER` with SQL authentication.
+
+| Setting | Value |
+| --- | --- |
+| Server | `7RU7H\SQLSERVER` |
+| Database | `AquaNepalDb` |
+| Login | `gun` (sysadmin) |
+| Password | stored in .NET user-secrets — never in `appsettings.json` |
+
+The connection string lives in user-secrets for the `AquaNepal.Web` project:
+
+```bash
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" \
+  "Server=7RU7H\SQLSERVER;Database=AquaNepalDb;User Id=gun;Password=<password>;MultipleActiveResultSets=true;TrustServerCertificate=True" \
+  --project AquaNepal.Web
+```
+
+`appsettings.json` keeps the LocalDB connection string as a fallback for a machine without
+this SQL Server instance. In Development the user-secret value overrides it and the app
+applies pending migrations at startup.
+
+### Run
+
+```bash
+cd D:\AquaNepal
+dotnet tool restore                       # restores the pinned dotnet-ef tool
+dotnet ef database update --project AquaNepal.Web   # only needed for a fresh database
+dotnet run --project AquaNepal.Web
+```
+
+Connection string values are resolved in this order: user-secrets (Development) →
+`appsettings.Development.json` → `appsettings.json`.
+
+### Inspect the database
+
+In SSMS connect to **`7RU7H\SQLSERVER`** with **SQL Server Authentication**, login `gun`,
+then open **Databases → AquaNepalDb → Tables**. The same database is what the running app
+uses, so anything you change there is visible in the app.
+
+## 7. Tests
+
+`tests/AquaNepal.Tests` is an xUnit project that runs against the real application:
+
+```bash
+cd D:\AquaNepal
+dotnet test AquaNepal.slnx
+```
+
+| Test file | Covers |
+| --- | --- |
+| `Validation/ViewModelValidationTests` | Login and staff form validation (required fields, email format, password length, password match) |
+| `Services/PublicContentServiceTests` | Public site content: service count, gallery asset paths, FAQ completeness |
+| `Integration/AuthenticationTests` | Anonymous access redirects, sign-in with wrong/valid credentials, sign-out, anti-forgery |
+| `Integration/AuthorizationAndStaffTests` | Technician can open the dashboard but is denied staff management; admin can create a staff account with a role; invalid input is rejected |
+| `Services/PhoneNumberNormalizerTests` | Nepali phone formats (+977, 00977, spaces, dashes, trunk 0) normalise to one comparison key; mobiles must be 10 digits, landlines 8–9 |
+| `Services/CustomerServiceTests` | Customer rules: trimmed storage, duplicate phone rejection across formats, search across name/phone/email/city, pagination, update conflicts, activate/deactivate |
+| `Integration/CustomerManagementTests` | Customer HTTP flows: anonymous redirect, create + profile page, list search, duplicate phone error, invalid form, edit + deactivate, role restrictions (technician denied, manager allowed) |
+| `Services/ServiceCatalogueServiceTests` | Catalogue rules: trimmed values, unique slugs, updating a service, pausing removes it from booking options, search |
+| `Services/AppointmentServiceTests` | Booking rules: end time from duration, overlapping technician slots rejected, back-to-back and other-technician slots allowed, cancelled slots reusable, past dates and paused services rejected, status life cycle, completed bookings locked, filtering, public booking customer reuse |
+| `Integration/AppointmentBookingTests` | Appointment HTTP flows: anonymous redirect, book + confirm, conflict error, public request and confirmation page, invalid public form, technician may open appointments but not the service catalogue |
+
+Integration tests host the real pipeline (routing, Identity, authorization, antiforgery, Razor views)
+through `WebApplicationFactory<Program>` with the EF Core provider swapped to an in-memory SQLite
+database, so `dotnet test` never touches the SQL Server development database. The switch is controlled
+by `Database:ApplyMigrationsOnStartup`, which the test host sets to `false`.

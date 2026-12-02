@@ -1,0 +1,35 @@
+@inject IOptions<SiteInfo> Site
+@{
+    var site = Site.Value;
+    var pageTitle = ViewData["Title"] as string;
+    var description = ViewData["Description"] as string ?? site.Tagline;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@(string.IsNullOrWhiteSpace(pageTitle) ? $"{site.Name} — {site.Tagline}" : $"{pageTitle} | {site.Name}")</title>
+    <meta name="description" content="@description" />
+    <link rel="icon" href="~/favicon.ico" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="page-public">
+    <a class="visually-hidden-focusable" href="#mainContent">Skip to content</a>
+
+    <partial name="_PublicNavbar" />
+
+    <main id="mainContent" role="main">
+        <partial name="_Alerts" />
+        @RenderBody()
+    </main>
+
+    <partial name="_PublicFooter" />
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,63 @@
+@model BookingConfirmationViewModel
+@inject IOptions<SiteInfo> Site
+@{
+    ViewData["Title"] = "Booking received";
+    var site = Site.Value;
+}
+
+<partial name="_PageHeader" model="@(new PageHeaderViewModel(
+    "Your booking request is in",
+    "Keep the reference below. Our team will call you to confirm the technician and the exact time.",
+    "Book an Appointment"))" />
+
+<section class="section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="aqua-card text-center">
+                    <span class="service-icon mx-auto"><i class="bi bi-calendar2-check" aria-hidden="true"></i></span>
+                    <h2 class="mt-3">Thank you, @Model.CustomerName</h2>
+                    <p class="muted mb-4">We have received your request and will call you on the number you gave us.</p>
+
+                    <div class="booking-reference">
+                        <span>Your reference</span>
+                        <strong>@Model.ReferenceNumber</strong>
+                    </div>
+
+                    <dl class="booking-summary">
+                        <div>
+                            <dt>Service</dt>
+                            <dd>@Model.ServiceName</dd>
+                        </div>
+                        <div>
+                            <dt>Date</dt>
+                            <dd>@Model.AppointmentDate.ToString("dddd d MMMM yyyy")</dd>
+                        </div>
+                        <div>
+                            <dt>Time</dt>
+                            <dd>@AppointmentDisplay.TimeRange(Model.StartTime, Model.EndTime)</dd>
+                        </div>
+                        <div>
+                            <dt>Starting price</dt>
+                            <dd>@AppointmentDisplay.Money(Model.EstimatedCost)</dd>
+                        </div>
+                    </dl>
+
+                    <p class="muted mb-4" style="font-size:.9rem;">
+                        The visit is not confirmed until we call you. The final quote is agreed before any
+                        work begins, and no payment is taken online.
+                    </p>
+
+                    <div class="d-flex flex-wrap gap-3 justify-content-center">
+                        <a class="btn-aqua" asp-controller="Home" asp-action="Index">
+                            <i class="bi bi-house" aria-hidden="true"></i> Back to home
+                        </a>
+                        <a class="btn-aqua-outline" href="tel:@site.Mobile.Replace(" ", string.Empty)">
+                            <i class="bi bi-telephone" aria-hidden="true"></i> Call @site.Mobile
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,41 @@
+@inject IOptions<SiteInfo> Site
+@{
+    var site = Site.Value;
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
+
+    string Active(string controllerName, string actionName = "Index") =>
+        controller == controllerName && action == actionName ? "nav-link-a is-active" : "nav-link-a";
+}
+<header class="site-nav" id="siteNav">
+    <div class="container nav-shell">
+        <a class="brand" asp-controller="Home" asp-action="Index" aria-label="@site.Name home">
+            <span class="brand-mark"><i class="bi bi-droplet-half"></i></span>
+            <span class="brand-text">
+                Aqua<span>Nepal</span>
+                <small>Aquarium Studio</small>
+            </span>
+        </a>
+
+        <nav class="nav-links" id="navLinks" aria-label="Main navigation">
+            <a class="@Active("Home")" asp-controller="Home" asp-action="Index">Home</a>
+            <a class="@Active("Pages", "About")" asp-controller="Pages" asp-action="About">About</a>
+            <a class="@Active("Pages", "Services")" asp-controller="Pages" asp-action="Services">Services</a>
+            <a class="@Active("Pages", "Products")" asp-controller="Pages" asp-action="Products">Products</a>
+            <a class="@Active("Pages", "Gallery")" asp-controller="Pages" asp-action="Gallery">Gallery</a>
+            <a class="@Active("Pages", "Faq")" asp-controller="Pages" asp-action="Faq">FAQ</a>
+            <a class="@Active("Pages", "Contact")" asp-controller="Pages" asp-action="Contact">Contact</a>
+
+            <div class="nav-actions">
+                <a class="btn-aqua-outline" asp-controller="Pages" asp-action="BookAppointment">
+                    <i class="bi bi-calendar2-check"></i> Book appointment
+                </a>
+            </div>
+        </nav>
+
+        <button class="nav-toggle" id="navToggle" type="button"
+                aria-label="Toggle navigation" aria-expanded="false" aria-controls="navLinks">
+            <i class="bi bi-list" aria-hidden="true"></i>
+        </button>
+    </div>
+</header>

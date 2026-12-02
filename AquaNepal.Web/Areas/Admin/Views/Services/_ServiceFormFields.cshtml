@@ -1,0 +1,53 @@
+@model ServiceFormViewModel
+
+<div class="row g-3">
+    <div class="col-md-8">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" placeholder="e.g. Aquarium Cleaning" />
+        <span asp-validation-for="Name" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Icon" class="form-label"></label>
+        <input asp-for="Icon" class="form-control" placeholder="bi-stars" />
+        <p class="form-hint">A Bootstrap Icons class, for example <code>bi-stars</code>.</p>
+        <span asp-validation-for="Icon" class="text-danger small"></span>
+    </div>
+    <div class="col-md-8">
+        <label asp-for="Slug" class="form-label"></label>
+        <input asp-for="Slug" class="form-control" placeholder="aquarium-cleaning" />
+        <p class="form-hint">Lowercase words joined by dashes. Must be unique.</p>
+        <span asp-validation-for="Slug" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="DurationMinutes" class="form-label"></label>
+        <div class="input-group">
+            <input asp-for="DurationMinutes" class="form-control" type="number" min="15" max="480" step="15" />
+            <span class="input-group-text">min</span>
+        </div>
+        <span asp-validation-for="DurationMinutes" class="text-danger small"></span>
+    </div>
+    <div class="col-12">
+        <label asp-for="Description" class="form-label"></label>
+        <textarea asp-for="Description" class="form-control" rows="3"
+                  placeholder="What the visit includes, in one or two sentences."></textarea>
+        <span asp-validation-for="Description" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="BasePrice" class="form-label"></label>
+        <div class="input-group">
+            <span class="input-group-text">NPR</span>
+            <input asp-for="BasePrice" class="form-control" type="number" min="0" step="100" />
+        </div>
+        <p class="form-hint">Use 0 for services quoted after inspection.</p>
+        <span asp-validation-for="BasePrice" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6 d-flex align-items-end">
+        <div class="w-100">
+            <div class="form-check">
+                <input asp-for="IsActive" class="form-check-input" />
+                <label asp-for="IsActive" class="form-check-label">Bookable online and in the back office</label>
+            </div>
+            <p class="form-hint mb-0">Paused services keep their history but take no new bookings.</p>
+        </div>
+    </div>
+</div>

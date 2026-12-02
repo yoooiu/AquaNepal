@@ -1,0 +1,32 @@
+@inject UserManager<ApplicationUser> UserManager
+@{
+    var currentUser = await UserManager.GetUserAsync(User);
+    var displayName = currentUser?.FullName ?? User.Identity?.Name ?? "Staff";
+    var roles = currentUser is null ? string.Empty : string.Join(", ", await UserManager.GetRolesAsync(currentUser));
+    var initial = string.IsNullOrWhiteSpace(displayName) ? "A" : displayName.Trim()[..1].ToUpperInvariant();
+    var pageTitle = ViewData["Title"] as string ?? "Dashboard";
+}
+<header class="admin-topbar">
+    <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle navigation" aria-expanded="true">
+        <i class="bi bi-list" aria-hidden="true"></i>
+    </button>
+
+    <div class="admin-topbar-title">
+        <h1>@pageTitle</h1>
+        <span>@DateTime.Now.ToString("dddd, d MMMM yyyy")</span>
+    </div>
+
+    <div class="admin-user">
+        <span class="admin-avatar" aria-hidden="true">@initial</span>
+        <div class="admin-user-meta">
+            <strong>@displayName</strong>
+            <small>@(string.IsNullOrWhiteSpace(roles) ? "No role assigned" : roles)</small>
+        </div>
+        <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="admin-icon-button" title="Sign out" aria-label="Sign out">
+                <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+            </button>
+        </form>
+    </div>
+</header>

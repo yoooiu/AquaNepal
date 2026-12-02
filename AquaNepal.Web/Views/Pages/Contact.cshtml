@@ -1,0 +1,97 @@
+@inject IOptions<SiteInfo> Site
+@{
+    ViewData["Title"] = "Contact Us";
+    var site = Site.Value;
+}
+
+<partial name="_PageHeader" model="@(new PageHeaderViewModel(
+    "Talk to AquaNepal",
+    "Questions about a tank, a service or a product? Call, message or visit the showroom.",
+    "Contact Us"))" />
+
+<section class="section">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-3">
+                <div class="info-card">
+                    <span class="service-icon"><i class="bi bi-telephone" aria-hidden="true"></i></span>
+                    <h3>Call us</h3>
+                    <a href="tel:@site.Mobile.Replace(" ", string.Empty)">@site.Mobile</a>
+                    <a href="tel:@site.Phone.Replace(" ", string.Empty)">@site.Phone</a>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="info-card">
+                    <span class="service-icon"><i class="bi bi-envelope" aria-hidden="true"></i></span>
+                    <h3>Email</h3>
+                    <a href="mailto:@site.Email">@site.Email</a>
+                    <p class="mt-2">Replies within one working day.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="info-card">
+                    <span class="service-icon"><i class="bi bi-geo-alt" aria-hidden="true"></i></span>
+                    <h3>Showroom</h3>
+                    <p>@site.Address</p>
+                    <p class="mb-0">Serving @site.ServiceArea</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="info-card">
+                    <span class="service-icon"><i class="bi bi-clock-history" aria-hidden="true"></i></span>
+                    <h3>Opening hours</h3>
+                    <p>@site.OpeningHours</p>
+                    <p class="mb-0">@site.ClosedNote</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-5 mt-2 align-items-center">
+            <div class="col-lg-6">
+                <div class="media-frame">
+                    <img src="~/images/showroom.jpg" alt="The AquaNepal showroom in Lalitpur" />
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <span class="eyebrow">Visit the showroom</span>
+                <h2 class="section-title">See the tanks running before you decide.</h2>
+                <p class="section-lead">
+                    Our display tanks are set up the way we would set up yours — planted, community
+                    and reef. Come in with your room measurements and we will sketch a layout with you.
+                </p>
+                <ul class="check-list">
+                    <li><i class="bi bi-geo-alt" aria-hidden="true"></i> @site.Address</li>
+                    <li><i class="bi bi-clock-history" aria-hidden="true"></i> @site.OpeningHours</li>
+                    <li><i class="bi bi-droplet" aria-hidden="true"></i> Free water testing while you wait</li>
+                </ul>
+                <div class="d-flex flex-wrap gap-3 mt-4">
+                    <a class="btn-aqua" href="tel:@site.Mobile.Replace(" ", string.Empty)">
+                        <i class="bi bi-telephone" aria-hidden="true"></i> Call the showroom
+                    </a>
+                    <a class="btn-aqua-outline" asp-controller="Pages" asp-action="BookAppointment">
+                        Book an appointment
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section section--tint">
+    <div class="container">
+        <div class="row g-4 align-items-center">
+            <div class="col-lg-8">
+                <span class="eyebrow">Prefer we come to you?</span>
+                <h2 class="section-title mb-2">Book a home or office visit.</h2>
+                <p class="section-lead mb-0">
+                    Installations, maintenance, repairs and consultations across the Kathmandu Valley.
+                </p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <a class="btn-aqua btn-lg" asp-controller="Pages" asp-action="BookAppointment">
+                    <i class="bi bi-calendar2-check" aria-hidden="true"></i> Book an appointment
+                </a>
+            </div>
+        </div>
+    </div>
+</section>

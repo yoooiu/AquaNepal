@@ -1,0 +1,180 @@
+@model PublicBookingFormViewModel
+@inject IOptions<SiteInfo> Site
+@{
+    ViewData["Title"] = "Book an Appointment";
+    var site = Site.Value;
+    var minimumDate = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd");
+}
+
+<partial name="_PageHeader" model="@(new PageHeaderViewModel(
+    "Book an appointment",
+    "Tell us about your aquarium and pick a time. We confirm every request by phone before the visit.",
+    "Book an Appointment"))" />
+
+<section class="section">
+    <div class="container">
+        <div class="row g-5">
+            <div class="col-lg-7">
+                <div class="aqua-card">
+                    <span class="eyebrow">Booking request</span>
+                    <h2 class="section-title mb-2" style="font-size:1.5rem;">Tell us what your tank needs</h2>
+                    <p class="muted mb-4">
+                        Fields marked with a star are required. A request is not a confirmed visit until
+                        our team calls you back, usually within the hour during opening times.
+                    </p>
+
+                    <form asp-controller="Pages" asp-action="BookAppointment" method="post" novalidate>
+                        @Html.AntiForgeryToken()
+
+                        @if (!ViewData.ModelState.IsValid)
+                        {
+                            <div class="alert-aqua is-error" role="alert">
+                                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                                <div asp-validation-summary="ModelOnly"></div>
+                            </div>
+                        }
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="FullName" class="form-label"></label>
+                                <input asp-for="FullName" class="form-control" placeholder="e.g. Ramesh Shrestha" />
+                                <span asp-validation-for="FullName" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="PhoneNumber" class="form-label"></label>
+                                <input asp-for="PhoneNumber" class="form-control" inputmode="tel" placeholder="98XXXXXXXX" />
+                                <p class="form-hint">Mobile or landline. +977 and dashes are fine.</p>
+                                <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Email" class="form-label"></label>
+                                <input asp-for="Email" class="form-control" placeholder="name@example.com" />
+                                <span asp-validation-for="Email" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="City" class="form-label"></label>
+                                <input asp-for="City" class="form-control" />
+                                <span asp-validation-for="City" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="ServiceId" class="form-label"></label>
+                                <select asp-for="ServiceId" class="form-control">
+                                    <option value="">Choose the service you need…</option>
+                                    @foreach (var service in Model.Services)
+                                    {
+                                        <option value="@service.Id">
+                                            @service.Name · @AppointmentDisplay.Duration(service.DurationMinutes) · @AppointmentDisplay.Money(service.BasePrice)
+                                        </option>
+                                    }
+                                </select>
+                                <span asp-validation-for="ServiceId" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="AppointmentDate" class="form-label"></label>
+                                <input asp-for="AppointmentDate" class="form-control" type="date" min="@minimumDate" />
+                                <span asp-validation-for="AppointmentDate" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="StartTime" class="form-label"></label>
+                                <input asp-for="StartTime" class="form-control" type="time" step="900" />
+                                <p class="form-hint">Opening hours: @site.OpeningHours</p>
+                                <span asp-validation-for="StartTime" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="AquariumType" class="form-label"></label>
+                                <input asp-for="AquariumType" class="form-control" placeholder="e.g. 4 ft planted tank, 60 L nano, reef" />
+                                <span asp-validation-for="AquariumType" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="Requirements" class="form-label"></label>
+                                <textarea asp-for="Requirements" class="form-control" rows="4"
+                                          placeholder="Cloudy water, algae, a leaking seal, a new setup — anything that helps us prepare."></textarea>
+                                <span asp-validation-for="Requirements" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-3 align-items-center mt-4">
+                            <button type="submit" class="btn-aqua">
+                                <i class="bi bi-calendar2-check" aria-hidden="true"></i> Request this appointment
+                            </button>
+                            <span class="muted" style="font-size:.85rem;">No payment is taken online.</span>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="aqua-card">
+                    <h3 class="mb-3">What we offer</h3>
+                    <ul class="footer-links" style="list-style:none; padding:0;">
+                        @foreach (var service in Model.Services)
+                        {
+                            <li class="d-flex gap-2 align-items-start mb-3">
+                                <i class="bi bi-check2-circle text-aqua mt-1" aria-hidden="true"></i>
+                                <span style="font-size:.93rem;">
+                                    <strong>@service.Name</strong><br />
+                                    <span class="muted">@AppointmentDisplay.Duration(service.DurationMinutes) &middot; @AppointmentDisplay.Money(service.BasePrice)</span>
+                                </span>
+                            </li>
+                        }
+                    </ul>
+                    <div class="divider"></div>
+                    <p class="mb-1"><strong>Prefer to talk?</strong></p>
+                    <p class="muted mb-3" style="font-size:.93rem;">
+                        Call <a href="tel:@site.Mobile.Replace(" ", string.Empty)">@site.Mobile</a> or
+                        email <a href="mailto:@site.Email">@site.Email</a>.
+                    </p>
+                    <p class="mb-0 muted" style="font-size:.93rem;">
+                        @site.OpeningHours<br />@site.ClosedNote<br />
+                        Service area: @site.ServiceArea
+                    </p>
+                </div>
+
+                <div class="aqua-card mt-4">
+                    <h3 class="mb-3">What to have ready</h3>
+                    <ul class="check-list mb-0">
+                        <li><i class="bi bi-check2-circle" aria-hidden="true"></i> The service you need and, if relevant, your tank size</li>
+                        <li><i class="bi bi-check2-circle" aria-hidden="true"></i> Your address and the best time for a visit</li>
+                        <li><i class="bi bi-check2-circle" aria-hidden="true"></i> Any symptoms — cloudy water, algae, sick fish</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section section--tint">
+    <div class="container">
+        <div class="section-head section-head--center">
+            <span class="eyebrow">How booking works</span>
+            <h2 class="section-title">From request to visit</h2>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="step-card">
+                    <span class="step-number">1</span>
+                    <h3>Request</h3>
+                    <p>Share the service, preferred date and a few details about your tank.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="step-card">
+                    <span class="step-number">2</span>
+                    <h3>Confirmation</h3>
+                    <p>We check technician availability and confirm the slot, usually the same day.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="step-card">
+                    <span class="step-number">3</span>
+                    <h3>Visit &amp; report</h3>
+                    <p>The technician completes the work and records what was done and what is due next.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,206 @@
+@model AppointmentDetailsViewModel
+@{
+    ViewData["Title"] = Model.ReferenceNumber;
+
+    string ButtonText(AppointmentStatus status) => status switch
+    {
+        AppointmentStatus.Confirmed => "Confirm booking",
+        AppointmentStatus.InProgress => "Start visit",
+        AppointmentStatus.Completed => "Mark completed",
+        AppointmentStatus.Cancelled => "Cancel booking",
+        AppointmentStatus.Rejected => "Reject request",
+        _ => "Reopen as pending"
+    };
+
+    string ButtonIcon(AppointmentStatus status) => status switch
+    {
+        AppointmentStatus.Confirmed => "bi-check2-circle",
+        AppointmentStatus.InProgress => "bi-play-circle",
+        AppointmentStatus.Completed => "bi-flag",
+        AppointmentStatus.Cancelled => "bi-x-circle",
+        AppointmentStatus.Rejected => "bi-slash-circle",
+        _ => "bi-arrow-counterclockwise"
+    };
+}
+
+<div class="admin-page-head">
+    <div>
+        <p class="admin-eyebrow">Appointment @Model.ReferenceNumber</p>
+        <h1>@Model.AppointmentDate.ToString("dddd d MMMM yyyy")</h1>
+        <p class="admin-lead">
+            @AppointmentDisplay.TimeRange(Model.StartTime, Model.EndTime)
+            &middot; @Model.ServiceName
+            &middot; <span class="status-pill @AppointmentStatusRules.CssClass(Model.Status)">@AppointmentStatusRules.Label(Model.Status)</span>
+        </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn-aqua-outline" asp-area="Admin" asp-controller="Appointments" asp-action="Index">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i> All appointments
+        </a>
+        @if (Model.Status != AppointmentStatus.Completed)
+        {
+            <a class="btn-aqua" asp-area="Admin" asp-controller="Appointments" asp-action="Edit" asp-route-id="@Model.Id">
+                <i class="bi bi-pencil-square" aria-hidden="true"></i> Edit appointment
+            </a>
+        }
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <section class="admin-card">
+            <div class="admin-card-head">
+                <div>
+                    <h2>Visit details</h2>
+                    <p>Booked @Model.CreatedAt.ToLocalTime().ToString("d MMM yyyy, HH:mm")</p>
+                </div>
+                <span class="status-pill @AppointmentStatusRules.CssClass(Model.Status)">
+                    @AppointmentStatusRules.Label(Model.Status)
+                </span>
+            </div>
+
+            <dl class="admin-detail-grid">
+                <div>
+                    <dt>Date</dt>
+                    <dd>@Model.AppointmentDate.ToString("ddd d MMM yyyy")</dd>
+                </div>
+                <div>
+                    <dt>Time</dt>
+                    <dd>@AppointmentDisplay.TimeRange(Model.StartTime, Model.EndTime)</dd>
+                </div>
+                <div>
+                    <dt>Service</dt>
+                    <dd>@Model.ServiceName</dd>
+                </div>
+                <div>
+                    <dt>Visit length</dt>
+                    <dd>@AppointmentDisplay.Duration(Model.DurationMinutes)</dd>
+                </div>
+                <div>
+                    <dt>Technician</dt>
+                    <dd>@(string.IsNullOrWhiteSpace(Model.TechnicianName) ? "Unassigned" : Model.TechnicianName)</dd>
+                </div>
+                <div>
+                    <dt>Estimated cost</dt>
+                    <dd>@AppointmentDisplay.Money(Model.EstimatedCost)</dd>
+                </div>
+                <div>
+                    <dt>Aquarium</dt>
+                    <dd>@(string.IsNullOrWhiteSpace(Model.AquariumType) ? "Not specified" : Model.AquariumType)</dd>
+                </div>
+                <div>
+                    <dt>Reference</dt>
+                    <dd>@Model.ReferenceNumber</dd>
+                </div>
+            </dl>
+
+            <hr class="my-4" />
+
+            <h2 class="admin-card-title">Customer requirements</h2>
+            @if (string.IsNullOrWhiteSpace(Model.Requirements))
+            {
+                <p class="module-note mb-0">The customer did not add any extra details.</p>
+            }
+            else
+            {
+                <p class="admin-note-body">@Model.Requirements</p>
+            }
+        </section>
+
+        <section class="admin-card mt-4">
+            <h2 class="admin-card-title">Internal notes</h2>
+            @if (string.IsNullOrWhiteSpace(Model.AdminNotes))
+            {
+                <p class="module-note mb-0">No internal notes yet. Add them from the edit page.</p>
+            }
+            else
+            {
+                <p class="admin-note-body">@Model.AdminNotes</p>
+            }
+        </section>
+
+        <section class="admin-card mt-4">
+            <h2 class="admin-card-title">Service description</h2>
+            <p class="module-note mb-0">@Model.ServiceDescription</p>
+        </section>
+    </div>
+
+    <div class="col-lg-5">
+        <section class="admin-card">
+            <div class="admin-card-head">
+                <div>
+                    <h2>Customer</h2>
+                    <p>Who booked this visit</p>
+                </div>
+            </div>
+            <dl class="admin-detail-list">
+                <dt>Name</dt>
+                <dd>
+                    <a asp-area="Admin" asp-controller="Customers" asp-action="Details" asp-route-id="@Model.CustomerId">
+                        @Model.CustomerName
+                    </a>
+                </dd>
+                <dt>Phone</dt>
+                <dd><a href="tel:@Model.CustomerPhone">@Model.CustomerPhone</a></dd>
+                <dt>Email</dt>
+                <dd>
+                    @if (!string.IsNullOrWhiteSpace(Model.CustomerEmail))
+                    {
+                        <a href="mailto:@Model.CustomerEmail">@Model.CustomerEmail</a>
+                    }
+                    else
+                    {
+                        <span class="text-muted">Not provided</span>
+                    }
+                </dd>
+                <dt>City</dt>
+                <dd>@Model.CustomerCity</dd>
+            </dl>
+        </section>
+
+        <section class="admin-card mt-4">
+            <h2 class="admin-card-title">Next step</h2>
+            @if (Model.NextStatuses.Count == 0)
+            {
+                <p class="module-note mb-0">
+                    This appointment is @AppointmentStatusRules.Label(Model.Status).ToLowerInvariant() and cannot change further.
+                </p>
+            }
+            else
+            {
+                @if (string.IsNullOrWhiteSpace(Model.TechnicianId) && Model.Status == AppointmentStatus.Pending)
+                {
+                    <p class="module-note">
+                        No technician is assigned yet. Assign one from the edit page before confirming.
+                    </p>
+                }
+
+                <div class="d-flex flex-wrap gap-2">
+                    @foreach (var status in Model.NextStatuses)
+                    {
+                        <form asp-area="Admin" asp-controller="Appointments" asp-action="SetStatus" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.Id" />
+                            <input type="hidden" name="status" value="@status" />
+                            <button type="submit" class="btn-aqua btn-sm-aqua @(status is AppointmentStatus.Cancelled or AppointmentStatus.Rejected ? "btn-aqua-outline" : string.Empty)">
+                                <i class="bi @ButtonIcon(status)" aria-hidden="true"></i> @ButtonText(status)
+                            </button>
+                        </form>
+                    }
+                </div>
+            }
+        </section>
+
+        <section class="admin-card mt-4">
+            <h2 class="admin-card-title">Booking timeline</h2>
+            <dl class="admin-detail-list">
+                <dt>Requested</dt>
+                <dd>@Model.CreatedAt.ToLocalTime().ToString("d MMM yyyy, HH:mm")</dd>
+                <dt>Last change</dt>
+                <dd>@(Model.UpdatedAt is null ? "No changes yet" : Model.UpdatedAt.Value.ToLocalTime().ToString("d MMM yyyy, HH:mm"))</dd>
+                <dt>Current status</dt>
+                <dd>@AppointmentStatusRules.Label(Model.Status)</dd>
+            </dl>
+        </section>
+    </div>
+</div>

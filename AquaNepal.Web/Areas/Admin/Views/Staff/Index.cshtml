@@ -1,0 +1,111 @@
+@model IReadOnlyList<StaffUserViewModel>
+@{
+    ViewData["Title"] = "Staff accounts";
+    var currentUserId = ViewBag.CurrentUserId as string;
+}
+
+<div class="admin-page-head">
+    <div>
+        <p class="admin-eyebrow">Team</p>
+        <h1>Staff accounts</h1>
+        <p class="admin-lead">Sign-in accounts and role assignments. Only administrators can open this page.</p>
+    </div>
+    <a class="btn-aqua" asp-area="Admin" asp-controller="Staff" asp-action="Create">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> New staff account
+    </a>
+</div>
+
+<section class="admin-card">
+    <div class="admin-card-head">
+        <div>
+            <h2>@Model.Count account(s)</h2>
+            <p>Search by name, email or role</p>
+        </div>
+        <div class="admin-search">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search" id="staffSearch" placeholder="Search staff…" aria-label="Search staff accounts" />
+        </div>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state">
+            <i class="bi bi-people" aria-hidden="true"></i>
+            <h3>No staff accounts yet</h3>
+            <p>Create an account for each person who needs to sign in to AquaNepal.</p>
+            <a class="btn-aqua" asp-area="Admin" asp-controller="Staff" asp-action="Create">Create the first account</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="admin-table" id="staffTable">
+                <thead>
+                    <tr>
+                        <th scope="col">Name</th>
+                        <th scope="col">Contact</th>
+                        <th scope="col">Role</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Created</th>
+                        <th scope="col" class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var staff in Model)
+                    {
+                        <tr data-search="@($"{staff.FullName} {staff.Email} {staff.Role}".ToLowerInvariant())">
+                            <td>
+                                <strong>@staff.FullName</strong>
+                                @if (staff.Id == currentUserId)
+                                {
+                                    <span class="role-chip ms-1">You</span>
+                                }
+                            </td>
+                            <td>
+                                <span class="admin-table-sub d-block">@staff.Email</span>
+                                <span class="admin-table-sub">@(string.IsNullOrWhiteSpace(staff.PhoneNumber) ? "No phone" : staff.PhoneNumber)</span>
+                            </td>
+                            <td><span class="role-chip">@staff.Role</span></td>
+                            <td>
+                                <span class="status-pill @(staff.IsActive ? "is-active" : "is-inactive")">
+                                    @(staff.IsActive ? "Active" : "Inactive")
+                                </span>
+                            </td>
+                            <td class="text-nowrap">@staff.CreatedAt.ToLocalTime().ToString("d MMM yyyy")</td>
+                            <td class="text-end">
+                                <div class="admin-row-actions">
+                                    <a class="admin-icon-button" asp-area="Admin" asp-controller="Staff" asp-action="Edit" asp-route-id="@staff.Id"
+                                       title="Edit @staff.FullName" aria-label="Edit @staff.FullName">
+                                        <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                    </a>
+
+                                    @if (staff.Id == currentUserId)
+                                    {
+                                        <span class="admin-icon-button is-disabled" title="You cannot deactivate your own account">
+                                            <i class="bi bi-slash-circle" aria-hidden="true"></i>
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <form asp-area="Admin" asp-controller="Staff" asp-action="SetActive" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@staff.Id" />
+                                            <input type="hidden" name="isActive" value="@(staff.IsActive ? "false" : "true")" />
+                                            <button type="submit" class="admin-icon-button @(staff.IsActive ? "is-danger" : "is-success")"
+                                                    title="@(staff.IsActive ? "Deactivate account" : "Reactivate account")"
+                                                    aria-label="@(staff.IsActive ? "Deactivate" : "Reactivate") @staff.FullName">
+                                                <i class="bi @(staff.IsActive ? "bi-slash-circle" : "bi-check-circle")" aria-hidden="true"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <p class="admin-empty-filter" id="staffNoResults" hidden>No staff match that search.</p>
+    }
+</section>

@@ -1,0 +1,71 @@
+@model LoginViewModel
+@inject IOptions<SiteInfo> Site
+@{
+    Layout = "_LayoutAuth";
+    ViewData["Title"] = "Staff sign in";
+    var site = Site.Value;
+    var returnUrl = ViewData["ReturnUrl"] as string;
+}
+
+<div class="auth-shell">
+    <section class="auth-visual">
+        <img src="~/images/hero-aquarium.jpg" alt="" aria-hidden="true" />
+        <div class="auth-visual-overlay"></div>
+        <div class="auth-visual-content">
+            <a class="brand" asp-area="" asp-controller="Home" asp-action="Index">
+                <span class="brand-mark"><i class="bi bi-droplet-half"></i></span>
+                <span class="brand-text">Aqua<span>Nepal</span><small>Aquarium Studio</small></span>
+            </a>
+            <h2>Everything your aquarium business runs on.</h2>
+            <p>Appointments, tanks, maintenance, stock and invoices — in one place, backed by the same database.</p>
+        </div>
+    </section>
+
+    <section class="auth-panel">
+        <div class="auth-card">
+            <span class="eyebrow">Staff area</span>
+            <h1>Sign in</h1>
+            <p class="muted">Use the staff account your administrator created for you.</p>
+
+            <form asp-controller="Account" asp-action="Login" asp-route-returnUrl="@returnUrl" method="post" novalidate>
+                @Html.AntiForgeryToken()
+
+                @if (!ViewData.ModelState.IsValid && ViewData.ModelState.ErrorCount > 0)
+                {
+                    <div class="alert-aqua is-error" role="alert">
+                        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                        <div asp-validation-summary="ModelOnly"></div>
+                    </div>
+                }
+
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" class="form-control" autocomplete="username" placeholder="you@aquanepal.com" autofocus />
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Password" class="form-label"></label>
+                    <input asp-for="Password" class="form-control" autocomplete="current-password" placeholder="Your password" />
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+
+                <div class="form-check mb-4">
+                    <input asp-for="RememberMe" class="form-check-input" />
+                    <label asp-for="RememberMe" class="form-check-label"></label>
+                </div>
+
+                <button type="submit" class="btn-aqua w-100">
+                    <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Sign in
+                </button>
+            </form>
+
+            <div class="auth-footer">
+                <a asp-area="" asp-controller="Home" asp-action="Index">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i> Back to the website
+                </a>
+                <span class="muted">Need access? Call @site.Phone</span>
+            </div>
+        </div>
+    </section>
+</div>

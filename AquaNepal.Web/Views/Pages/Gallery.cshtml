@@ -1,0 +1,49 @@
+@model IReadOnlyList<GalleryItemViewModel>
+@{
+    ViewData["Title"] = "Gallery";
+}
+
+<partial name="_PageHeader" model="@(new PageHeaderViewModel(
+    "Tanks we have built and cared for",
+    "A look at recent installations, aquascapes and maintenance work across the Kathmandu Valley.",
+    "Gallery"))" />
+
+<section class="section">
+    <div class="container">
+        <div class="gallery-grid">
+            @foreach (var item in Model)
+            {
+                <button type="button" class="gallery-item"
+                        data-gallery-image="@item.ImagePath"
+                        data-gallery-title="@item.Title"
+                        data-gallery-caption="@item.Caption"
+                        aria-label="View @item.Title">
+                    <img src="@item.ImagePath" alt="@item.Caption" loading="lazy" />
+                    <span class="gallery-caption">@item.Title</span>
+                </button>
+            }
+        </div>
+
+        <div class="text-center mt-5">
+            <p class="muted mb-3">Want a tank like these? Tell us about your space.</p>
+            <a class="btn-aqua" asp-controller="Pages" asp-action="BookAppointment">
+                <i class="bi bi-calendar2-check" aria-hidden="true"></i> Book an appointment
+            </a>
+        </div>
+    </div>
+</section>
+
+<div class="modal fade" id="galleryModal" tabindex="-1" aria-labelledby="galleryModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-content gallery-modal-content">
+            <button type="button" class="gallery-modal-close" data-bs-dismiss="modal" aria-label="Close">
+                <i class="bi bi-x" aria-hidden="true"></i>
+            </button>
+            <img id="galleryModalImage" src="" alt="" />
+            <div class="gallery-modal-caption">
+                <h3 id="galleryModalTitle"></h3>
+                <p id="galleryModalText"></p>
+            </div>
+        </div>
+    </div>
+</div>

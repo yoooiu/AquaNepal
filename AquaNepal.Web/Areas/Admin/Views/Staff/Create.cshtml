@@ -1,0 +1,100 @@
+@model CreateStaffViewModel
+@{
+    ViewData["Title"] = "New staff account";
+    var roles = ViewBag.Roles as IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>
+                ?? Enumerable.Empty<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>();
+}
+
+<div class="admin-page-head">
+    <div>
+        <p class="admin-eyebrow">Team</p>
+        <h1>New staff account</h1>
+        <p class="admin-lead">The password is hashed by ASP.NET Core Identity and never stored in plain text.</p>
+    </div>
+    <a class="btn-aqua-outline" asp-area="Admin" asp-controller="Staff" asp-action="Index">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i> Back to staff
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <section class="admin-card">
+            <form asp-area="Admin" asp-controller="Staff" asp-action="Create" method="post" novalidate>
+                @Html.AntiForgeryToken()
+
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="alert-aqua is-error" role="alert">
+                        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                        <div asp-validation-summary="ModelOnly"></div>
+                    </div>
+                }
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="FullName" class="form-label"></label>
+                        <input asp-for="FullName" class="form-control" placeholder="e.g. Sita Sharma" />
+                        <span asp-validation-for="FullName" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Role" class="form-label"></label>
+                        <select asp-for="Role" asp-items="roles" class="form-select">
+                            <option value="">Choose a role…</option>
+                        </select>
+                        <span asp-validation-for="Role" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email" class="form-control" placeholder="name@aquanepal.com" autocomplete="off" />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="PhoneNumber" class="form-label"></label>
+                        <input asp-for="PhoneNumber" class="form-control" placeholder="98XXXXXXXX" />
+                        <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Password" class="form-label"></label>
+                        <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                        <p class="form-hint">At least 8 characters, including a number and an uppercase letter.</p>
+                        <span asp-validation-for="Password" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="ConfirmPassword" class="form-label"></label>
+                        <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                        <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input asp-for="IsActive" class="form-check-input" />
+                            <label asp-for="IsActive" class="form-check-label">
+                                Account can sign in immediately
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="admin-form-actions">
+                    <button type="submit" class="btn-aqua">
+                        <i class="bi bi-check2" aria-hidden="true"></i> Create account
+                    </button>
+                    <a class="btn-aqua-outline" asp-area="Admin" asp-controller="Staff" asp-action="Index">Cancel</a>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    <div class="col-lg-4">
+        <section class="admin-card">
+            <h2 class="admin-card-title">What each role can do</h2>
+            <ul class="module-list module-list--plain">
+                <li><div><strong>Admin</strong><small>Full access, including staff accounts</small></div></li>
+                <li><div><strong>Manager</strong><small>Operations, sales, reports, staff oversight</small></div></li>
+                <li><div><strong>Staff</strong><small>Customers, appointments, sales</small></div></li>
+                <li><div><strong>Technician</strong><small>Assigned visits and maintenance records</small></div></li>
+                <li><div><strong>Receptionist</strong><small>Bookings and customer registration</small></div></li>
+            </ul>
+            <p class="module-note">Module screens for each role arrive with their phase; the roles themselves are enforced now.</p>
+        </section>
+    </div>
+</div>

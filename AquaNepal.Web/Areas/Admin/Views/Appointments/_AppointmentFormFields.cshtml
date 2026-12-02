@@ -1,0 +1,89 @@
+@model AppointmentFormViewModel
+
+<div class="row g-3">
+    <div class="col-md-7">
+        <label asp-for="CustomerId" class="form-label"></label>
+        <select asp-for="CustomerId" class="form-select">
+            <option value="">Choose a customer…</option>
+            @foreach (var customer in Model.Customers)
+            {
+                <option value="@customer.Id">@customer.Label</option>
+            }
+        </select>
+        <p class="form-hint">
+            Customer not on the list?
+            <a asp-area="Admin" asp-controller="Customers" asp-action="Create">Register them first</a>.
+        </p>
+        <span asp-validation-for="CustomerId" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-5">
+        <label asp-for="TechnicianId" class="form-label"></label>
+        <select asp-for="TechnicianId" class="form-select">
+            <option value="">Leave unassigned</option>
+            @foreach (var technician in Model.Technicians)
+            {
+                <option value="@technician.Id">@technician.FullName (@technician.RoleName)</option>
+            }
+        </select>
+        <p class="form-hint">A technician must be assigned before the appointment can be confirmed.</p>
+        <span asp-validation-for="TechnicianId" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="ServiceId" class="form-label"></label>
+        <select asp-for="ServiceId" class="form-select">
+            <option value="">Choose a service…</option>
+            @foreach (var service in Model.Services)
+            {
+                <option value="@service.Id">
+                    @service.Name · @AppointmentDisplay.Duration(service.DurationMinutes) · @AppointmentDisplay.Money(service.BasePrice)
+                </option>
+            }
+        </select>
+        <span asp-validation-for="ServiceId" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="EstimatedCost" class="form-label"></label>
+        <div class="input-group">
+            <span class="input-group-text">NPR</span>
+            <input asp-for="EstimatedCost" class="form-control" type="number" min="0" step="100" />
+        </div>
+        <p class="form-hint">Leave at 0 to use the service's starting price.</p>
+        <span asp-validation-for="EstimatedCost" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="AppointmentDate" class="form-label"></label>
+        <input asp-for="AppointmentDate" class="form-control" type="date" />
+        <span asp-validation-for="AppointmentDate" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="StartTime" class="form-label"></label>
+        <input asp-for="StartTime" class="form-control" type="time" step="900" />
+        <p class="form-hint">The end time is calculated from the service duration.</p>
+        <span asp-validation-for="StartTime" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="AquariumType" class="form-label"></label>
+        <input asp-for="AquariumType" class="form-control" placeholder="e.g. 4 ft planted tank" />
+        <span asp-validation-for="AquariumType" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12">
+        <label asp-for="Requirements" class="form-label"></label>
+        <textarea asp-for="Requirements" class="form-control" rows="3"
+                  placeholder="What the customer asked for, symptoms, access notes."></textarea>
+        <span asp-validation-for="Requirements" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12">
+        <label asp-for="AdminNotes" class="form-label"></label>
+        <textarea asp-for="AdminNotes" class="form-control" rows="2"
+                  placeholder="Internal notes the customer does not see."></textarea>
+        <span asp-validation-for="AdminNotes" class="text-danger small"></span>
+    </div>
+</div>

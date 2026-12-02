@@ -1,0 +1,84 @@
+@model IReadOnlyList<ServiceItemViewModel>
+@{
+    ViewData["Title"] = "Our Services";
+}
+
+<partial name="_PageHeader" model="@(new PageHeaderViewModel(
+    "Aquarium services, from first sketch to weekly care",
+    "Installation, cleaning, maintenance, repairs and aquascaping — delivered by the same team that designs your tank.",
+    "Our Services"))" />
+
+<section class="section">
+    <div class="container">
+        <div class="row g-4">
+            @foreach (var service in Model)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <article class="aqua-card service-card h-100">
+                        <span class="service-icon"><i class="bi @service.Icon" aria-hidden="true"></i></span>
+                        <h3>@service.Title</h3>
+                        <p>@service.Description</p>
+                        <span class="service-price">@service.StartingPrice</span>
+                    </article>
+                </div>
+            }
+        </div>
+
+        <div class="aqua-card mt-5">
+            <div class="row align-items-center g-4">
+                <div class="col-lg-8">
+                    <h3 class="mb-2">Not sure which service you need?</h3>
+                    <p class="muted mb-0">
+                        Describe the tank and the problem — cloudy water, algae, a leaking seal or a
+                        completely new setup — and we will recommend the right visit. Quotes are
+                        given in NPR before any work begins.
+                    </p>
+                </div>
+                <div class="col-lg-4 text-lg-end">
+                    <a class="btn-aqua" asp-controller="Pages" asp-action="BookAppointment">
+                        <i class="bi bi-calendar2-check" aria-hidden="true"></i> Book an appointment
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section section--tint">
+    <div class="container">
+        <div class="section-head section-head--center">
+            <span class="eyebrow">Maintenance plans</span>
+            <h2 class="section-title">Choose how often we visit</h2>
+            <p class="section-lead">
+                Every plan includes glass cleaning, substrate siphoning, a partial water change,
+                filter service, equipment inspection and a water parameter test.
+            </p>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="aqua-card h-100">
+                    <span class="small-caps">Weekly</span>
+                    <h3 class="mt-2">Reef &amp; heavily stocked</h3>
+                    <p class="muted">Best for marine tanks, large cichlid setups and aquariums with high bioload.</p>
+                    <span class="service-price">From NPR 6,500 / month</span>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="aqua-card h-100">
+                    <span class="small-caps">Fortnightly</span>
+                    <h3 class="mt-2">Most community tanks</h3>
+                    <p class="muted">The usual choice for planted and freshwater community aquariums.</p>
+                    <span class="service-price">From NPR 4,500 / month</span>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="aqua-card h-100">
+                    <span class="small-caps">Monthly</span>
+                    <h3 class="mt-2">Low-stock, low-tech tanks</h3>
+                    <p class="muted">For lightly stocked tanks with strong filtration and easy plants.</p>
+                    <span class="service-price">From NPR 3,500 / visit</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

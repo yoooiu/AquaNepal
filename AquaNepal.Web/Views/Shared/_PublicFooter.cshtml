@@ -1,0 +1,74 @@
+@inject IOptions<SiteInfo> Site
+@{
+    var site = Site.Value;
+}
+<footer class="site-footer">
+    <div class="container">
+        <div class="footer-grid">
+            <div class="footer-brand">
+                <a class="brand" asp-controller="Home" asp-action="Index">
+                    <span class="brand-mark"><i class="bi bi-droplet-half"></i></span>
+                    <span class="brand-text">
+                        Aqua<span>Nepal</span>
+                        <small>Aquarium Studio</small>
+                    </span>
+                </a>
+                <p class="footer-about">
+                    Design, installation and maintenance of freshwater, planted and reef aquariums
+                    across the Kathmandu Valley. Healthy tanks, honest advice, scheduled care.
+                </p>
+            </div>
+
+            <div>
+                <h2 class="footer-heading">Explore</h2>
+                <ul class="footer-links">
+                    <li><a asp-controller="Home" asp-action="Index">Home</a></li>
+                    <li><a asp-controller="Pages" asp-action="About">About us</a></li>
+                    <li><a asp-controller="Pages" asp-action="Services">Our services</a></li>
+                    <li><a asp-controller="Pages" asp-action="Products">Products</a></li>
+                    <li><a asp-controller="Pages" asp-action="Gallery">Gallery</a></li>
+                    <li><a asp-controller="Pages" asp-action="Faq">FAQ</a></li>
+                </ul>
+            </div>
+
+            <div>
+                <h2 class="footer-heading">Services</h2>
+                <ul class="footer-links">
+                    <li><a asp-controller="Pages" asp-action="Services">Aquarium installation</a></li>
+                    <li><a asp-controller="Pages" asp-action="Services">Aquarium maintenance</a></li>
+                    <li><a asp-controller="Pages" asp-action="Services">Aquascaping</a></li>
+                    <li><a asp-controller="Pages" asp-action="Services">Repairs &amp; consultation</a></li>
+                    <li><a asp-controller="Pages" asp-action="BookAppointment">Book a visit</a></li>
+                </ul>
+            </div>
+
+            <div>
+                <h2 class="footer-heading">Visit us</h2>
+                <div class="footer-contact">
+                    <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                    <span>@site.Address</span>
+                </div>
+                <div class="footer-contact">
+                    <i class="bi bi-telephone" aria-hidden="true"></i>
+                    <span>
+                        <a href="tel:@site.Mobile.Replace(" ", string.Empty)">@site.Mobile</a><br />
+                        <a href="tel:@site.Phone.Replace(" ", string.Empty)">@site.Phone</a>
+                    </span>
+                </div>
+                <div class="footer-contact">
+                    <i class="bi bi-envelope" aria-hidden="true"></i>
+                    <a href="mailto:@site.Email">@site.Email</a>
+                </div>
+                <div class="footer-contact">
+                    <i class="bi bi-clock-history" aria-hidden="true"></i>
+                    <span>@site.OpeningHours<br />@site.ClosedNote</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer-bottom">
+            <span>&copy; <span data-current-year>2026</span> @site.Name. All rights reserved.</span>
+            <span>Kathmandu Valley, Nepal &middot; Prices in NPR</span>
+        </div>
+    </div>
+</footer>

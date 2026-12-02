@@ -1,0 +1,259 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    var roleLabels = Model.RoleBreakdown.Select(entry => entry.Role).ToArray();
+    var roleCounts = Model.RoleBreakdown.Select(entry => entry.Count).ToArray();
+    var monthLabels = Model.MonthlyRegistrations.Select(entry => entry.Month).ToArray();
+    var monthCounts = Model.MonthlyRegistrations.Select(entry => entry.Count).ToArray();
+}
+
+<div class="admin-page-head">
+    <div>
+        <p class="admin-eyebrow">Overview</p>
+        <h1>Business at a glance</h1>
+        <p class="admin-lead">Every number below is queried from SQL Server at page load — no placeholder data.</p>
+    </div>
+    <span class="admin-updated"><i class="bi bi-clock-history" aria-hidden="true"></i> @Model.GeneratedAt.ToString("h:mm tt")</span>
+</div>
+
+<div class="row g-4">
+    <div class="col-sm-6 col-xl-3">
+        <article class="stat-card">
+            <span class="stat-card-icon"><i class="bi bi-people" aria-hidden="true"></i></span>
+            <div>
+                <span class="stat-card-value">@Model.TotalStaff</span>
+                <span class="stat-card-label">Staff accounts</span>
+            </div>
+        </article>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <article class="stat-card">
+            <span class="stat-card-icon"><i class="bi bi-check-circle" aria-hidden="true"></i></span>
+            <div>
+                <span class="stat-card-value">@Model.ActiveStaff</span>
+                <span class="stat-card-label">Active accounts</span>
+            </div>
+        </article>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <article class="stat-card">
+            <span class="stat-card-icon"><i class="bi bi-shield-lock" aria-hidden="true"></i></span>
+            <div>
+                <span class="stat-card-value">@Model.AdministratorCount</span>
+                <span class="stat-card-label">Administrators</span>
+            </div>
+        </article>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <article class="stat-card">
+            <span class="stat-card-icon"><i class="bi bi-plus-lg" aria-hidden="true"></i></span>
+            <div>
+                <span class="stat-card-value">@Model.NewStaffThisMonth</span>
+                <span class="stat-card-label">New this month</span>
+            </div>
+        </article>
+    </div>
+</div>
+
+@if (Model.UnassignedRoles > 0)
+{
+    <div class="alert-aqua is-warning mt-4" role="status">
+        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+        <span>
+            @Model.UnassignedRoles account(s) have no role and cannot open the back office.
+            <a asp-area="Admin" asp-controller="Staff" asp-action="Index">Review staff accounts</a>.
+        </span>
+    </div>
+}
+
+<div class="row g-4 mt-2">
+    <div class="col-lg-7">
+        <section class="admin-card h-100">
+            <div class="admin-card-head">
+                <div>
+                    <h2>Accounts created</h2>
+                    <p>Last six months, from AspNetUsers.CreatedAt</p>
+                </div>
+            </div>
+            <div class="chart-box">
+                <canvas id="accountsChart" height="240" aria-label="Accounts created per month" role="img"></canvas>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-lg-5">
+        <section class="admin-card h-100">
+            <div class="admin-card-head">
+                <div>
+                    <h2>Staff by role</h2>
+                    <p>Live role assignments</p>
+                </div>
+            </div>
+            <div class="chart-box chart-box--doughnut">
+                <canvas id="rolesChart" height="240" aria-label="Staff count by role" role="img"></canvas>
+            </div>
+        </section>
+    </div>
+</div>
+
+<div class="row g-4 mt-2">
+    <div class="col-lg-7">
+        <section class="admin-card">
+            <div class="admin-card-head">
+                <div>
+                    <h2>Recent accounts</h2>
+                    <p>Newest staff accounts, including inactive ones</p>
+                </div>
+                @if (User.IsInRole(AppRoles.Admin))
+                {
+                    <a class="btn-aqua-outline btn-sm-aqua" asp-area="Admin" asp-controller="Staff" asp-action="Index">
+                        Manage staff
+                    </a>
+                }
+            </div>
+
+            @if (Model.RecentAccounts.Count == 0)
+            {
+                <div class="empty-state">
+                    <i class="bi bi-people" aria-hidden="true"></i>
+                    <h3>No staff accounts yet</h3>
+                    <p>Create the first account so your team can sign in.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Name</th>
+                                <th scope="col">Role</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Created</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var account in Model.RecentAccounts)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>@account.FullName</strong>
+                                        <span class="admin-table-sub">@account.Email</span>
+                                    </td>
+                                    <td><span class="role-chip">@account.Role</span></td>
+                                    <td>
+                                        <span class="status-pill @(account.IsActive ? "is-active" : "is-inactive")">
+                                            @(account.IsActive ? "Active" : "Inactive")
+                                        </span>
+                                    </td>
+                                    <td class="text-nowrap">@account.CreatedAt.ToLocalTime().ToString("d MMM yyyy")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    </div>
+
+    <div class="col-lg-5">
+        <section class="admin-card h-100">
+            <div class="admin-card-head">
+                <div>
+                    <h2>Module status</h2>
+                    <p>What is live in this build</p>
+                </div>
+            </div>
+            <ul class="module-list">
+                <li>
+                    <span class="module-dot is-live"></span>
+                    <div><strong>Authentication &amp; roles</strong><small>Identity, 5 roles, sign in / sign out</small></div>
+                    <span class="module-tag is-live">Live</span>
+                </li>
+                <li>
+                    <span class="module-dot is-live"></span>
+                    <div><strong>Staff accounts</strong><small>Create, edit, assign role, deactivate</small></div>
+                    <span class="module-tag is-live">Live</span>
+                </li>
+                <li>
+                    <span class="module-dot"></span>
+                    <div><strong>Customers &amp; bookings</strong><small>Phases 3–4</small></div>
+                    <span class="module-tag">Next</span>
+                </li>
+                <li>
+                    <span class="module-dot"></span>
+                    <div><strong>Aquariums, stock &amp; billing</strong><small>Phases 5–9</small></div>
+                    <span class="module-tag">Planned</span>
+                </li>
+            </ul>
+            <p class="module-note">
+                Business cards (revenue, appointments, low stock) appear here as each module
+                lands, so the dashboard never shows invented numbers.
+            </p>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/chartjs/chart.umd.min.js"></script>
+    <script>
+        (function () {
+            if (!window.Chart) { return; }
+
+            var aqua = "#14b1c4";
+            var navy = "#073d52";
+            var palette = ["#0e8ba0", "#14b1c4", "#3ccfdd", "#8ce8f0", "#0b6479", "#9fb9c4"];
+
+            var accountsCanvas = document.getElementById("accountsChart");
+            if (accountsCanvas) {
+                new Chart(accountsCanvas, {
+                    type: "bar",
+                    data: {
+                        labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(monthLabels)),
+                        datasets: [{
+                            label: "Accounts created",
+                            data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(monthCounts)),
+                            backgroundColor: "rgba(20, 177, 196, .75)",
+                            hoverBackgroundColor: aqua,
+                            borderRadius: 8,
+                            maxBarThickness: 42
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: "rgba(7, 61, 82, .07)" } },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
+            }
+
+            var rolesCanvas = document.getElementById("rolesChart");
+            if (rolesCanvas) {
+                new Chart(rolesCanvas, {
+                    type: "doughnut",
+                    data: {
+                        labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(roleLabels)),
+                        datasets: [{
+                            data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(roleCounts)),
+                            backgroundColor: palette,
+                            borderWidth: 0,
+                            hoverOffset: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: "62%",
+                        plugins: {
+                            legend: { position: "bottom", labels: { boxWidth: 10, usePointStyle: true, color: navy } }
+                        }
+                    }
+                });
+            }
+        })();
+    </script>
+}

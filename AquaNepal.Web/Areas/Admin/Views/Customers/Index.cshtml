@@ -1,0 +1,152 @@
+@model CustomerListViewModel
+@{
+    ViewData["Title"] = "Customers";
+}
+
+<div class="admin-page-head">
+    <div>
+        <p class="admin-eyebrow">Customers</p>
+        <h1>Customers</h1>
+        <p class="admin-lead">Every customer registered with AquaNepal, searchable by name, phone, email or city.</p>
+    </div>
+    <a class="btn-aqua" asp-area="Admin" asp-controller="Customers" asp-action="Create">
+        <i class="bi bi-person-plus" aria-hidden="true"></i> New customer
+    </a>
+</div>
+
+<section class="admin-card">
+    <div class="admin-card-head">
+        <div>
+            <h2>@Model.TotalCount customer(s)</h2>
+            <p>
+                @if (!string.IsNullOrWhiteSpace(Model.Query))
+                {
+                    <span>Matching &ldquo;@Model.Query&rdquo;</span>
+                }
+                else
+                {
+                    <span>Page @Model.Page of @Model.TotalPages</span>
+                }
+            </p>
+        </div>
+
+        <form asp-area="Admin" asp-controller="Customers" asp-action="Index" method="get" class="admin-search-form" role="search">
+            <div class="admin-search">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input type="search" name="q" value="@Model.Query" placeholder="Search customers…" aria-label="Search customers" />
+            </div>
+            <button type="submit" class="btn-aqua btn-sm-aqua">Search</button>
+            @if (!string.IsNullOrWhiteSpace(Model.Query))
+            {
+                <a class="btn-aqua-outline btn-sm-aqua" asp-area="Admin" asp-controller="Customers" asp-action="Index">Clear</a>
+            }
+        </form>
+    </div>
+
+    @if (Model.TotalCount == 0)
+    {
+        <div class="empty-state">
+            <i class="bi bi-person-badge" aria-hidden="true"></i>
+            @if (!string.IsNullOrWhiteSpace(Model.Query))
+            {
+                <h3>No customers match that search</h3>
+                <p>Try a different name, phone number or city.</p>
+                <a class="btn-aqua-outline" asp-area="Admin" asp-controller="Customers" asp-action="Index">Show all customers</a>
+            }
+            else
+            {
+                <h3>No customers yet</h3>
+                <p>Register the first customer to start building the address book.</p>
+                <a class="btn-aqua" asp-area="Admin" asp-controller="Customers" asp-action="Create">Add the first customer</a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Customer</th>
+                        <th scope="col">Phone</th>
+                        <th scope="col">City</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Added</th>
+                        <th scope="col" class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var customer in Model.Customers)
+                    {
+                        <tr>
+                            <td>
+                                <strong>@customer.FullName</strong>
+                                @if (!string.IsNullOrWhiteSpace(customer.Email))
+                                {
+                                    <span class="admin-table-sub">@customer.Email</span>
+                                }
+                            </td>
+                            <td class="text-nowrap">@customer.PhoneNumber</td>
+                            <td>@customer.City</td>
+                            <td>
+                                <span class="status-pill @(customer.IsActive ? "is-active" : "is-inactive")">
+                                    @(customer.IsActive ? "Active" : "Inactive")
+                                </span>
+                            </td>
+                            <td class="text-nowrap">@customer.CreatedAt.ToLocalTime().ToString("d MMM yyyy")</td>
+                            <td class="text-end">
+                                <div class="admin-row-actions">
+                                    <a class="admin-icon-button" asp-area="Admin" asp-controller="Customers" asp-action="Details" asp-route-id="@customer.Id"
+                                       title="Open @customer.FullName's profile" aria-label="Open @customer.FullName's profile">
+                                        <i class="bi bi-person-lines-fill" aria-hidden="true"></i>
+                                    </a>
+                                    <a class="admin-icon-button" asp-area="Admin" asp-controller="Customers" asp-action="Edit" asp-route-id="@customer.Id"
+                                       title="Edit @customer.FullName" aria-label="Edit @customer.FullName">
+                                        <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="admin-pagination" aria-label="Customer pages">
+                @if (Model.HasPrevious)
+                {
+                    <a class="admin-page-link" asp-area="Admin" asp-controller="Customers" asp-action="Index"
+                       asp-route-q="@Model.Query" asp-route-page="@(Model.Page - 1)" rel="prev">
+                        <i class="bi bi-chevron-left" aria-hidden="true"></i> Previous
+                    </a>
+                }
+                else
+                {
+                    <span class="admin-page-link is-disabled"><i class="bi bi-chevron-left" aria-hidden="true"></i> Previous</span>
+                }
+
+                @for (var number = 1; number <= Model.TotalPages; number++)
+                {
+                    <a class="admin-page-link @(number == Model.Page ? "is-current" : string.Empty)"
+                       asp-area="Admin" asp-controller="Customers" asp-action="Index"
+                       asp-route-q="@Model.Query" asp-route-page="@number"
+                       aria-current="@(number == Model.Page ? "page" : null)">@number</a>
+                }
+
+                @if (Model.HasNext)
+                {
+                    <a class="admin-page-link" asp-area="Admin" asp-controller="Customers" asp-action="Index"
+                       asp-route-q="@Model.Query" asp-route-page="@(Model.Page + 1)" rel="next">
+                        Next <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                    </a>
+                }
+                else
+                {
+                    <span class="admin-page-link is-disabled">Next <i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+                }
+            </nav>
+        }
+    }
+</section>

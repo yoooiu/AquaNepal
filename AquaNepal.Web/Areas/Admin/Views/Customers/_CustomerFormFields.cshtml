@@ -1,0 +1,46 @@
+@model CustomerFormViewModel
+@{
+    var isEdit = Model.Id is not null;
+}
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="FullName" class="form-label"></label>
+        <input asp-for="FullName" class="form-control" placeholder="e.g. Ramesh Shrestha" />
+        <span asp-validation-for="FullName" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="PhoneNumber" class="form-label"></label>
+        <input asp-for="PhoneNumber" class="form-control" placeholder="98XXXXXXXX" inputmode="tel" />
+        <p class="form-hint">Mobile or landline. +977, spaces and dashes are accepted and stored in one standard format.</p>
+        <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Email" class="form-label"></label>
+        <input asp-for="Email" class="form-control" placeholder="name@example.com" />
+        <span asp-validation-for="Email" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="City" class="form-label"></label>
+        <input asp-for="City" class="form-control" />
+        <span asp-validation-for="City" class="text-danger small"></span>
+    </div>
+    <div class="col-12">
+        <label asp-for="Address" class="form-label"></label>
+        <input asp-for="Address" class="form-control" placeholder="Street, area, landmark" />
+        <span asp-validation-for="Address" class="text-danger small"></span>
+    </div>
+    <div class="col-12">
+        <label asp-for="Notes" class="form-label"></label>
+        <textarea asp-for="Notes" class="form-control" rows="3"
+                  placeholder="Tank size, fish types, preferred visit time, anything the team should know."></textarea>
+        <span asp-validation-for="Notes" class="text-danger small"></span>
+    </div>
+    <div class="col-12">
+        <div class="form-check">
+            <input asp-for="IsActive" class="form-check-input" />
+            <label asp-for="IsActive" class="form-check-label">Customer is active</label>
+        </div>
+        <p class="form-hint">Inactive customers stay on record but are marked as no longer trading with us.</p>
+    </div>
+</div>

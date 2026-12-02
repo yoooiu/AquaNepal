@@ -1,0 +1,13 @@
+@model PageHeaderViewModel
+
+<section class="page-header">
+    <div class="container">
+        <nav class="breadcrumb-aqua" aria-label="Breadcrumb">
+            <a asp-controller="Home" asp-action="Index">Home</a>
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            <span aria-current="page">@Model.PageName</span>
+        </nav>
+        <h1>@Model.Title</h1>
+        <p>@Model.Subtitle</p>
+    </div>
+</section>

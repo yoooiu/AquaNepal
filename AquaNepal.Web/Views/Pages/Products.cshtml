@@ -1,0 +1,73 @@
+@model IReadOnlyList<ProductCategoryViewModel>
+@{
+    ViewData["Title"] = "Aquarium Products";
+}
+
+<partial name="_PageHeader" model="@(new PageHeaderViewModel(
+    "Aquarium products and livestock",
+    "Tanks, fish, plants, filters, lighting and water care — stocked at our Lalitpur showroom.",
+    "Aquarium Products"))" />
+
+<section class="section">
+    <div class="container">
+        <div class="row g-4">
+            @foreach (var category in Model)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <article class="category-card h-100">
+                        <span class="service-icon"><i class="bi @category.Icon" aria-hidden="true"></i></span>
+                        <h3>@category.Name</h3>
+                        <p>@category.Description</p>
+                        <span class="category-examples">@category.Examples</span>
+                    </article>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section section--tint">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6">
+                <div class="media-frame">
+                    <img src="~/images/products-supplies.jpg"
+                         alt="Aquarium food, conditioners, filter media and tools laid out on a table" />
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <span class="eyebrow">Buying from us</span>
+                <h2 class="section-title">Advice with every purchase</h2>
+                <p class="section-lead">
+                    We would rather sell you the right filter once than the wrong one twice. Tell us
+                    your tank size and stocking, and we will match equipment, food and treatments to it.
+                </p>
+                <ul class="check-list">
+                    <li><i class="bi bi-check2-circle" aria-hidden="true"></i> Livestock quarantined and health-checked before sale</li>
+                    <li><i class="bi bi-check2-circle" aria-hidden="true"></i> Equipment sized for your tank, not just what is in stock</li>
+                    <li><i class="bi bi-check2-circle" aria-hidden="true"></i> Water testing free with any purchase</li>
+                    <li><i class="bi bi-check2-circle" aria-hidden="true"></i> Delivery and setup available across the valley</li>
+                </ul>
+                <p class="mt-4 mb-0">
+                    <a class="btn-aqua" asp-controller="Pages" asp-action="Contact">
+                        <i class="bi bi-telephone" aria-hidden="true"></i> Ask about availability
+                    </a>
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="empty-state">
+            <i class="bi bi-box-seam" aria-hidden="true"></i>
+            <h3>Full catalogue coming soon</h3>
+            <p>
+                Our online catalogue with live stock, sizes and prices is being prepared. Until it
+                launches, call or visit the showroom for current availability.
+            </p>
+            <a class="btn-aqua-outline" asp-controller="Pages" asp-action="Contact">Contact the showroom</a>
+        </div>
+    </div>
+</section>

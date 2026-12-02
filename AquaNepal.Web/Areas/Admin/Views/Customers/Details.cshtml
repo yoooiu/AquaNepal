@@ -1,0 +1,135 @@
+@model CustomerProfileViewModel
+@{
+    ViewData["Title"] = Model.FullName;
+}
+
+<div class="admin-page-head">
+    <div>
+        <p class="admin-eyebrow">Customer profile</p>
+        <h1>@Model.FullName</h1>
+        <p class="admin-lead">
+            Customer since @Model.CreatedAt.ToLocalTime().ToString("d MMMM yyyy")
+            @if (Model.UpdatedAt is not null)
+            {
+                <span>&middot; last updated @Model.UpdatedAt.Value.ToLocalTime().ToString("d MMM yyyy")</span>
+            }
+        </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn-aqua-outline" asp-area="Admin" asp-controller="Customers" asp-action="Index">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i> All customers
+        </a>
+        <a class="btn-aqua" asp-area="Admin" asp-controller="Customers" asp-action="Edit" asp-route-id="@Model.Id">
+            <i class="bi bi-pencil-square" aria-hidden="true"></i> Edit details
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <section class="admin-card">
+            <div class="admin-card-head">
+                <div>
+                    <h2>Contact details</h2>
+                    <p>How the team reaches this customer</p>
+                </div>
+                <span class="status-pill @(Model.IsActive ? "is-active" : "is-inactive")">
+                    @(Model.IsActive ? "Active" : "Inactive")
+                </span>
+            </div>
+
+            <dl class="admin-detail-grid">
+                <div>
+                    <dt>Phone</dt>
+                    <dd><a href="tel:@Model.PhoneNumber">@Model.PhoneNumber</a></dd>
+                </div>
+                <div>
+                    <dt>Email</dt>
+                    <dd>
+                        @if (!string.IsNullOrWhiteSpace(Model.Email))
+                        {
+                            <a href="mailto:@Model.Email">@Model.Email</a>
+                        }
+                        else
+                        {
+                            <span class="text-muted">Not provided</span>
+                        }
+                    </dd>
+                </div>
+                <div>
+                    <dt>City</dt>
+                    <dd>@Model.City</dd>
+                </div>
+                <div>
+                    <dt>Address</dt>
+                    <dd>@(string.IsNullOrWhiteSpace(Model.Address) ? "Not provided" : Model.Address)</dd>
+                </div>
+                <div>
+                    <dt>Customer ID</dt>
+                    <dd>#@Model.Id</dd>
+                </div>
+                <div>
+                    <dt>Registered</dt>
+                    <dd>@Model.CreatedAt.ToLocalTime().ToString("d MMM yyyy, HH:mm")</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section class="admin-card mt-4">
+            <h2 class="admin-card-title">Notes</h2>
+            @if (string.IsNullOrWhiteSpace(Model.Notes))
+            {
+                <p class="module-note">No notes have been added for this customer yet.</p>
+            }
+            else
+            {
+                <p class="admin-note-body">@Model.Notes</p>
+            }
+        </section>
+    </div>
+
+    <div class="col-lg-5">
+        <section class="admin-card">
+            <h2 class="admin-card-title">Account status</h2>
+            <p class="module-note">
+                Inactive customers keep their history but are marked as no longer trading with us.
+            </p>
+            <form asp-area="Admin" asp-controller="Customers" asp-action="SetActive" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <input type="hidden" name="isActive" value="@(Model.IsActive ? "false" : "true")" />
+                <button type="submit" class="btn-aqua-outline btn-sm-aqua">
+                    <i class="bi @(Model.IsActive ? "bi-slash-circle" : "bi-check-circle")" aria-hidden="true"></i>
+                    @(Model.IsActive ? "Mark as inactive" : "Reactivate customer")
+                </button>
+            </form>
+        </section>
+
+        <section class="admin-card mt-4">
+            <h2 class="admin-card-title">Next for this customer</h2>
+            <ul class="module-list module-list--plain">
+                <li>
+                    <div>
+                        <strong>Appointments</strong>
+                        <small>
+                            <a asp-area="Admin" asp-controller="Appointments" asp-action="Index"
+                               asp-route-scope="all" asp-route-q="@Model.PhoneNumber">View this customer's bookings</a>
+                        </small>
+                    </div>
+                </li>
+                <li>
+                    <div>
+                        <strong>Aquariums</strong>
+                        <small>Tank profiles and maintenance schedules arrive in Phase 5</small>
+                    </div>
+                </li>
+                <li>
+                    <div>
+                        <strong>Invoices</strong>
+                        <small>Billing history arrives in Phase 9</small>
+                    </div>
+                </li>
+            </ul>
+        </section>
+    </div>
+</div>
