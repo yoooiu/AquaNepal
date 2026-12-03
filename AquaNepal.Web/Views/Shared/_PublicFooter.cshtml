@@ -1,6 +1,7 @@
 @inject IOptions<SiteInfo> Site
 @{
     var site = Site.Value;
+    var whatsAppUrl = site.WhatsAppUrl("Hi AquaNepal, I would like to know more about your aquariums and services.");
 }
 <footer class="site-footer">
     <div class="container">
@@ -17,6 +18,19 @@
                     Design, installation and maintenance of freshwater, planted and reef aquariums
                     across the Kathmandu Valley. Healthy tanks, honest advice, scheduled care.
                 </p>
+
+                @if (site.SocialLinks().Count > 0)
+                {
+                    <div class="social-links">
+                        @foreach (var social in site.SocialLinks())
+                        {
+                            <a class="social-link" href="@social.Url" target="_blank" rel="noopener noreferrer"
+                               aria-label="@site.Name on @social.Label" title="@social.Label">
+                                <i class="bi @social.Icon" aria-hidden="true"></i>
+                            </a>
+                        }
+                    </div>
+                }
             </div>
 
             <div>
@@ -28,6 +42,7 @@
                     <li><a asp-controller="Pages" asp-action="Products">Products</a></li>
                     <li><a asp-controller="Pages" asp-action="Gallery">Gallery</a></li>
                     <li><a asp-controller="Pages" asp-action="Faq">FAQ</a></li>
+                    <li><a asp-controller="Pages" asp-action="Feedback">Leave feedback</a></li>
                 </ul>
             </div>
 
@@ -59,6 +74,13 @@
                     <i class="bi bi-envelope" aria-hidden="true"></i>
                     <a href="mailto:@site.Email">@site.Email</a>
                 </div>
+                @if (site.HasWhatsApp())
+                {
+                    <div class="footer-contact">
+                        <i class="bi bi-whatsapp" aria-hidden="true"></i>
+                        <a href="@whatsAppUrl" target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a>
+                    </div>
+                }
                 <div class="footer-contact">
                     <i class="bi bi-clock-history" aria-hidden="true"></i>
                     <span>@site.OpeningHours<br />@site.ClosedNote</span>

@@ -17,4 +17,47 @@ public class SiteInfo
     public string OpeningHours { get; set; } = string.Empty;
     public string ClosedNote { get; set; } = string.Empty;
     public string ServiceArea { get; set; } = string.Empty;
+
+    /// <summary>WhatsApp number in any readable format; the link uses its digits only.</summary>
+    public string WhatsApp { get; set; } = string.Empty;
+
+    public string Facebook { get; set; } = string.Empty;
+    public string Instagram { get; set; } = string.Empty;
+    public string TikTok { get; set; } = string.Empty;
+    public string YouTube { get; set; } = string.Empty;
+
+    /// <summary>Digits-only WhatsApp number, the form wa.me links expect.</summary>
+    public string WhatsAppNumber() => new(WhatsApp.Where(char.IsDigit).ToArray());
+
+    public bool HasWhatsApp() => WhatsAppNumber().Length > 0;
+
+    /// <summary>
+    /// Click-to-chat link that opens WhatsApp with the optional message
+    /// already typed, so visitors can start a conversation in one tap.
+    /// </summary>
+    public string WhatsAppUrl(string? message = null)
+    {
+        if (!HasWhatsApp())
+        {
+            return string.Empty;
+        }
+
+        var number = WhatsAppNumber();
+
+        return string.IsNullOrWhiteSpace(message)
+            ? $"https://wa.me/{number}"
+            : $"https://wa.me/{number}?text={Uri.EscapeDataString(message)}";
+    }
+
+    /// <summary>Social profiles that are configured, in display order.</summary>
+    public IReadOnlyList<SocialLink> SocialLinks() => new[]
+    {
+        new SocialLink("Facebook", Facebook, "bi-facebook"),
+        new SocialLink("Instagram", Instagram, "bi-instagram"),
+        new SocialLink("TikTok", TikTok, "bi-tiktok"),
+        new SocialLink("YouTube", YouTube, "bi-youtube")
+    }.Where(link => !string.IsNullOrWhiteSpace(link.Url)).ToArray();
 }
+
+/// <summary>A social profile shown in the footer and on the contact page.</summary>
+public record SocialLink(string Label, string Url, string Icon);

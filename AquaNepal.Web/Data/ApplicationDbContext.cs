@@ -22,6 +22,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<Appointment> Appointments => Set<Appointment>();
 
+    public DbSet<Feedback> Feedback => Set<Feedback>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -91,6 +93,17 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
                 .WithMany()
                 .HasForeignKey(appointment => appointment.TechnicianId)
                 .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<Feedback>(entity =>
+        {
+            entity.Property(feedback => feedback.FullName).HasMaxLength(150).IsRequired();
+            entity.Property(feedback => feedback.PhoneNumber).HasMaxLength(20).IsRequired();
+            entity.Property(feedback => feedback.Email).HasMaxLength(256);
+            entity.Property(feedback => feedback.Message).HasMaxLength(1000).IsRequired();
+
+            // The home page only ever reads published rows, newest first.
+            entity.HasIndex(feedback => new { feedback.IsPublished, feedback.PublishedAt });
         });
     }
 }

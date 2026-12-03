@@ -40,6 +40,14 @@
             </a>
         }
 
+        @if (User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Manager) ||
+             User.IsInRole(AppRoles.Staff) || User.IsInRole(AppRoles.Receptionist))
+        {
+            <a class="@Active("Feedback")" asp-area="Admin" asp-controller="Feedback" asp-action="Index">
+                <i class="bi bi-chat-square-heart" aria-hidden="true"></i><span>Feedback</span>
+            </a>
+        }
+
         @if (User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Manager))
         {
             <a class="@Active("Services")" asp-area="Admin" asp-controller="Services" asp-action="Index">

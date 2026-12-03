@@ -1,4 +1,5 @@
 using AquaNepal.Web.Models.ViewModels.Appointments;
+using AquaNepal.Web.Models.ViewModels.Feedback;
 using AquaNepal.Web.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,11 +13,16 @@ public class PagesController : Controller
 {
     private readonly IPublicContentService _content;
     private readonly IAppointmentService _appointments;
+    private readonly IFeedbackService _feedback;
 
-    public PagesController(IPublicContentService content, IAppointmentService appointments)
+    public PagesController(
+        IPublicContentService content,
+        IAppointmentService appointments,
+        IFeedbackService feedback)
     {
         _content = content;
         _appointments = appointments;
+        _feedback = feedback;
     }
 
     public IActionResult About() => View();
@@ -28,9 +34,11 @@ public class PagesController : Controller
     public IActionResult Gallery() => View(_content.GetGallery());
 
     [HttpGet]
-    public async Task<IActionResult> BookAppointment()
+    public async Task<IActionResult> BookAppointment(string? service)
     {
-        var model = await _appointments.NewPublicFormAsync();
+        // A service card links here with the catalogue slug, so the form opens
+        // with that service already selected.
+        var model = await _appointments.NewPublicFormAsync(service);
         return View(model);
     }
 
@@ -76,6 +84,34 @@ public class PagesController : Controller
         }
 
         return View(confirmation);
+    }
+
+    [HttpGet]
+    public IActionResult Feedback() => View(new FeedbackFormViewModel());
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Feedback(FeedbackFormViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        var result = await _feedback.SubmitAsync(model);
+
+        if (!result.Succeeded)
+        {
+            foreach (var error in result.Errors)
+            {
+                ModelState.AddModelError(string.Empty, error);
+            }
+
+            return View(model);
+        }
+
+        TempData["Success"] = result.Message;
+        return RedirectToAction(nameof(Feedback));
     }
 
     public IActionResult Contact() => View();

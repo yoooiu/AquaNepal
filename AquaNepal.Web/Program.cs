@@ -58,6 +58,7 @@ builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<ICustomerService, CustomerService>();
 builder.Services.AddScoped<IServiceCatalogueService, ServiceCatalogueService>();
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+builder.Services.AddScoped<IFeedbackService, FeedbackService>();
 builder.Services.Configure<SiteInfo>(builder.Configuration.GetSection(SiteInfo.SectionName));
 
 var app = builder.Build();

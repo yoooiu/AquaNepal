@@ -27,5 +27,9 @@ public interface IAppointmentService
 
     Task<BookingConfirmationViewModel?> GetConfirmationAsync(string referenceNumber);
 
-    Task<PublicBookingFormViewModel> NewPublicFormAsync();
+    /// <summary>
+    /// An empty public booking form. Passing a catalogue slug preselects that
+    /// service, which is how a services page card pre-fills the booking page.
+    /// </summary>
+    Task<PublicBookingFormViewModel> NewPublicFormAsync(string? serviceSlug = null);
 }

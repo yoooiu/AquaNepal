@@ -35,9 +35,13 @@ public class AppointmentService : IAppointmentService
         appointments = scope switch
         {
             "today" => appointments.Where(appointment => appointment.AppointmentDate == today),
-            "past" => appointments.Where(appointment => appointment.AppointmentDate < today),
+            "past" => appointments.Where(appointment =>
+                appointment.AppointmentDate != null && appointment.AppointmentDate < today),
             "all" => appointments,
-            _ => appointments.Where(appointment => appointment.AppointmentDate >= today)
+            // Requests that arrived through the website have no date until staff
+            // schedule them, so they belong with the upcoming work.
+            _ => appointments.Where(appointment =>
+                appointment.AppointmentDate == null || appointment.AppointmentDate >= today)
         };
 
         if (filter.Status is not null)
@@ -90,9 +94,15 @@ public class AppointmentService : IAppointmentService
         // Upcoming work reads best soonest first; history reads best newest first.
         // The sort runs in memory because SQLite cannot ORDER BY a TimeSpan, and the
         // appointment book of a small business is small enough to sort per request.
-        var ordered = scope == "past" || scope == "all"
-            ? rows.OrderByDescending(row => row.AppointmentDate).ThenByDescending(row => row.StartTime)
-            : rows.OrderBy(row => row.AppointmentDate).ThenBy(row => row.StartTime);
+        // Unscheduled requests come first in the upcoming list because they still
+        // need a slot. In history they come last, where they no longer distract.
+        var ordered = scope is "past" or "all"
+            ? rows.OrderBy(row => row.AppointmentDate is null)
+                .ThenByDescending(row => row.AppointmentDate)
+                .ThenByDescending(row => row.StartTime)
+            : rows.OrderBy(row => row.AppointmentDate is not null)
+                .ThenBy(row => row.AppointmentDate)
+                .ThenBy(row => row.StartTime);
 
         var items = ordered
             .Skip((page - 1) * pageSize)
@@ -278,7 +288,7 @@ public class AppointmentService : IAppointmentService
         appointment.CustomerId = model.CustomerId!.Value;
         appointment.ServiceId = service.Id;
         appointment.TechnicianId = string.IsNullOrWhiteSpace(model.TechnicianId) ? null : model.TechnicianId;
-        appointment.AppointmentDate = model.AppointmentDate.Value;
+        appointment.AppointmentDate = model.AppointmentDate!.Value;
         appointment.StartTime = start;
         appointment.EndTime = end;
         appointment.AquariumType = Trimmed(model.AquariumType);
@@ -331,16 +341,44 @@ public class AppointmentService : IAppointmentService
     // Public booking
     // -----------------------------------------------------------------------
 
-    public async Task<PublicBookingFormViewModel> NewPublicFormAsync() => new()
+    public async Task<PublicBookingFormViewModel> NewPublicFormAsync(string? serviceSlug = null)
     {
-        Services = await _db.Services
+        var catalogue = await _db.Services
             .AsNoTracking()
             .Where(service => service.IsActive)
             .OrderBy(service => service.Name)
-            .Select(service => new ServiceOptionViewModel(
-                service.Id, service.Name, service.DurationMinutes, service.BasePrice))
-            .ToListAsync()
-    };
+            .Select(service => new
+            {
+                service.Id,
+                service.Name,
+                service.Slug,
+                service.DurationMinutes,
+                service.BasePrice
+            })
+            .ToListAsync();
+
+        var form = new PublicBookingFormViewModel
+        {
+            Services = catalogue
+                .Select(service => new ServiceOptionViewModel(
+                    service.Id, service.Name, service.DurationMinutes, service.BasePrice))
+                .ToList()
+        };
+
+        // The slug comes from a public link, so an unknown or renamed one simply
+        // leaves the dropdown on its placeholder instead of failing the page.
+        var slug = serviceSlug?.Trim();
+
+        if (!string.IsNullOrEmpty(slug))
+        {
+            form.ServiceId = catalogue
+                .FirstOrDefault(service => string.Equals(
+                    service.Slug, slug, StringComparison.OrdinalIgnoreCase))
+                ?.Id;
+        }
+
+        return form;
+    }
 
     public async Task<BookingResult> CreatePublicBookingAsync(PublicBookingFormViewModel model)
     {
@@ -358,29 +396,6 @@ public class AppointmentService : IAppointmentService
         if (service is null)
         {
             errors.Add("Choose one of the services we currently offer.");
-        }
-
-        if (model.AppointmentDate is null)
-        {
-            errors.Add("Choose a preferred date.");
-        }
-
-        if (model.StartTime is null)
-        {
-            errors.Add("Choose a preferred start time.");
-        }
-
-        if (model.AppointmentDate is not null && model.StartTime is not null)
-        {
-            if (model.AppointmentDate.Value < Today())
-            {
-                errors.Add("Choose a date from today onwards.");
-            }
-            else if (model.AppointmentDate.Value == Today() &&
-                     model.StartTime.Value <= DateTime.Now.TimeOfDay)
-            {
-                errors.Add("Choose a start time later today, or pick another date.");
-            }
         }
 
         if (errors.Count > 0)
@@ -410,17 +425,14 @@ public class AppointmentService : IAppointmentService
         }
 
         var selectedService = service!;
-        var start = model.StartTime!.Value;
-        var end = start.Add(TimeSpan.FromMinutes(selectedService.DurationMinutes));
 
+        // The visitor does not pick a slot any more: the request is stored without
+        // a date or time and staff arrange both when they call back to confirm.
         var appointment = new Appointment
         {
-            ReferenceNumber = await GenerateReferenceAsync(model.AppointmentDate!.Value),
+            ReferenceNumber = await GenerateReferenceAsync(Today()),
             Customer = customer,
             ServiceId = selectedService.Id,
-            AppointmentDate = model.AppointmentDate.Value,
-            StartTime = start,
-            EndTime = end,
             Status = AppointmentStatus.Pending,
             AquariumType = Trimmed(model.AquariumType),
             Requirements = Trimmed(model.Requirements),
@@ -436,9 +448,6 @@ public class AppointmentService : IAppointmentService
             ReferenceNumber = appointment.ReferenceNumber,
             CustomerName = customer.FullName,
             ServiceName = selectedService.Name,
-            AppointmentDate = appointment.AppointmentDate,
-            StartTime = appointment.StartTime,
-            EndTime = appointment.EndTime,
             EstimatedCost = appointment.EstimatedCost
         });
     }
@@ -452,9 +461,6 @@ public class AppointmentService : IAppointmentService
                 ReferenceNumber = appointment.ReferenceNumber,
                 CustomerName = appointment.Customer!.FullName,
                 ServiceName = appointment.Service!.Name,
-                AppointmentDate = appointment.AppointmentDate,
-                StartTime = appointment.StartTime,
-                EndTime = appointment.EndTime,
                 EstimatedCost = appointment.EstimatedCost
             })
             .FirstOrDefaultAsync();

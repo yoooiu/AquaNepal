@@ -1,0 +1,109 @@
+@model FeedbackFormViewModel
+@inject IOptions<SiteInfo> Site
+@{
+    ViewData["Title"] = "Leave Feedback";
+    var site = Site.Value;
+}
+
+<partial name="_PageHeader" model="@(new PageHeaderViewModel(
+    "Leave feedback",
+    "Bought a tank, booked a visit or just stopped by the showroom? Tell us how it went — we read every message.",
+    "Leave Feedback"))" />
+
+<section class="section">
+    <div class="container">
+        <div class="row g-5">
+            <div class="col-lg-7">
+                <div class="aqua-card">
+                    <span class="eyebrow">Your experience</span>
+                    <h2 class="section-title mb-2" style="font-size:1.5rem;">How did we do?</h2>
+                    <p class="muted mb-4">
+                        Every review is read by the team. A selection is published on our home page
+                        with your name, so please don't include anything private in the message.
+                    </p>
+
+                    <form asp-controller="Pages" asp-action="Feedback" method="post" novalidate>
+                        @Html.AntiForgeryToken()
+
+                        @if (!ViewData.ModelState.IsValid)
+                        {
+                            <div class="alert-aqua is-error" role="alert">
+                                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                                <div asp-validation-summary="ModelOnly"></div>
+                            </div>
+                        }
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="FullName" class="form-label"></label>
+                                <input asp-for="FullName" class="form-control" placeholder="e.g. Ramesh Shrestha" />
+                                <span asp-validation-for="FullName" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="PhoneNumber" class="form-label"></label>
+                                <input asp-for="PhoneNumber" class="form-control" inputmode="tel" placeholder="98XXXXXXXX" />
+                                <p class="form-hint">So we can follow up if you ask us to. Never published.</p>
+                                <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                            </div>
+                            <div class="col-12">
+                                <label asp-for="Email" class="form-label"></label>
+                                <input asp-for="Email" class="form-control" placeholder="name@example.com" />
+                                <span asp-validation-for="Email" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-12">
+                                <span class="form-label d-block">@Html.DisplayNameFor(model => model.Rating)</span>
+                                <div class="rating-input" role="radiogroup" aria-label="Rating out of 5 stars">
+                                    @for (var stars = 5; stars >= 1; stars--)
+                                    {
+                                        <input asp-for="Rating" type="radio" value="@stars" id="rating-@stars" />
+                                        <label for="rating-@stars" title="@stars out of 5">
+                                            <i class="bi bi-star-fill" aria-hidden="true"></i>
+                                            <span class="visually-hidden">@stars out of 5</span>
+                                        </label>
+                                    }
+                                </div>
+                                <span asp-validation-for="Rating" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="Message" class="form-label"></label>
+                                <textarea asp-for="Message" class="form-control" rows="5"
+                                          placeholder="What did we do well, and what could we do better?"></textarea>
+                                <span asp-validation-for="Message" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-3 align-items-center mt-4">
+                            <button type="submit" class="btn-aqua">
+                                <i class="bi bi-chat-square-heart" aria-hidden="true"></i> Send feedback
+                            </button>
+                            <span class="muted" style="font-size:.85rem;">We never publish your phone number or email.</span>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="aqua-card">
+                    <h3 class="mb-3">What happens next</h3>
+                    <ol class="check-list mb-0" style="list-style:none; padding:0;">
+                        <li><i class="bi bi-1-circle" aria-hidden="true"></i> Your message goes straight to the team.</li>
+                        <li><i class="bi bi-2-circle" aria-hidden="true"></i> We read it the same working day.</li>
+                        <li><i class="bi bi-3-circle" aria-hidden="true"></i> Reviews we publish appear on the home page with your name and rating.</li>
+                    </ol>
+                    <div class="divider"></div>
+                    <p class="mb-1"><strong>Need a reply instead?</strong></p>
+                    <p class="muted mb-3" style="font-size:.93rem;">
+                        Call <a href="tel:@site.Mobile.Replace(" ", string.Empty)">@site.Mobile</a> or
+                        email <a href="mailto:@site.Email">@site.Email</a> — feedback is not a support
+                        channel, so urgent tank problems are better reported by phone.
+                    </p>
+                    <p class="mb-0 muted" style="font-size:.93rem;">
+                        @site.OpeningHours<br />@site.ClosedNote
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

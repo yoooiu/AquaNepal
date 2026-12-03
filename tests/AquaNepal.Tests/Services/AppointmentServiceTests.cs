@@ -31,7 +31,7 @@ public class AppointmentServiceTests
         Assert.True(result.Succeeded, result.Message);
 
         var appointment = await fixture.Db.Appointments.SingleAsync();
-        Assert.Equal(10, appointment.StartTime.Hours);
+        Assert.Equal(10, appointment.StartTime!.Value.Hours);
         Assert.Equal(new TimeSpan(11, 30, 0), appointment.EndTime);
         Assert.Equal(AppointmentStatus.Pending, appointment.Status);
         Assert.Equal(2500m, appointment.EstimatedCost);
@@ -153,7 +153,7 @@ public class AppointmentServiceTests
         Assert.True(second.Succeeded, second.Message);
 
         var allAppointments = await fixture.Db.Appointments.ToListAsync();
-        var secondId = allAppointments.Single(appointment => appointment.StartTime.Hours == 14).Id;
+        var secondId = allAppointments.Single(appointment => appointment.StartTime!.Value.Hours == 14).Id;
 
         var edit = new AppointmentFormViewModel
         {
@@ -306,8 +306,6 @@ public class AppointmentServiceTests
             Email = "nisha@example.com",
             City = "Bhaktapur",
             ServiceId = fixture.Cleaning.Id,
-            AppointmentDate = Tomorrow,
-            StartTime = new TimeOnly(9, 0).ToTimeSpan(),
             Requirements = "Cloudy water."
         });
 
@@ -320,7 +318,8 @@ public class AppointmentServiceTests
         var customer = await fixture.Db.Customers.SingleAsync(entry => entry.PhoneNumber == "9855000111");
         Assert.Equal("9779855000111", customer.PhoneNormalized);
         Assert.Equal(AppointmentStatus.Pending, (await fixture.Db.Appointments.SingleAsync()).Status);
-        Assert.Equal(new TimeSpan(10, 30, 0), (await fixture.Db.Appointments.SingleAsync()).EndTime);
+        Assert.Null((await fixture.Db.Appointments.SingleAsync()).AppointmentDate);
+        Assert.Null((await fixture.Db.Appointments.SingleAsync()).StartTime);
     }
 
     [Fact]
@@ -333,9 +332,7 @@ public class AppointmentServiceTests
             FullName = "Nisha Karki",
             PhoneNumber = "9855000111",
             City = "Bhaktapur",
-            ServiceId = fixture.Cleaning.Id,
-            AppointmentDate = Tomorrow,
-            StartTime = new TimeOnly(9, 0).ToTimeSpan()
+            ServiceId = fixture.Cleaning.Id
         });
 
         var second = await fixture.Service.CreatePublicBookingAsync(new PublicBookingFormViewModel
@@ -343,35 +340,12 @@ public class AppointmentServiceTests
             FullName = "Nisha K.",
             PhoneNumber = "+977 98-5500-0111",
             City = "Bhaktapur",
-            ServiceId = fixture.Cleaning.Id,
-            AppointmentDate = Tomorrow.AddDays(1),
-            StartTime = new TimeOnly(9, 0).ToTimeSpan()
+            ServiceId = fixture.Cleaning.Id
         });
 
         Assert.True(second.Succeeded);
         Assert.Equal(1, await fixture.Db.Customers.CountAsync(customer => customer.PhoneNormalized == "9779855000111"));
         Assert.Equal(2, await fixture.Db.Appointments.CountAsync());
-    }
-
-    [Fact]
-    public async Task Public_booking_rejects_a_past_date()
-    {
-        using var fixture = await Fixture.CreateAsync();
-
-        var result = await fixture.Service.CreatePublicBookingAsync(new PublicBookingFormViewModel
-        {
-            FullName = "Late Request",
-            PhoneNumber = "9855000222",
-            City = "Kathmandu",
-            ServiceId = fixture.Cleaning.Id,
-            AppointmentDate = DateOnly.FromDateTime(DateTime.Now).AddDays(-2),
-            StartTime = new TimeOnly(9, 0).ToTimeSpan()
-        });
-
-        Assert.False(result.Succeeded);
-        Assert.Contains(result.Errors, error => error.Contains("today onwards"));
-        Assert.Equal(0, await fixture.Db.Appointments.CountAsync());
-        Assert.Equal(0, await fixture.Db.Customers.CountAsync(customer => customer.PhoneNumber == "9855000222"));
     }
 
     [Fact]
@@ -385,14 +359,33 @@ public class AppointmentServiceTests
             FullName = "Nisha Karki",
             PhoneNumber = "9855000333",
             City = "Kathmandu",
-            ServiceId = fixture.Cleaning.Id,
-            AppointmentDate = Tomorrow,
-            StartTime = new TimeOnly(9, 0).ToTimeSpan()
+            ServiceId = fixture.Cleaning.Id
         });
 
         Assert.False(result.Succeeded);
         Assert.Contains(result.Errors, error => error.Contains("currently offer"));
         Assert.Equal(0, await fixture.Db.Appointments.CountAsync());
+    }
+
+    [Fact]
+    public async Task Public_form_preselects_the_service_whose_slug_is_in_the_link()
+    {
+        using var fixture = await Fixture.CreateAsync();
+
+        var form = await fixture.Service.NewPublicFormAsync("  AQUARIUM-CLEANING ");
+
+        Assert.Equal(fixture.Cleaning.Id, form.ServiceId);
+    }
+
+    [Fact]
+    public async Task Public_form_ignores_a_slug_it_does_not_offer()
+    {
+        using var fixture = await Fixture.CreateAsync();
+
+        var form = await fixture.Service.NewPublicFormAsync("rocket-science");
+
+        Assert.Null(form.ServiceId);
+        Assert.NotEmpty(form.Services);
     }
 
     private sealed class Fixture : IDisposable

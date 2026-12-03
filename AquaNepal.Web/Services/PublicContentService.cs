@@ -14,35 +14,35 @@ public class PublicContentService : IPublicContentService
 {
     private static readonly IReadOnlyList<ServiceItemViewModel> AllServices = new List<ServiceItemViewModel>
     {
-        new("Aquarium Installation",
+        new("Aquarium Installation", "aquarium-installation",
             "Complete design and installation of freshwater, planted or reef aquariums, including stand, filtration, lighting and the first cycle.",
             "bi-tools", "From NPR 18,000"),
 
-        new("Aquarium Cleaning",
+        new("Aquarium Cleaning", "aquarium-cleaning",
             "Deep cleaning of glass, substrate, decorations and filters, with a partial water change and water quality check.",
             "bi-stars", "From NPR 2,500"),
 
-        new("Aquarium Maintenance",
+        new("Aquarium Maintenance", "aquarium-maintenance",
             "Scheduled weekly, fortnightly or monthly visits that keep your tank stable, clear and healthy all year round.",
             "bi-calendar2-week", "From NPR 3,500 / visit"),
 
-        new("Aquarium Repair",
+        new("Aquarium Repair", "aquarium-repair",
             "Leak repair, resealing, filter and pump servicing, lighting fixes and replacement of worn equipment.",
             "bi-wrench-adjustable", "Quoted after inspection"),
 
-        new("Aquarium Consultation",
+        new("Aquarium Consultation", "aquarium-consultation",
             "One-to-one advice on tank size, placement, equipment, budgeting and livestock for homes, offices and restaurants.",
             "bi-chat-square-text", "From NPR 1,500"),
 
-        new("Fish Health Consultation",
+        new("Fish Health Consultation", "fish-health-consultation",
             "Diagnosis and treatment plans for disease, parasites, algae outbreaks and sudden livestock losses.",
             "bi-heart-pulse", "From NPR 2,000"),
 
-        new("Aquascaping",
+        new("Aquascaping", "aquascaping",
             "Nature-style layouts with driftwood, stone and live plants, arranged by aquascapers who build them for a living.",
             "bi-tree", "From NPR 12,000"),
 
-        new("Custom Aquarium Projects",
+        new("Custom Aquarium Projects", "custom-aquarium-projects",
             "Built-in and large-format aquariums for lobbies, cafés and corporate spaces, delivered as a turnkey project.",
             "bi-droplet-half", "Quoted per project")
     };

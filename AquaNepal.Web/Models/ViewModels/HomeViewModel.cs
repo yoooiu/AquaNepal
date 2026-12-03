@@ -5,7 +5,11 @@ public class HomeViewModel
 {
     public IReadOnlyList<ServiceItemViewModel> FeaturedServices { get; init; } = Array.Empty<ServiceItemViewModel>();
     public IReadOnlyList<ProductCategoryViewModel> FeaturedCategories { get; init; } = Array.Empty<ProductCategoryViewModel>();
-    public IReadOnlyList<TestimonialViewModel> Testimonials { get; init; } = Array.Empty<TestimonialViewModel>();
+    /// <summary>
+    /// The fallback marketing quotes, replaced at render time by the reviews
+    /// staff have published from the feedback queue.
+    /// </summary>
+    public IReadOnlyList<TestimonialViewModel> Testimonials { get; set; } = Array.Empty<TestimonialViewModel>();
     public IReadOnlyList<StatViewModel> Stats { get; init; } = Array.Empty<StatViewModel>();
     public IReadOnlyList<string> TrustPoints { get; init; } = Array.Empty<string>();
 }

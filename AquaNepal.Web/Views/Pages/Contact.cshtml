@@ -2,6 +2,7 @@
 @{
     ViewData["Title"] = "Contact Us";
     var site = Site.Value;
+    var whatsAppUrl = site.WhatsAppUrl("Hi AquaNepal, I would like to know more about your aquariums and services.");
 }
 
 <partial name="_PageHeader" model="@(new PageHeaderViewModel(
@@ -46,6 +47,22 @@
             </div>
         </div>
 
+        @if (site.SocialLinks().Count > 0)
+        {
+            <div class="contact-social">
+                <span class="contact-social-label">Follow @site.Name</span>
+                <div class="social-links">
+                    @foreach (var social in site.SocialLinks())
+                    {
+                        <a class="social-link" href="@social.Url" target="_blank" rel="noopener noreferrer"
+                           aria-label="@site.Name on @social.Label" title="@social.Label">
+                            <i class="bi @social.Icon" aria-hidden="true"></i>
+                        </a>
+                    }
+                </div>
+            </div>
+        }
+
         <div class="row g-5 mt-2 align-items-center">
             <div class="col-lg-6">
                 <div class="media-frame">
@@ -68,8 +85,17 @@
                     <a class="btn-aqua" href="tel:@site.Mobile.Replace(" ", string.Empty)">
                         <i class="bi bi-telephone" aria-hidden="true"></i> Call the showroom
                     </a>
+                    @if (site.HasWhatsApp())
+                    {
+                        <a class="btn-aqua-outline" href="@whatsAppUrl" target="_blank" rel="noopener noreferrer">
+                            <i class="bi bi-whatsapp" aria-hidden="true"></i> Message on WhatsApp
+                        </a>
+                    }
                     <a class="btn-aqua-outline" asp-controller="Pages" asp-action="BookAppointment">
                         Book an appointment
+                    </a>
+                    <a class="btn-aqua-outline" asp-controller="Pages" asp-action="Feedback">
+                        <i class="bi bi-chat-square-heart" aria-hidden="true"></i> Leave feedback
                     </a>
                 </div>
             </div>

@@ -3,12 +3,11 @@
 @{
     ViewData["Title"] = "Book an Appointment";
     var site = Site.Value;
-    var minimumDate = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd");
 }
 
 <partial name="_PageHeader" model="@(new PageHeaderViewModel(
     "Book an appointment",
-    "Tell us about your aquarium and pick a time. We confirm every request by phone before the visit.",
+    "Tell us about your aquarium and we'll call you to agree a date and time before the visit.",
     "Book an Appointment"))" />
 
 <section class="section">
@@ -69,18 +68,6 @@
                                     }
                                 </select>
                                 <span asp-validation-for="ServiceId" class="text-danger small"></span>
-                            </div>
-
-                            <div class="col-md-6">
-                                <label asp-for="AppointmentDate" class="form-label"></label>
-                                <input asp-for="AppointmentDate" class="form-control" type="date" min="@minimumDate" />
-                                <span asp-validation-for="AppointmentDate" class="text-danger small"></span>
-                            </div>
-                            <div class="col-md-6">
-                                <label asp-for="StartTime" class="form-label"></label>
-                                <input asp-for="StartTime" class="form-control" type="time" step="900" />
-                                <p class="form-hint">Opening hours: @site.OpeningHours</p>
-                                <span asp-validation-for="StartTime" class="text-danger small"></span>
                             </div>
 
                             <div class="col-12">
@@ -158,7 +145,7 @@
                 <div class="step-card">
                     <span class="step-number">1</span>
                     <h3>Request</h3>
-                    <p>Share the service, preferred date and a few details about your tank.</p>
+                    <p>Share the service and a few details about your tank. We call you to agree a date and time.</p>
                 </div>
             </div>
             <div class="col-md-4">

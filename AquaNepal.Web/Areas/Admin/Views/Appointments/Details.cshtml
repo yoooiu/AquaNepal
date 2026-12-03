@@ -26,9 +26,9 @@
 <div class="admin-page-head">
     <div>
         <p class="admin-eyebrow">Appointment @Model.ReferenceNumber</p>
-        <h1>@Model.AppointmentDate.ToString("dddd d MMMM yyyy")</h1>
+        <h1>@(Model.AppointmentDate is null ? "To be scheduled" : Model.AppointmentDate.Value.ToString("dddd d MMMM yyyy"))</h1>
         <p class="admin-lead">
-            @AppointmentDisplay.TimeRange(Model.StartTime, Model.EndTime)
+            @(Model.StartTime is null || Model.EndTime is null ? "No time set yet" : AppointmentDisplay.TimeRange(Model.StartTime.Value, Model.EndTime.Value))
             &middot; @Model.ServiceName
             &middot; <span class="status-pill @AppointmentStatusRules.CssClass(Model.Status)">@AppointmentStatusRules.Label(Model.Status)</span>
         </p>
@@ -62,11 +62,11 @@
             <dl class="admin-detail-grid">
                 <div>
                     <dt>Date</dt>
-                    <dd>@Model.AppointmentDate.ToString("ddd d MMM yyyy")</dd>
+                    <dd>@(Model.AppointmentDate is null ? "To be scheduled" : Model.AppointmentDate.Value.ToString("ddd d MMM yyyy"))</dd>
                 </div>
                 <div>
                     <dt>Time</dt>
-                    <dd>@AppointmentDisplay.TimeRange(Model.StartTime, Model.EndTime)</dd>
+                    <dd>@(Model.StartTime is null || Model.EndTime is null ? "No time set" : AppointmentDisplay.TimeRange(Model.StartTime.Value, Model.EndTime.Value))</dd>
                 </div>
                 <div>
                     <dt>Service</dt>

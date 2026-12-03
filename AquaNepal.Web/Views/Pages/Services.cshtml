@@ -14,12 +14,16 @@
             @foreach (var service in Model)
             {
                 <div class="col-md-6 col-lg-4">
-                    <article class="aqua-card service-card h-100">
+                    <a class="aqua-card service-card service-card-link h-100"
+                       asp-controller="Pages" asp-action="BookAppointment" asp-route-service="@service.Slug">
                         <span class="service-icon"><i class="bi @service.Icon" aria-hidden="true"></i></span>
                         <h3>@service.Title</h3>
                         <p>@service.Description</p>
                         <span class="service-price">@service.StartingPrice</span>
-                    </article>
+                        <span class="service-card-action">
+                            Book this service <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                        </span>
+                    </a>
                 </div>
             }
         </div>

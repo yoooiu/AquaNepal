@@ -620,6 +620,13 @@
     color: var(--ink-500);
 }
 
+.admin-feedback-message {
+    min-width: 240px;
+    max-width: 420px;
+    white-space: normal;
+    line-height: 1.55;
+}
+
 .admin-search {
     position: relative;
     min-width: 240px;

@@ -156,8 +156,6 @@ public class AppointmentBookingTests : IClassFixture<AquaNepalWebAppFactory>
                 ["Email"] = $"visitor-{Guid.NewGuid():N}@example.com",
                 ["City"] = "Lalitpur",
                 ["ServiceId"] = (await FirstServiceIdAsync()).ToString(),
-                ["AppointmentDate"] = FutureDate(3).ToString("yyyy-MM-dd"),
-                ["StartTime"] = "13:00",
                 ["AquariumType"] = "60 L nano",
                 ["Requirements"] = "Algae on the glass.",
                 ["__RequestVerificationToken"] = token
@@ -172,8 +170,7 @@ public class AppointmentBookingTests : IClassFixture<AquaNepalWebAppFactory>
 
         var confirmationHtml = await confirmation.Content.ReadAsStringAsync();
         Assert.Contains("Your reference", confirmationHtml);
-        Assert.Contains("13:00", confirmationHtml);
-        Assert.Contains("14:30", confirmationHtml);
+        Assert.Contains("We'll call to agree a date and time", confirmationHtml);
 
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -188,6 +185,9 @@ public class AppointmentBookingTests : IClassFixture<AquaNepalWebAppFactory>
         Assert.NotNull(appointment);
         Assert.Equal(AppointmentStatus.Pending, appointment!.Status);
         Assert.Null(appointment.TechnicianId);
+        Assert.Null(appointment.AppointmentDate);
+        Assert.Null(appointment.StartTime);
+        Assert.Null(appointment.EndTime);
     }
 
     [Fact]
@@ -203,8 +203,6 @@ public class AppointmentBookingTests : IClassFixture<AquaNepalWebAppFactory>
                 ["PhoneNumber"] = "",
                 ["City"] = "Kathmandu",
                 ["ServiceId"] = "",
-                ["AppointmentDate"] = "",
-                ["StartTime"] = "",
                 ["__RequestVerificationToken"] = token
             }));
 

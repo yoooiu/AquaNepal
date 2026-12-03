@@ -91,8 +91,8 @@
                     {
                         <tr>
                             <td class="text-nowrap">
-                                <strong>@appointment.AppointmentDate.ToString("ddd d MMM yyyy")</strong>
-                                <span class="admin-table-sub">@AppointmentDisplay.TimeRange(appointment.StartTime, appointment.EndTime)</span>
+                                <strong>@(appointment.AppointmentDate is null ? "To be scheduled" : appointment.AppointmentDate.Value.ToString("ddd d MMM yyyy"))</strong>
+                                <span class="admin-table-sub">@(appointment.StartTime is null || appointment.EndTime is null ? "No time set" : AppointmentDisplay.TimeRange(appointment.StartTime.Value, appointment.EndTime.Value))</span>
                             </td>
                             <td>
                                 <strong>@appointment.CustomerName</strong>

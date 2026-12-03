@@ -39,4 +39,10 @@ public static class AppRoles
 
     /// <summary>Roles that may open and update appointments, including technicians.</summary>
     public const string AppointmentManagement = "Admin,Manager,Staff,Receptionist,Technician";
+
+    /// <summary>
+    /// Roles that may read customer feedback and choose what appears on the
+    /// home page. Technicians never see customer contact details here.
+    /// </summary>
+    public const string FeedbackManagement = "Admin,Manager,Staff,Receptionist";
 }

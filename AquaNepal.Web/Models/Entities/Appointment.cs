@@ -4,8 +4,10 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace AquaNepal.Web.Models.Entities;
 
 /// <summary>
-/// A booked visit. The end time is stored rather than recalculated so a later
-/// change to a service's duration never rewrites the history of a booking.
+/// A booked visit. The date and times stay empty while a web request is waiting
+/// to be scheduled; staff set them when they confirm the visit. The end time is
+/// stored rather than recalculated so a later change to a service's duration
+/// never rewrites the history of a booking.
 /// </summary>
 public class Appointment
 {
@@ -31,13 +33,13 @@ public class Appointment
     public ApplicationUser? Technician { get; set; }
 
     [Display(Name = "Appointment date")]
-    public DateOnly AppointmentDate { get; set; }
+    public DateOnly? AppointmentDate { get; set; }
 
     [Display(Name = "Start time")]
-    public TimeSpan StartTime { get; set; }
+    public TimeSpan? StartTime { get; set; }
 
     [Display(Name = "End time")]
-    public TimeSpan EndTime { get; set; }
+    public TimeSpan? EndTime { get; set; }
 
     public AppointmentStatus Status { get; set; } = AppointmentStatus.Pending;
 

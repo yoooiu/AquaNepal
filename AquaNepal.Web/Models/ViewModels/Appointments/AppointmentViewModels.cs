@@ -27,13 +27,15 @@ public class AppointmentListItemViewModel
     public string CustomerPhone { get; init; } = string.Empty;
     public string ServiceName { get; init; } = string.Empty;
     public string? TechnicianName { get; init; }
-    public DateOnly AppointmentDate { get; init; }
-    public TimeSpan StartTime { get; init; }
-    public TimeSpan EndTime { get; init; }
+    public DateOnly? AppointmentDate { get; init; }
+    public TimeSpan? StartTime { get; init; }
+    public TimeSpan? EndTime { get; init; }
     public AppointmentStatus Status { get; init; }
     public decimal EstimatedCost { get; init; }
 
-    public string When => $"{AppointmentDate:ddd d MMM} · {StartTime:hh\\:mm}–{EndTime:hh\\:mm}";
+    public string When => AppointmentDate is null || StartTime is null || EndTime is null
+        ? "To be scheduled"
+        : $"{AppointmentDate:ddd d MMM} · {StartTime:hh\\:mm}–{EndTime:hh\\:mm}";
 }
 
 /// <summary>The current page of appointments plus pager and filter state.</summary>
@@ -69,9 +71,9 @@ public class AppointmentDetailsViewModel
     public decimal ServiceBasePrice { get; init; }
     public string? TechnicianId { get; init; }
     public string? TechnicianName { get; init; }
-    public DateOnly AppointmentDate { get; init; }
-    public TimeSpan StartTime { get; init; }
-    public TimeSpan EndTime { get; init; }
+    public DateOnly? AppointmentDate { get; init; }
+    public TimeSpan? StartTime { get; init; }
+    public TimeSpan? EndTime { get; init; }
     public AppointmentStatus Status { get; init; }
     public string? AquariumType { get; init; }
     public string? Requirements { get; init; }
@@ -175,16 +177,6 @@ public class PublicBookingFormViewModel
     [Display(Name = "Service")]
     public int? ServiceId { get; set; }
 
-    [Required(ErrorMessage = "Choose a preferred date.")]
-    [DataType(DataType.Date)]
-    [Display(Name = "Preferred date")]
-    public DateOnly? AppointmentDate { get; set; }
-
-    [Required(ErrorMessage = "Choose a preferred start time.")]
-    [DataType(DataType.Time)]
-    [Display(Name = "Preferred start time")]
-    public TimeSpan? StartTime { get; set; }
-
     [StringLength(120)]
     [Display(Name = "Aquarium type")]
     public string? AquariumType { get; set; }
@@ -203,8 +195,5 @@ public class BookingConfirmationViewModel
     public string ReferenceNumber { get; init; } = string.Empty;
     public string CustomerName { get; init; } = string.Empty;
     public string ServiceName { get; init; } = string.Empty;
-    public DateOnly AppointmentDate { get; init; }
-    public TimeSpan StartTime { get; init; }
-    public TimeSpan EndTime { get; init; }
     public decimal EstimatedCost { get; init; }
 }
