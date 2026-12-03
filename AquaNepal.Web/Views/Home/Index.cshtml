@@ -117,20 +117,19 @@
     <div class="container">
         <div class="row align-items-end g-4 mb-5">
             <div class="col-lg-7">
-                <span class="eyebrow">From our shop</span>
-                <h2 class="section-title mb-0">Tanks, livestock and everything they need</h2>
+                <h2 class="section-title mb-0">From our shop</h2>
             </div>
             <div class="col-lg-5 text-lg-end">
-                <a class="btn-aqua-outline" asp-controller="Pages" asp-action="Products">
-                    Browse products <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                <a class="btn-aqua" asp-controller="Pages" asp-action="BookAppointment">
+                    <i class="bi bi-calendar2-check" aria-hidden="true"></i> Book an appointment
                 </a>
             </div>
         </div>
 
-        <div class="row g-4">
+        <div class="product-shelf">
             @foreach (var category in Model.FeaturedCategories)
             {
-                <div class="col-md-4">
+                <div class="shelf-item">
                     <article class="category-card">
                         <span class="service-icon"><i class="bi @category.Icon" aria-hidden="true"></i></span>
                         <h3>@category.Name</h3>
@@ -253,30 +252,6 @@
                     </article>
                 </div>
             }
-        </div>
-    </div>
-</section>
-
-<!-- Booking CTA -->
-<section class="cta-band">
-    <div class="container">
-        <div class="cta-inner">
-            <div class="cta-content">
-                <span class="eyebrow">Ready when you are</span>
-                <h2>Let's plan your aquarium — or fix the one you have.</h2>
-                <p>
-                    Tell us about your space and what you have in mind. We'll suggest a tank,
-                    a maintenance plan and a clear price in Nepalese Rupees before any work starts.
-                </p>
-                <div class="cta-actions">
-                    <a class="btn-aqua btn-lg" asp-controller="Pages" asp-action="BookAppointment">
-                        <i class="bi bi-calendar2-check" aria-hidden="true"></i> Request an appointment
-                    </a>
-                    <a class="btn-glass btn-lg" href="tel:@site.Mobile.Replace(" ", string.Empty)">
-                        <i class="bi bi-telephone" aria-hidden="true"></i> @site.Mobile
-                    </a>
-                </div>
-            </div>
         </div>
     </div>
 </section>
