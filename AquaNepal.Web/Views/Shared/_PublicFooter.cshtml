@@ -61,7 +61,11 @@
                 <h2 class="footer-heading">Visit us</h2>
                 <div class="footer-contact">
                     <i class="bi bi-geo-alt" aria-hidden="true"></i>
-                    <span>@site.Address</span>
+                    <a href="@site.MapUrl()" target="_blank" rel="noopener noreferrer"
+                       title="Open in Google Maps"
+                       aria-label="Open the @site.Name showroom location in Google Maps (new tab)">
+                        @site.Address
+                    </a>
                 </div>
                 <div class="footer-contact">
                     <i class="bi bi-telephone" aria-hidden="true"></i>

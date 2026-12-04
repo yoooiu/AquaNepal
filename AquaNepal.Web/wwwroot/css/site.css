@@ -289,9 +289,52 @@ img {
 
 .nav-actions {
     display: flex;
-    gap: 10px;
+    gap: 12px;
     align-items: center;
     margin-left: 16px;
+}
+
+/* Cart and FAQ sit beside the booking button, stacked so the button keeps its
+   size and stays the obvious call to action. */
+.nav-shortcuts {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-left: 12px;
+    border-left: 1px solid rgba(255, 255, 255, .18);
+}
+
+.nav-shortcut {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    padding: 1px 2px;
+    font-size: .8rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: rgba(255, 255, 255, .78);
+    white-space: nowrap;
+}
+
+.nav-shortcut:hover {
+    color: #fff;
+}
+
+.nav-shortcut.is-active {
+    color: var(--aqua-300);
+}
+
+.site-nav.is-scrolled .nav-shortcuts {
+    border-left-color: var(--line);
+}
+
+.site-nav.is-scrolled .nav-shortcut {
+    color: var(--ink-700);
+}
+
+.site-nav.is-scrolled .nav-shortcut:hover,
+.site-nav.is-scrolled .nav-shortcut.is-active {
+    color: var(--teal-700);
 }
 
 .nav-toggle {
@@ -1756,6 +1799,35 @@ img {
     .nav-actions .btn-aqua,
     .nav-actions .btn-aqua-outline {
         width: 100%;
+    }
+
+    /* In the panel the two shortcuts keep their vertical order, with the
+       booking button under them. */
+    .nav-shortcuts {
+        gap: 2px;
+        padding: 6px 0 12px;
+        border-top: 1px solid var(--line);
+        border-left: 0;
+    }
+
+    .nav-shortcut,
+    .site-nav.is-scrolled .nav-shortcut {
+        padding: 10px 14px;
+        font-size: .95rem;
+        color: var(--ink-700);
+        border-radius: var(--radius-sm);
+    }
+
+    .nav-shortcut:hover,
+    .site-nav.is-scrolled .nav-shortcut:hover {
+        color: var(--teal-700);
+        background: var(--aqua-50);
+    }
+
+    .nav-shortcut.is-active,
+    .site-nav.is-scrolled .nav-shortcut.is-active {
+        color: var(--teal-700);
+        background: var(--aqua-100);
     }
 
     .hero {

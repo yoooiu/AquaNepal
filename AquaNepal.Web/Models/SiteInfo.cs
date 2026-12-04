@@ -49,6 +49,16 @@ public class SiteInfo
             : $"https://wa.me/{number}?text={Uri.EscapeDataString(message)}";
     }
 
+    /// <summary>
+    /// Google Maps link for the showroom address, so the footer can open the
+    /// real business location in a new tab instead of printing an unlinked
+    /// address. The address itself is the search query; nothing is guessed.
+    /// </summary>
+    public string MapUrl() =>
+        string.IsNullOrWhiteSpace(Address)
+            ? string.Empty
+            : $"https://www.google.com/maps/search/?api=1&query={Uri.EscapeDataString(Address)}";
+
     /// <summary>Social profiles that are configured, in display order.</summary>
     public IReadOnlyList<SocialLink> SocialLinks() => new[]
     {
