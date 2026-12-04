@@ -701,6 +701,7 @@ img {
 /* On the shelf this week */
 .section--shelf {
     background: linear-gradient(180deg, #fff, var(--aqua-50));
+    scroll-margin-top: 84px;
 }
 
 .product-card {

@@ -15,7 +15,8 @@
             {
                 <div class="col-md-6 col-lg-4">
                     <a class="category-card category-card--media service-card-link h-100"
-                       asp-controller="Pages" asp-action="Products" asp-route-category="@category.Slug">
+                       asp-controller="Pages" asp-action="Products" asp-route-category="@category.Slug"
+                       asp-fragment="products">
                         <div class="category-media">
                             @if (!string.IsNullOrWhiteSpace(category.ImagePath))
                             {
@@ -57,7 +58,8 @@
             @if (Model.SelectedCategorySlug is not null)
             {
                 <p class="mt-3 mb-0">
-                    <a class="btn-aqua-outline btn-sm-aqua" asp-controller="Pages" asp-action="Products">
+                    <a class="btn-aqua-outline btn-sm-aqua"
+                       asp-controller="Pages" asp-action="Products" asp-fragment="products">
                         <i class="bi bi-x-circle" aria-hidden="true"></i> Show all products
                     </a>
                 </p>
