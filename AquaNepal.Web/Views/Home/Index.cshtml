@@ -1,9 +1,7 @@
 @model HomeViewModel
-@inject IOptions<SiteInfo> Site
 @{
     ViewData["Title"] = "Home";
     ViewData["Description"] = "AquaNepal designs, installs and maintains freshwater, planted and reef aquariums across Kathmandu, Lalitpur and Bhaktapur.";
-    var site = Site.Value;
 }
 
 <!-- Hero -->
@@ -23,12 +21,6 @@
                 We design, install and maintain freshwater, planted and reef aquariums across the
                 Kathmandu Valley — with scheduled maintenance, healthy livestock and honest advice.
             </p>
-            <div class="hero-actions">
-                <a class="btn-aqua btn-lg" asp-controller="Pages" asp-action="BookAppointment">
-                    <i class="bi bi-calendar2-check" aria-hidden="true"></i> Book an appointment
-                </a>
-                <a class="btn-glass btn-lg" asp-controller="Pages" asp-action="Services">Explore our services</a>
-            </div>
             <ul class="hero-points">
                 @foreach (var point in Model.TrustPoints)
                 {
@@ -252,38 +244,6 @@
                     </article>
                 </div>
             }
-        </div>
-    </div>
-</section>
-
-<!-- Contact strip -->
-<section class="section section--tint">
-    <div class="container">
-        <div class="row g-4">
-            <div class="col-lg-4">
-                <div class="info-card">
-                    <span class="service-icon"><i class="bi bi-telephone" aria-hidden="true"></i></span>
-                    <h3>Call or WhatsApp</h3>
-                    <a href="tel:@site.Mobile.Replace(" ", string.Empty)">@site.Mobile</a>
-                    <a href="tel:@site.Phone.Replace(" ", string.Empty)">@site.Phone</a>
-                </div>
-            </div>
-            <div class="col-lg-4">
-                <div class="info-card">
-                    <span class="service-icon"><i class="bi bi-geo-alt" aria-hidden="true"></i></span>
-                    <h3>Showroom</h3>
-                    <p>@site.Address</p>
-                    <p>@site.ServiceArea</p>
-                </div>
-            </div>
-            <div class="col-lg-4">
-                <div class="info-card">
-                    <span class="service-icon"><i class="bi bi-clock-history" aria-hidden="true"></i></span>
-                    <h3>Opening hours</h3>
-                    <p>@site.OpeningHours</p>
-                    <p>@site.ClosedNote</p>
-                </div>
-            </div>
         </div>
     </div>
 </section>

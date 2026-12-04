@@ -135,7 +135,12 @@ public class PublicContentService : IPublicContentService
 
     public HomeViewModel GetHomePage() => new()
     {
-        FeaturedServices = AllServices.Take(6).ToList(),
+        // Cleaning and fish health stay in the catalogue (and on the Services page)
+        // but are kept off the home page's shortlist.
+        FeaturedServices = AllServices
+            .Where(service => service.Slug is not ("aquarium-cleaning" or "fish-health-consultation"))
+            .Take(6)
+            .ToList(),
         FeaturedCategories = AllCategories.Take(3).ToList(),
         Testimonials = new List<TestimonialViewModel>
         {

@@ -422,13 +422,6 @@ img {
     color: rgba(255, 255, 255, .82);
 }
 
-.hero-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 14px;
-    margin-bottom: 34px;
-}
-
 .hero-points {
     display: flex;
     flex-wrap: wrap;
@@ -642,6 +635,33 @@ img {
     transform: translateY(-6px);
     border-color: var(--aqua-300);
     box-shadow: var(--shadow-md);
+}
+
+.category-card.is-selected {
+    border-color: var(--aqua-500);
+    background: linear-gradient(160deg, #fff, var(--aqua-100));
+    box-shadow: 0 0 0 2px var(--aqua-500), var(--shadow-sm);
+}
+
+.category-card.is-selected:hover {
+    border-color: var(--teal-600);
+    box-shadow: 0 0 0 2px var(--teal-600), var(--shadow-md);
+}
+
+.category-selected-badge {
+    display: inline-flex;
+    gap: .35rem;
+    align-items: center;
+    align-self: flex-start;
+    padding: 4px 11px;
+    margin-bottom: 10px;
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    color: #fff;
+    text-transform: uppercase;
+    background: var(--teal-600);
+    border-radius: 999px;
 }
 
 .category-card h3 {
@@ -1776,9 +1796,10 @@ img {
         padding-left: 18px;
     }
 
-    .hero-actions .btn-aqua,
-    .hero-actions .btn-glass {
-        width: 100%;
+    /* Bootstrap's wide row gutters pull a row 24px past each edge, more than the
+       18px container padding, which makes phones scroll sideways. */
+    .row {
+        --bs-gutter-x: 1.5rem;
     }
 
     .hero-points {

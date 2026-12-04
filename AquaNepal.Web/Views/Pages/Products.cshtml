@@ -13,10 +13,14 @@
         <div class="row g-4">
             @foreach (var category in Model.Categories)
             {
+                var isSelected = string.Equals(
+                    Model.SelectedCategorySlug, category.Slug, StringComparison.OrdinalIgnoreCase);
+
                 <div class="col-md-6 col-lg-4">
-                    <a class="category-card category-card--media service-card-link h-100"
-                       asp-controller="Pages" asp-action="Products" asp-route-category="@category.Slug"
-                       asp-fragment="products">
+                    <a class="category-card category-card--media service-card-link h-100@(isSelected ? " is-selected" : "")"
+                       asp-controller="Pages" asp-action="Products"
+                       asp-route-category="@category.Slug" asp-fragment="products"
+                       aria-current="@(isSelected ? "true" : null)">
                         <div class="category-media">
                             @if (!string.IsNullOrWhiteSpace(category.ImagePath))
                             {
@@ -33,6 +37,13 @@
                             <span class="service-icon"><i class="bi @category.Icon" aria-hidden="true"></i></span>
                             <h3>@category.Name</h3>
                             <p>@category.Description</p>
+                            @if (isSelected)
+                            {
+                                <span class="category-selected-badge">
+                                    <i class="bi bi-check2-circle" aria-hidden="true"></i> Showing below
+                                </span>
+                            }
+
                             <span class="category-examples">
                                 @(category.ProductCount == 0 ? "Ask us what is in stock" : $"{category.ProductCount} product(s) in stock")
                             </span>
