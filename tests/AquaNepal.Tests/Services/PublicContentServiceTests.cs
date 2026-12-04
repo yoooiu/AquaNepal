@@ -19,6 +19,18 @@ public class PublicContentServiceTests
     }
 
     [Fact]
+    public void Home_page_shortlist_follows_the_live_catalogue()
+    {
+        // Only these two are active in the catalogue, so the home page may show
+        // no other service even though the marketing copy lists eight.
+        var home = _service.GetHomePage(new[] { "aquarium-installation", "aquascaping" });
+
+        Assert.Equal(
+            new[] { "aquarium-installation", "aquascaping" },
+            home.FeaturedServices.Select(service => service.Slug));
+    }
+
+    [Fact]
     public void Every_service_has_a_title_description_and_price()
     {
         var services = _service.GetServices();

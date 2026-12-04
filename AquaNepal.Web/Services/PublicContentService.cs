@@ -133,11 +133,14 @@ public class PublicContentService : IPublicContentService
             "Book a fish health consultation. We test the water, inspect the livestock and give you a written treatment plan with the medication and dosing schedule.")
     };
 
-    public HomeViewModel GetHomePage() => new()
+    public HomeViewModel GetHomePage(IReadOnlyCollection<string>? activeServiceSlugs = null) => new()
     {
         // Cleaning and fish health stay in the catalogue (and on the Services page)
-        // but are kept off the home page's shortlist.
+        // but are kept off the home page's shortlist, and a paused service leaves
+        // the shortlist the same way it leaves the Services page.
         FeaturedServices = AllServices
+            .Where(service => activeServiceSlugs is null
+                || activeServiceSlugs.Contains(service.Slug, StringComparer.OrdinalIgnoreCase))
             .Where(service => service.Slug is not ("aquarium-cleaning" or "fish-health-consultation"))
             .Take(6)
             .ToList(),

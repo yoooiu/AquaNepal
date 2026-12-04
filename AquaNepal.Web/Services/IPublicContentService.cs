@@ -8,7 +8,12 @@ namespace AquaNepal.Web.Services;
 /// </summary>
 public interface IPublicContentService
 {
-    HomeViewModel GetHomePage();
+    /// <summary>
+    /// The home page content. The featured services are taken from the live
+    /// catalogue: pass the active service slugs so paused services stay off the
+    /// home page, or null to show the catalogue shortlist unfiltered.
+    /// </summary>
+    HomeViewModel GetHomePage(IReadOnlyCollection<string>? activeServiceSlugs = null);
 
     IReadOnlyList<ServiceItemViewModel> GetServices();
 
