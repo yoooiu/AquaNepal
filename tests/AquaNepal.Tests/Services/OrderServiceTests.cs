@@ -1,0 +1,212 @@
+using AquaNepal.Web.Data;
+using AquaNepal.Web.Models.Entities;
+using AquaNepal.Web.Models.ViewModels.Orders;
+using AquaNepal.Web.Models.ViewModels.Products;
+using AquaNepal.Web.Services;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+
+namespace AquaNepal.Tests.Services;
+
+/// <summary>
+/// The order rules: requests do not move stock, confirming takes units out,
+/// cancelling a confirmed order puts them back, and a shortage blocks confirmation.
+/// </summary>
+public class OrderServiceTests
+{
+    private static async Task<(ApplicationDbContext Db, OrderService Service, Product Product)> CreateAsync(
+        int stock = 5)
+    {
+        var connection = new SqliteConnection("Filename=:memory:");
+        connection.Open();
+
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseSqlite(connection)
+            .Options;
+
+        var db = new ApplicationDbContext(options);
+        await db.Database.EnsureCreatedAsync();
+
+        var category = new ProductCategory
+        {
+            Name = "Lighting",
+            Slug = "lighting",
+            Description = "LED aquarium lights.",
+            Icon = "bi-lightbulb",
+            SortOrder = 1,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        var product = new Product
+        {
+            Name = "Programmable LED, 90 cm",
+            Slug = "programmable-led-90cm",
+            Category = category,
+            Description = "Planted spectrum with app timer.",
+            Price = 7500m,
+            StockQuantity = stock,
+            LowStockThreshold = 2,
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        db.ProductCategories.Add(category);
+        db.Products.Add(product);
+        await db.SaveChangesAsync();
+
+        return (db, new OrderService(db), product);
+    }
+
+    private static OrderFormViewModel NewForm(int quantity = 2) => new()
+    {
+        FullName = "  Ramesh Shrestha  ",
+        PhoneNumber = "9812345678",
+        City = "Kathmandu",
+        Fulfilment = FulfilmentMethod.Pickup,
+        Quantity = quantity
+    };
+
+    [Fact]
+    public async Task Placing_an_order_stores_a_pending_request_without_moving_stock()
+    {
+        var (db, service, product) = await CreateAsync();
+        using var _ = db;
+
+        var result = await service.PlaceOrderAsync(product.Slug, NewForm());
+
+        Assert.True(result.Succeeded, string.Join("; ", result.Errors));
+        Assert.StartsWith("OR-", result.Order!.ReferenceNumber);
+        Assert.Equal(15000m, result.Order.Total);
+
+        var order = await db.Orders.Include(entry => entry.Items).SingleAsync();
+        Assert.Equal(OrderStatus.Pending, order.Status);
+        Assert.Equal("Ramesh Shrestha", (await db.Customers.SingleAsync()).FullName);
+        Assert.Equal(2, order.Items.Single().Quantity);
+        Assert.Equal(5, (await db.Products.SingleAsync()).StockQuantity);
+        Assert.Empty(await db.StockMovements.ToListAsync());
+    }
+
+    [Fact]
+    public async Task Placing_an_order_never_exceeds_the_stock_on_hand()
+    {
+        var (db, service, product) = await CreateAsync(stock: 1);
+        using var _ = db;
+
+        var result = await service.PlaceOrderAsync(product.Slug, NewForm(quantity: 2));
+
+        Assert.False(result.Succeeded);
+        Assert.Contains("Only 1", string.Join(" ", result.Errors));
+        Assert.Empty(await db.Orders.ToListAsync());
+    }
+
+    [Fact]
+    public async Task Delivery_needs_an_address()
+    {
+        var (db, service, product) = await CreateAsync();
+        using var _ = db;
+
+        var form = NewForm();
+        form.Fulfilment = FulfilmentMethod.Delivery;
+
+        var result = await service.PlaceOrderAsync(product.Slug, form);
+
+        Assert.False(result.Succeeded);
+        Assert.Contains("address", string.Join(" ", result.Errors), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Confirming_takes_stock_out_and_cancelling_puts_it_back()
+    {
+        var (db, service, product) = await CreateAsync();
+        using var _ = db;
+
+        await service.PlaceOrderAsync(product.Slug, NewForm(quantity: 3));
+        var order = await db.Orders.SingleAsync();
+
+        var confirmed = await service.ChangeStatusAsync(order.Id, OrderStatus.Confirmed, "user-1");
+
+        Assert.True(confirmed.Succeeded, confirmed.Message);
+        Assert.Equal(2, (await db.Products.SingleAsync()).StockQuantity);
+
+        var sale = await db.StockMovements.SingleAsync(movement => movement.Type == StockMovementType.Sale);
+        Assert.Equal(3, sale.Quantity);
+        Assert.Equal(order.ReferenceNumber, sale.Reference);
+
+        var cancelled = await service.ChangeStatusAsync(order.Id, OrderStatus.Cancelled, "user-1");
+
+        Assert.True(cancelled.Succeeded, cancelled.Message);
+        Assert.Equal(5, (await db.Products.SingleAsync()).StockQuantity);
+        Assert.Equal(OrderStatus.Cancelled, (await db.Orders.SingleAsync()).Status);
+        Assert.Equal(2, await db.StockMovements.CountAsync());
+    }
+
+    [Fact]
+    public async Task Confirming_is_blocked_when_stock_fell_below_the_order_quantity()
+    {
+        var (db, service, product) = await CreateAsync();
+        using var _ = db;
+
+        await service.PlaceOrderAsync(product.Slug, NewForm(quantity: 4));
+        var order = await db.Orders.SingleAsync();
+
+        // A correction sold two units before the order was confirmed.
+        var stored = await db.Products.SingleAsync();
+        stored.StockQuantity = 2;
+        await db.SaveChangesAsync();
+
+        var result = await service.ChangeStatusAsync(order.Id, OrderStatus.Confirmed, null);
+
+        Assert.False(result.Succeeded);
+        Assert.Contains("Only 2", result.Message);
+        Assert.Equal(OrderStatus.Pending, (await db.Orders.SingleAsync()).Status);
+    }
+
+    [Fact]
+    public async Task An_order_cannot_skip_confirmation()
+    {
+        var (db, service, product) = await CreateAsync();
+        using var _ = db;
+
+        await service.PlaceOrderAsync(product.Slug, NewForm());
+        var order = await db.Orders.SingleAsync();
+
+        var result = await service.ChangeStatusAsync(order.Id, OrderStatus.Completed, null);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(OrderStatus.Pending, (await db.Orders.SingleAsync()).Status);
+    }
+
+    [Fact]
+    public async Task The_queue_lists_pending_orders_by_default()
+    {
+        var (db, service, product) = await CreateAsync();
+        using var _ = db;
+
+        await service.PlaceOrderAsync(product.Slug, NewForm());
+
+        var queue = await service.SearchAsync(new OrderFilter());
+        var completed = await service.SearchAsync(new OrderFilter { Scope = "completed" });
+
+        Assert.Single(queue.Orders);
+        Assert.Equal(1, queue.PendingCount);
+        Assert.Empty(completed.Orders);
+    }
+
+    [Fact]
+    public async Task Completing_an_order_keeps_its_units_out_of_stock()
+    {
+        var (db, service, product) = await CreateAsync();
+        using var _ = db;
+
+        await service.PlaceOrderAsync(product.Slug, NewForm(quantity: 3));
+        var order = await db.Orders.SingleAsync();
+
+        await service.ChangeStatusAsync(order.Id, OrderStatus.Confirmed, null);
+        var completed = await service.ChangeStatusAsync(order.Id, OrderStatus.Completed, null);
+
+        Assert.True(completed.Succeeded, completed.Message);
+        Assert.Equal(2, (await db.Products.SingleAsync()).StockQuantity);
+        Assert.Equal(1, await db.StockMovements.CountAsync());
+        Assert.True(OrderStatusRules.HoldsStock(OrderStatus.Completed));
+    }
+}

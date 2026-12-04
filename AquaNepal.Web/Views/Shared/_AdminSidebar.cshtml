@@ -43,8 +43,20 @@
         @if (User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Manager) ||
              User.IsInRole(AppRoles.Staff) || User.IsInRole(AppRoles.Receptionist))
         {
+            <a class="@Active("Orders")" asp-area="Admin" asp-controller="Orders" asp-action="Index">
+                <i class="bi bi-bag-check" aria-hidden="true"></i><span>Orders</span>
+            </a>
+
             <a class="@Active("Feedback")" asp-area="Admin" asp-controller="Feedback" asp-action="Index">
                 <i class="bi bi-chat-square-heart" aria-hidden="true"></i><span>Feedback</span>
+            </a>
+        }
+
+        @if (User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Manager) ||
+             User.IsInRole(AppRoles.Receptionist))
+        {
+            <a class="@Active("Inventory")" asp-area="Admin" asp-controller="Inventory" asp-action="Index">
+                <i class="bi bi-box-seam" aria-hidden="true"></i><span>Inventory</span>
             </a>
         }
 
@@ -65,9 +77,6 @@
         <p class="admin-nav-label">Coming next</p>
         <span class="admin-nav-link is-disabled" title="Phase 5">
             <i class="bi bi-water" aria-hidden="true"></i><span>Aquariums</span><em>P5</em>
-        </span>
-        <span class="admin-nav-link is-disabled" title="Phase 7">
-            <i class="bi bi-box" aria-hidden="true"></i><span>Inventory</span><em>P7</em>
         </span>
         <span class="admin-nav-link is-disabled" title="Phase 9">
             <i class="bi bi-receipt" aria-hidden="true"></i><span>Invoices</span><em>P9</em>

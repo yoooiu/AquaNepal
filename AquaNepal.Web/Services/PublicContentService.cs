@@ -50,28 +50,45 @@ public class PublicContentService : IPublicContentService
     private static readonly IReadOnlyList<ProductCategoryViewModel> AllCategories = new List<ProductCategoryViewModel>
     {
         new("Aquariums & Tanks", "Ready-made and custom glass tanks in every size, with stands and lids.",
-            "bi-box-seam", "Nano to 6 ft custom builds"),
+            "bi-box-seam", "Nano to 6 ft custom builds", "/images/products/aquariums-tanks.jpg"),
         new("Fish & Livestock", "Quarantined freshwater and marine fish, invertebrates and clean-up crews.",
-            "bi-water", "Freshwater, marine, inverts"),
+            "bi-water", "Freshwater, marine, inverts", "/images/products/fish-livestock.jpg"),
         new("Aquatic Plants", "Easy carpeting plants, stem plants, mosses and ferns for planted tanks.",
-            "bi-flower1", "Tissue-culture and potted"),
+            "bi-flower1", "Tissue-culture and potted", "/images/products/aquatic-plants.jpg"),
         new("Fish Food", "Flakes, pellets, wafers and frozen food for every feeding habit.",
-            "bi-basket", "Daily and specialty feeds"),
+            "bi-basket", "Daily and specialty feeds", "/images/products/fish-food.jpg"),
         new("Filters & Media", "Canister filters, sponge filters, internal filters and filter media.",
-            "bi-filter", "Sponges, ceramic, bio-balls"),
+            "bi-filter", "Sponges, ceramic, bio-balls", "/images/products/filters-media.jpg"),
         new("Pumps & Aeration", "Return pumps, wave makers, air pumps and complete aeration kits.",
-            "bi-fan", "Submersible and external"),
+            "bi-fan", "Submersible and external", "/images/products/pumps-aeration.jpg"),
         new("Lighting", "LED aquarium lights with programmable schedules for plants and corals.",
-            "bi-lightbulb", "Planted and reef spectrum"),
+            "bi-lightbulb", "Planted and reef spectrum", "/images/products/lighting.jpg"),
         new("Heaters & Chillers", "Reliable thermostats and chillers for stable tropical temperatures.",
-            "bi-thermometer-half", "50W to 500W"),
+            "bi-thermometer-half", "50W to 500W", "/images/products/heaters-chillers.jpg"),
         new("Decorations", "Driftwood, rocks, caves, backgrounds and themed ornaments.",
-            "bi-gem", "Natural and themed"),
+            "bi-gem", "Natural and themed", "/images/products/decorations.jpg"),
         new("Water Care", "Conditioners, buffers, test kits, salt mix and beneficial bacteria.",
-            "bi-droplet", "Test kits and dosing"),
+            "bi-droplet", "Test kits and dosing", "/images/products/water-care.jpg"),
         new("Accessories", "Nets, siphons, algae magnets, thermometers and everyday tools.",
-            "bi-tools", "Everyday essentials")
+            "bi-tools", "Everyday essentials", "/images/products/accessories.jpg")
     };
+
+    /// <summary>
+    /// A rotating sample of what the showroom has on the shelves. Prices are
+    /// indicative, so the strip asks visitors to call about stock.
+    /// </summary>
+    private static readonly IReadOnlyList<FeaturedProductViewModel> FeaturedProducts =
+        new List<FeaturedProductViewModel>
+        {
+            new("Nano planted tank set", "30 L rimless tank, filter and LED light",
+                "From NPR 12,500", "/images/products/aquariums-tanks.jpg"),
+            new("Canister filter, 1,200 L/h", "With ceramic media and spray bar",
+                "From NPR 9,800", "/images/products/filters-media.jpg"),
+            new("Programmable LED, 90 cm", "Planted spectrum with app timer",
+                "From NPR 7,500", "/images/products/lighting.jpg"),
+            new("Plant starter pack", "Six pots — easy carpet, stems and moss",
+                "From NPR 2,200", "/images/products/aquatic-plants.jpg")
+        };
 
     private static readonly IReadOnlyList<GalleryItemViewModel> GalleryItems = new List<GalleryItemViewModel>
     {
@@ -145,6 +162,8 @@ public class PublicContentService : IPublicContentService
     };
 
     public IReadOnlyList<ServiceItemViewModel> GetServices() => AllServices;
+
+    public IReadOnlyList<FeaturedProductViewModel> GetFeaturedProducts() => FeaturedProducts;
 
     public IReadOnlyList<ProductCategoryViewModel> GetProductCategories() => AllCategories;
 

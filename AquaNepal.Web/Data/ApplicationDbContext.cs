@@ -24,6 +24,16 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<Feedback> Feedback => Set<Feedback>();
 
+    public DbSet<ProductCategory> ProductCategories => Set<ProductCategory>();
+
+    public DbSet<Product> Products => Set<Product>();
+
+    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
+
+    public DbSet<Order> Orders => Set<Order>();
+
+    public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -104,6 +114,77 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
             // The home page only ever reads published rows, newest first.
             entity.HasIndex(feedback => new { feedback.IsPublished, feedback.PublishedAt });
+        });
+
+        builder.Entity<ProductCategory>(entity =>
+        {
+            entity.Property(category => category.Name).HasMaxLength(80).IsRequired();
+            entity.Property(category => category.Slug).HasMaxLength(90).IsRequired();
+            entity.Property(category => category.Icon).HasMaxLength(60).IsRequired();
+
+            entity.HasIndex(category => category.Slug).IsUnique();
+        });
+
+        builder.Entity<Product>(entity =>
+        {
+            entity.Property(product => product.Name).HasMaxLength(150).IsRequired();
+            entity.Property(product => product.Slug).HasMaxLength(160).IsRequired();
+            entity.Property(product => product.Price).HasPrecision(18, 2);
+            entity.Property(product => product.Description).HasMaxLength(2000).IsRequired();
+
+            entity.HasIndex(product => product.Slug).IsUnique();
+            entity.HasIndex(product => new { product.IsActive, product.CategoryId });
+            entity.HasIndex(product => product.StockQuantity);
+
+            entity.HasOne(product => product.Category)
+                .WithMany(category => category.Products)
+                .HasForeignKey(product => product.CategoryId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<StockMovement>(entity =>
+        {
+            entity.Property(movement => movement.UnitCost).HasPrecision(18, 2);
+            entity.HasIndex(movement => new { movement.ProductId, movement.CreatedAt });
+
+            // A ledger that outlives the product is useless, but stock history
+            // must not disappear with a product still on sale, so deleting is
+            // restricted and products are paused instead.
+            entity.HasOne(movement => movement.Product)
+                .WithMany(product => product.StockMovements)
+                .HasForeignKey(movement => movement.ProductId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Order>(entity =>
+        {
+            entity.Property(order => order.ReferenceNumber).HasMaxLength(30).IsRequired();
+            entity.Property(order => order.Total).HasPrecision(18, 2);
+
+            entity.HasIndex(order => order.ReferenceNumber).IsUnique();
+            entity.HasIndex(order => new { order.Status, order.CreatedAt });
+
+            entity.HasOne(order => order.Customer)
+                .WithMany()
+                .HasForeignKey(order => order.CustomerId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<OrderItem>(entity =>
+        {
+            entity.Property(item => item.ProductName).HasMaxLength(150).IsRequired();
+            entity.Property(item => item.UnitPrice).HasPrecision(18, 2);
+            entity.Property(item => item.LineTotal).HasPrecision(18, 2);
+
+            entity.HasOne(item => item.Order)
+                .WithMany(order => order.Items)
+                .HasForeignKey(item => item.OrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(item => item.Product)
+                .WithMany(product => product.OrderItems)
+                .HasForeignKey(item => item.ProductId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

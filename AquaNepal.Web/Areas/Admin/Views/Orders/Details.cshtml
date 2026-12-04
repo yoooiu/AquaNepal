@@ -1,0 +1,139 @@
+@model OrderDetailsViewModel
+@{
+    ViewData["Title"] = Model.ReferenceNumber;
+}
+
+<div class="admin-page-head">
+    <div>
+        <p class="admin-eyebrow">Order</p>
+        <h1>@Model.ReferenceNumber</h1>
+        <p class="admin-lead">
+            Placed @Model.CreatedAt.ToLocalTime().ToString("ddd d MMM yyyy, h:mm tt") &middot;
+            <span class="status-pill @OrderStatusRules.CssClass(Model.Status)">@OrderStatusRules.Label(Model.Status)</span>
+        </p>
+    </div>
+    <a class="btn-aqua-outline" asp-area="Admin" asp-controller="Orders" asp-action="Index">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i> Back to orders
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <section class="admin-card">
+            <h2 class="admin-card-title">Items</h2>
+
+            <div class="table-responsive">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Product</th>
+                            <th scope="col" class="text-end">Unit price</th>
+                            <th scope="col" class="text-end">Quantity</th>
+                            <th scope="col" class="text-end">Line total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr>
+                                <td><strong>@item.ProductName</strong></td>
+                                <td class="text-end text-nowrap">@ProductDisplay.Money(item.UnitPrice)</td>
+                                <td class="text-end">@item.Quantity</td>
+                                <td class="text-end text-nowrap">@ProductDisplay.Money(item.LineTotal)</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <th colspan="3" class="text-end">Order total</th>
+                            <th class="text-end text-nowrap">@ProductDisplay.Money(Model.Total)</th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.Notes))
+            {
+                <div class="divider"></div>
+                <h3 class="admin-card-title">Customer notes</h3>
+                <p class="module-note mb-0">@Model.Notes</p>
+            }
+        </section>
+
+        <section class="admin-card mt-4">
+            <h2 class="admin-card-title">Update the order</h2>
+
+            @if (Model.NextStatuses.Count == 0)
+            {
+                <p class="module-note mb-0">This order is closed. No further changes are possible.</p>
+            }
+            else
+            {
+                <div class="d-flex flex-wrap gap-2">
+                    @foreach (var status in Model.NextStatuses)
+                    {
+                        <form asp-area="Admin" asp-controller="Orders" asp-action="SetStatus" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.Id" />
+                            <input type="hidden" name="status" value="@status" />
+                            <button type="submit" class="btn-aqua-outline btn-sm-aqua">
+                                @switch (status)
+                                {
+                                    case OrderStatus.Confirmed:
+                                        <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                                        break;
+                                    case OrderStatus.Processing:
+                                        <i class="bi bi-gear" aria-hidden="true"></i>
+                                        break;
+                                    case OrderStatus.Delivered:
+                                        <i class="bi bi-bag-check" aria-hidden="true"></i>
+                                        break;
+                                    case OrderStatus.Cancelled:
+                                        <i class="bi bi-x-circle" aria-hidden="true"></i>
+                                        break;
+                                }
+                                Mark @OrderStatusRules.Label(status).ToLowerInvariant()
+                            </button>
+                        </form>
+                    }
+                </div>
+                <p class="form-hint mt-3 mb-0">
+                    Confirming reserves the units and records a sale. Cancelling a confirmed order
+                    returns them to stock. Payment is taken on pickup or delivery.
+                </p>
+            }
+        </section>
+    </div>
+
+    <div class="col-lg-4">
+        <section class="admin-card">
+            <h2 class="admin-card-title">Customer</h2>
+            <p class="mb-1"><strong>@Model.CustomerName</strong></p>
+            <p class="mb-1"><a href="tel:@Model.CustomerPhone.Replace(" ", string.Empty)">@Model.CustomerPhone</a></p>
+            @if (!string.IsNullOrWhiteSpace(Model.CustomerEmail))
+            {
+                <p class="mb-1"><a href="mailto:@Model.CustomerEmail">@Model.CustomerEmail</a></p>
+            }
+            <p class="mb-0 muted">@Model.CustomerCity</p>
+
+            <div class="divider"></div>
+
+            <h2 class="admin-card-title">Fulfilment</h2>
+            <p class="mb-1"><strong>@FulfilmentRules.Label(Model.Fulfilment)</strong></p>
+            @if (!string.IsNullOrWhiteSpace(Model.Address))
+            {
+                <p class="mb-0 muted">@Model.Address</p>
+            }
+            else
+            {
+                <p class="mb-0 muted">Showroom pickup — no address needed.</p>
+            }
+
+            @if (Model.UpdatedAt is not null)
+            {
+                <div class="divider"></div>
+                <p class="admin-table-sub mb-0">Last updated @Model.UpdatedAt.Value.ToLocalTime().ToString("d MMM yyyy, h:mm tt")</p>
+            }
+        </section>
+    </div>
+</div>

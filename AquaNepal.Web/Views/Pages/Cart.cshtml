@@ -1,0 +1,99 @@
+@model CartViewModel
+@{
+    ViewData["Title"] = "Your cart";
+}
+
+<section class="section">
+    <div class="container">
+        <div class="admin-page-head">
+            <div>
+                <p class="admin-eyebrow">Shop</p>
+                <h1>Your cart</h1>
+                <p class="admin-lead">Review your items, then check out with cash on delivery or pickup.</p>
+            </div>
+            <a class="btn-aqua-outline" asp-controller="Pages" asp-action="Products">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i> Continue shopping
+            </a>
+        </div>
+
+        @if (TempData["Success"] is string success)
+        {
+            <div class="alert-aqua mb-3" role="status">@success</div>
+        }
+        @if (TempData["Error"] is string error)
+        {
+            <div class="alert-aqua is-error mb-3" role="alert">@error</div>
+        }
+
+        @if (Model.Items.Count == 0)
+        {
+            <div class="empty-state">
+                <i class="bi bi-bag" aria-hidden="true"></i>
+                <h3>Your cart is empty</h3>
+                <p>Browse the shop and add products to get started.</p>
+                <a class="btn-aqua" asp-controller="Pages" asp-action="Products">Shop products</a>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th class="text-end">Unit price</th>
+                            <th class="text-end">Quantity</th>
+                            <th class="text-end">Line total</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@item.Name</strong>
+                                    <span class="admin-table-sub">@item.StockQuantity in stock</span>
+                                </td>
+                                <td class="text-end">@ProductDisplay.Money(item.UnitPrice)</td>
+                                <td class="text-end">
+                                    <form asp-controller="Pages" asp-action="UpdateCart" method="post" class="d-inline-flex gap-2 align-items-center">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="productId" value="@item.ProductId" />
+                                        <input type="number" name="quantity" value="@item.Quantity" min="1" max="@item.StockQuantity" class="form-control form-control-sm" style="width:80px;" />
+                                        <button type="submit" class="btn-aqua-outline btn-sm-aqua">Update</button>
+                                    </form>
+                                </td>
+                                <td class="text-end">@ProductDisplay.Money(item.LineTotal)</td>
+                                <td class="text-end">
+                                    <form asp-controller="Pages" asp-action="RemoveFromCart" asp-route-productId="@item.ProductId" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn-aqua-outline btn-sm-aqua">Remove</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <th colspan="3" class="text-end">Subtotal</th>
+                            <th class="text-end">@ProductDisplay.Money(Model.Subtotal)</th>
+                            <th></th>
+                        </tr>
+                        <tr>
+                            <th colspan="3" class="text-end">Total</th>
+                            <th class="text-end">@ProductDisplay.Money(Model.Total)</th>
+                            <th></th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <div class="d-flex flex-wrap gap-3 mt-4">
+                <a class="btn-aqua" asp-controller="Pages" asp-action="Checkout">
+                    <i class="bi bi-bag-check" aria-hidden="true"></i> Proceed to checkout
+                </a>
+            </div>
+        }
+    </div>
+</section>

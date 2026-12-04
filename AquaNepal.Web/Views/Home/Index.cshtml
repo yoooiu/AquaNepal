@@ -120,8 +120,8 @@
                 <h2 class="section-title mb-0">From our shop</h2>
             </div>
             <div class="col-lg-5 text-lg-end">
-                <a class="btn-aqua" asp-controller="Pages" asp-action="BookAppointment">
-                    <i class="bi bi-calendar2-check" aria-hidden="true"></i> Book an appointment
+                <a class="btn-aqua" asp-controller="Pages" asp-action="Products">
+                    <i class="bi bi-bag" aria-hidden="true"></i> Shop all products
                 </a>
             </div>
         </div>
@@ -130,12 +130,12 @@
             @foreach (var category in Model.FeaturedCategories)
             {
                 <div class="shelf-item">
-                    <article class="category-card">
+                    <a class="category-card category-card--link" asp-controller="Pages" asp-action="Products">
                         <span class="service-icon"><i class="bi @category.Icon" aria-hidden="true"></i></span>
                         <h3>@category.Name</h3>
                         <p>@category.Description</p>
                         <span class="category-examples">@category.Examples</span>
-                    </article>
+                    </a>
                 </div>
             }
         </div>

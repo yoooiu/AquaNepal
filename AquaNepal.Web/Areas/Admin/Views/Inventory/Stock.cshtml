@@ -1,0 +1,136 @@
+@model StockAdjustmentViewModel
+@{
+    ViewData["Title"] = $"Stock — {Model.ProductName}";
+}
+
+<div class="admin-page-head">
+    <div>
+        <p class="admin-eyebrow">Shop · Stock</p>
+        <h1>@Model.ProductName</h1>
+        <p class="admin-lead">@Model.CurrentStock unit(s) on the shelf. Every change below is recorded with a reason.</p>
+    </div>
+    <a class="btn-aqua-outline" asp-area="Admin" asp-controller="Inventory" asp-action="Index">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i> Back to inventory
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <section class="admin-card">
+            <h2 class="admin-card-title">Record a movement</h2>
+
+            <form asp-area="Admin" asp-controller="Inventory" asp-action="Stock" method="post" novalidate>
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="ProductId" />
+                <input type="hidden" asp-for="ProductName" />
+                <input type="hidden" asp-for="CurrentStock" />
+
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="alert-aqua is-error" role="alert">
+                        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                        <div asp-validation-summary="ModelOnly"></div>
+                    </div>
+                }
+
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label asp-for="Type" class="form-label"></label>
+                        <select asp-for="Type" class="form-select">
+                            @foreach (var type in StockMovementRules.ManualTypes)
+                            {
+                                <option value="@type">@StockMovementRules.Label(type)</option>
+                            }
+                        </select>
+                        <p class="form-hint">Purchase adds units; adjustment and return take them away. Sales are recorded when an order is confirmed.</p>
+                    </div>
+                    <div class="col-6">
+                        <label asp-for="Quantity" class="form-label"></label>
+                        <input asp-for="Quantity" class="form-control" inputmode="numeric" />
+                        <span asp-validation-for="Quantity" class="text-danger small"></span>
+                    </div>
+                    <div class="col-6">
+                        <label asp-for="UnitCost" class="form-label"></label>
+                        <input asp-for="UnitCost" class="form-control" inputmode="decimal" />
+                        <p class="form-hint">Purchases only.</p>
+                        <span asp-validation-for="UnitCost" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Note" class="form-label"></label>
+                        <input asp-for="Note" class="form-control" placeholder="e.g. Restock from supplier, damaged in transit" />
+                        <span asp-validation-for="Note" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="admin-form-actions">
+                    <button type="submit" class="btn-aqua">
+                        <i class="bi bi-check2" aria-hidden="true"></i> Save movement
+                    </button>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    <div class="col-lg-7">
+        <section class="admin-card">
+            <div class="admin-card-head">
+                <div>
+                    <h2>Stock ledger</h2>
+                    <p>The most recent 25 movements.</p>
+                </div>
+            </div>
+
+            @if (Model.History.Count == 0)
+            {
+                <div class="empty-state">
+                    <i class="bi bi-boxes" aria-hidden="true"></i>
+                    <h3>No movements yet</h3>
+                    <p>Record the first purchase or opening count to start the ledger.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">When</th>
+                                <th scope="col">Type</th>
+                                <th scope="col" class="text-end">Change</th>
+                                <th scope="col">Reason</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var movement in Model.History)
+                            {
+                                <tr>
+                                    <td class="text-nowrap">
+                                        <strong>@movement.CreatedAt.ToLocalTime().ToString("d MMM yyyy")</strong>
+                                        <span class="admin-table-sub">@movement.CreatedAt.ToLocalTime().ToString("h:mm tt")</span>
+                                    </td>
+                                    <td>@StockMovementRules.Label(movement.Type)</td>
+                                    <td class="text-end text-nowrap">
+                                        <strong class="@(movement.Change > 0 ? "text-success" : string.Empty)">
+                                            @(movement.Change > 0 ? "+" : string.Empty)@movement.Change
+                                        </strong>
+                                        @if (movement.UnitCost is not null)
+                                        {
+                                            <span class="admin-table-sub">@ProductDisplay.Money(movement.UnitCost.Value) each</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @movement.Note
+                                        @if (!string.IsNullOrWhiteSpace(movement.Reference))
+                                        {
+                                            <span class="admin-table-sub">@movement.Reference</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    </div>
+</div>

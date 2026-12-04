@@ -365,8 +365,8 @@ public class AppointmentService : IAppointmentService
                 .ToList()
         };
 
-        // The slug comes from a public link, so an unknown or renamed one simply
-        // leaves the dropdown on its placeholder instead of failing the page.
+        // The slug comes from a public link, so an unknown, renamed or paused one
+        // simply leaves the dropdown on its placeholder instead of failing the page.
         var slug = serviceSlug?.Trim();
 
         if (!string.IsNullOrEmpty(slug))
@@ -379,6 +379,13 @@ public class AppointmentService : IAppointmentService
 
         return form;
     }
+
+    public async Task<IReadOnlyList<string>> GetActiveServiceSlugsAsync() =>
+        await _db.Services
+            .AsNoTracking()
+            .Where(service => service.IsActive)
+            .Select(service => service.Slug)
+            .ToListAsync();
 
     public async Task<BookingResult> CreatePublicBookingAsync(PublicBookingFormViewModel model)
     {

@@ -14,6 +14,8 @@ public interface IPublicContentService
 
     IReadOnlyList<ProductCategoryViewModel> GetProductCategories();
 
+    IReadOnlyList<FeaturedProductViewModel> GetFeaturedProducts();
+
     IReadOnlyList<GalleryItemViewModel> GetGallery();
 
     IReadOnlyList<FaqItemViewModel> GetFaqs();

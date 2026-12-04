@@ -32,4 +32,10 @@ public interface IAppointmentService
     /// service, which is how a services page card pre-fills the booking page.
     /// </summary>
     Task<PublicBookingFormViewModel> NewPublicFormAsync(string? serviceSlug = null);
+
+    /// <summary>
+    /// The slugs of the services that currently accept public bookings. Paused
+    /// services are hidden from the public site and the booking dropdown.
+    /// </summary>
+    Task<IReadOnlyList<string>> GetActiveServiceSlugsAsync();
 }

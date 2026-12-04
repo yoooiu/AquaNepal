@@ -1,0 +1,53 @@
+@model ProductFormViewModel
+@{
+    ViewData["Title"] = "New product";
+}
+
+<div class="admin-page-head">
+    <div>
+        <p class="admin-eyebrow">Shop</p>
+        <h1>New product</h1>
+        <p class="admin-lead">The price here is what customers see in the shop and what an order is quoted at.</p>
+    </div>
+    <a class="btn-aqua-outline" asp-area="Admin" asp-controller="Inventory" asp-action="Index">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i> Back to inventory
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <section class="admin-card">
+            <form asp-area="Admin" asp-controller="Inventory" asp-action="Create" method="post" novalidate>
+                @Html.AntiForgeryToken()
+
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="alert-aqua is-error" role="alert">
+                        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                        <div asp-validation-summary="ModelOnly"></div>
+                    </div>
+                }
+
+                <partial name="_ProductFormFields" model="Model" />
+
+                <div class="admin-form-actions">
+                    <button type="submit" class="btn-aqua">
+                        <i class="bi bi-check2" aria-hidden="true"></i> Save product
+                    </button>
+                    <a class="btn-aqua-outline" asp-area="Admin" asp-controller="Inventory" asp-action="Index">Cancel</a>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    <div class="col-lg-4">
+        <section class="admin-card">
+            <h2 class="admin-card-title">Photos</h2>
+            <p class="module-note mb-0">
+                Save the photo in <code>wwwroot/images/products</code> and put its path above, for
+                example <code>/images/products/lighting.jpg</code>. The shop crops it to a square, so a
+                centred product shot works best.
+            </p>
+        </section>
+    </div>
+</div>

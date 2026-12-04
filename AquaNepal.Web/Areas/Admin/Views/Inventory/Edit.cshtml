@@ -1,0 +1,58 @@
+@model ProductFormViewModel
+@{
+    ViewData["Title"] = "Edit product";
+}
+
+<div class="admin-page-head">
+    <div>
+        <p class="admin-eyebrow">Shop</p>
+        <h1>Edit @Model.Name</h1>
+        <p class="admin-lead">Changes apply to new orders. Orders already placed keep the price they were quoted.</p>
+    </div>
+    <a class="btn-aqua-outline" asp-area="Admin" asp-controller="Inventory" asp-action="Index">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i> Back to inventory
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <section class="admin-card">
+            <form asp-area="Admin" asp-controller="Inventory" asp-action="Edit" method="post" novalidate>
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="Id" />
+
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="alert-aqua is-error" role="alert">
+                        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                        <div asp-validation-summary="ModelOnly"></div>
+                    </div>
+                }
+
+                <partial name="_ProductFormFields" model="Model" />
+
+                <div class="admin-form-actions">
+                    <button type="submit" class="btn-aqua">
+                        <i class="bi bi-check2" aria-hidden="true"></i> Save changes
+                    </button>
+                    <a class="btn-aqua-outline" asp-area="Admin" asp-controller="Inventory" asp-action="Index">Cancel</a>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    <div class="col-lg-4">
+        <section class="admin-card">
+            <h2 class="admin-card-title">Stock changes</h2>
+            <p class="module-note mb-2">
+                Stock is not edited here. Use the stock ledger so purchases, sales and corrections keep a reason.
+            </p>
+            @if (Model.Id is not null)
+            {
+                <a class="btn-aqua-outline btn-sm-aqua" asp-area="Admin" asp-controller="Inventory" asp-action="Stock" asp-route-id="@Model.Id">
+                    <i class="bi bi-boxes" aria-hidden="true"></i> Open stock ledger
+                </a>
+            }
+        </section>
+    </div>
+</div>

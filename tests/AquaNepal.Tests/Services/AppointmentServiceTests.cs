@@ -388,6 +388,30 @@ public class AppointmentServiceTests
         Assert.NotEmpty(form.Services);
     }
 
+    [Fact]
+    public async Task Active_slugs_exclude_services_paused_in_the_catalogue()
+    {
+        using var fixture = await Fixture.CreateAsync();
+
+        fixture.Db.Services.Add(new Service
+        {
+            Name = "Fish Health Consultation",
+            Slug = "fish-health-consultation",
+            Description = "Diagnosis and treatment plans.",
+            BasePrice = 2000m,
+            DurationMinutes = 45,
+            Icon = "bi-heart-pulse",
+            IsActive = false,
+            CreatedAt = DateTime.UtcNow
+        });
+        await fixture.Db.SaveChangesAsync();
+
+        var slugs = await fixture.Service.GetActiveServiceSlugsAsync();
+
+        Assert.Contains("aquarium-cleaning", slugs);
+        Assert.DoesNotContain("fish-health-consultation", slugs);
+    }
+
     private sealed class Fixture : IDisposable
     {
         private Fixture(ApplicationDbContext db)

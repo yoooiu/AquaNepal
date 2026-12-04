@@ -12,6 +12,16 @@ var builder = WebApplication.CreateBuilder(args);
 // ---------------------------------------------------------------------------
 builder.Services.AddControllersWithViews();
 
+// Session backs the shopping cart so its contents survive page navigation.
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession(options =>
+{
+    options.Cookie.Name = "AquaNepal.Cart";
+    options.IdleTimeout = TimeSpan.FromHours(2);
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+});
+
 // ---------------------------------------------------------------------------
 // Database (SQL Server) + Entity Framework Core
 // ---------------------------------------------------------------------------
@@ -59,6 +69,10 @@ builder.Services.AddScoped<ICustomerService, CustomerService>();
 builder.Services.AddScoped<IServiceCatalogueService, ServiceCatalogueService>();
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
 builder.Services.AddScoped<IFeedbackService, FeedbackService>();
+builder.Services.AddScoped<IProductService, ProductService>();
+builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<ICartService, CartService>();
+builder.Services.AddHttpContextAccessor();
 builder.Services.Configure<SiteInfo>(builder.Configuration.GetSection(SiteInfo.SectionName));
 
 var app = builder.Build();
@@ -80,6 +94,7 @@ else
 app.UseStaticFiles();
 app.UseRouting();
 
+app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
 

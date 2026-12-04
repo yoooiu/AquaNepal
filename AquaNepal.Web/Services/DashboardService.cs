@@ -1,4 +1,5 @@
 using AquaNepal.Web.Data;
+using AquaNepal.Web.Models.Entities;
 using AquaNepal.Web.Models.ViewModels.Dashboard;
 using AquaNepal.Web.Security;
 using Microsoft.EntityFrameworkCore;
@@ -64,6 +65,16 @@ public class DashboardService : IDashboardService
                 user.CreatedAt))
             .ToList();
 
+        // Shop metrics — queried live from SQL Server, never hard-coded.
+        var products = await _db.Products.AsNoTracking().ToListAsync();
+        var totalProducts = products.Count;
+        var totalAvailableStock = products.Sum(product => product.StockQuantity);
+        var lowStockProducts = products.Count(product => product.IsActive && product.StockQuantity <= product.LowStockThreshold && product.StockQuantity > 0);
+        var outOfStockProducts = products.Count(product => product.IsActive && product.StockQuantity == 0);
+
+        var totalOrders = await _db.Orders.CountAsync();
+        var pendingOrders = await _db.Orders.CountAsync(order => order.Status == OrderStatus.Pending);
+
         return new AdminDashboardViewModel
         {
             TotalStaff = users.Count,
@@ -74,7 +85,13 @@ public class DashboardService : IDashboardService
                                                    roleNamesByUser[user.Id].Count == 0),
             RoleBreakdown = roleBreakdown,
             MonthlyRegistrations = monthly,
-            RecentAccounts = recent
+            RecentAccounts = recent,
+            TotalProducts = totalProducts,
+            TotalAvailableStock = totalAvailableStock,
+            LowStockProducts = lowStockProducts,
+            OutOfStockProducts = outOfStockProducts,
+            TotalOrders = totalOrders,
+            PendingOrders = pendingOrders
         };
     }
 }

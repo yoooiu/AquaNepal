@@ -1,0 +1,311 @@
+@model AdminProductListViewModel
+@{
+    ViewData["Title"] = "Inventory";
+}
+
+<div class="admin-page-head">
+    <div>
+        <p class="admin-eyebrow">Shop</p>
+        <h1>Inventory</h1>
+        <p class="admin-lead">
+            Every product you sell, how many are on the shelf right now, and the purchases,
+            corrections, returns and sales behind each number.
+        </p>
+    </div>
+    <a class="btn-aqua" asp-area="Admin" asp-controller="Inventory" asp-action="Create">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> New product
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-sm-6 col-xl-3">
+        <article class="stat-card">
+            <span class="stat-card-icon"><i class="bi bi-box-seam" aria-hidden="true"></i></span>
+            <div>
+                <span class="stat-card-value">@Model.ActiveCount</span>
+                <span class="stat-card-label">On sale of @(Model.ActiveCount + Model.PausedCount) product(s)</span>
+            </div>
+        </article>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <article class="stat-card">
+            <span class="stat-card-icon"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i></span>
+            <div>
+                <span class="stat-card-value">@Model.LowStockCount</span>
+                <span class="stat-card-label">Low on stock</span>
+            </div>
+        </article>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <article class="stat-card">
+            <span class="stat-card-icon"><i class="bi bi-slash-circle" aria-hidden="true"></i></span>
+            <div>
+                <span class="stat-card-value">@Model.OutOfStockCount</span>
+                <span class="stat-card-label">Out of stock but on sale</span>
+            </div>
+        </article>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <article class="stat-card">
+            <span class="stat-card-icon"><i class="bi bi-cash-stack" aria-hidden="true"></i></span>
+            <div>
+                <span class="stat-card-value">@ProductDisplay.Money(Model.StockValue)</span>
+                <span class="stat-card-label">@Model.TotalUnits unit(s) on the shelf, at last purchase cost</span>
+            </div>
+        </article>
+    </div>
+</div>
+
+<section class="admin-card mt-4">
+    <div class="admin-card-head">
+        <div>
+            <h2>@Model.TotalCount product(s) listed</h2>
+            <p>
+                @Model.PausedCount paused &middot; @Model.LowStockCount low on stock
+                &middot; @Model.TotalUnits unit(s) on the shelf
+            </p>
+        </div>
+
+        <form asp-area="Admin" asp-controller="Inventory" asp-action="Index" method="get" class="admin-search-form" role="search">
+            <input type="hidden" name="includeInactive" value="@(Model.Filter.IncludeInactive ? "true" : "false")" />
+            <div class="admin-search">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input type="search" name="q" value="@Model.Filter.Query" placeholder="Name, slug or SKU…" aria-label="Search products" />
+            </div>
+            <select name="categoryId" class="form-select admin-filter-select" aria-label="Filter by category">
+                <option value="">All categories</option>
+                @foreach (var category in Model.Categories)
+                {
+                    <option value="@category.Id" selected="@(Model.Filter.CategoryId == category.Id ? "selected" : null)">
+                        @category.Name
+                    </option>
+                }
+            </select>
+            <select name="sort" class="form-select admin-filter-select" aria-label="Sort products">
+                <option value="@InventorySort.Name" selected="@(Model.Filter.Sort == InventorySort.Name ? "selected" : null)">Category, then name</option>
+                <option value="@InventorySort.StockLowest" selected="@(Model.Filter.Sort == InventorySort.StockLowest ? "selected" : null)">Lowest stock first</option>
+                <option value="@InventorySort.StockHighest" selected="@(Model.Filter.Sort == InventorySort.StockHighest ? "selected" : null)">Highest stock first</option>
+            </select>
+            <label class="form-check admin-filter-select d-flex align-items-center gap-2 mb-0">
+                <input class="form-check-input mt-0" type="checkbox" name="lowStockOnly" value="true" checked="@Model.Filter.LowStockOnly" />
+                <span>Low stock only</span>
+            </label>
+            <button type="submit" class="btn-aqua btn-sm-aqua">Filter</button>
+            <a class="btn-aqua-outline btn-sm-aqua"
+               asp-area="Admin" asp-controller="Inventory" asp-action="Index"
+               asp-route-q="@Model.Filter.Query" asp-route-categoryId="@Model.Filter.CategoryId"
+               asp-route-lowStockOnly="@(Model.Filter.LowStockOnly ? "false" : "true")"
+               asp-route-sort="@Model.Filter.Sort"
+               asp-route-includeInactive="@(Model.Filter.IncludeInactive ? "false" : "true")">
+                @(Model.Filter.IncludeInactive ? "Hide paused" : "Show paused")
+            </a>
+        </form>
+    </div>
+
+    @if (Model.Products.Count == 0)
+    {
+        <div class="empty-state">
+            <i class="bi bi-box-seam" aria-hidden="true"></i>
+            @if (Model.Filter.LowStockOnly)
+            {
+                <h3>Nothing is running low</h3>
+                <p>Every product on sale is above its low-stock level.</p>
+                <a class="btn-aqua-outline" asp-area="Admin" asp-controller="Inventory" asp-action="Index">Show all products</a>
+            }
+            else
+            {
+                <h3>No products here yet</h3>
+                <p>Add a product, give it a photo and opening stock, and it appears in the shop.</p>
+                <a class="btn-aqua" asp-area="Admin" asp-controller="Inventory" asp-action="Create">Add a product</a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Product</th>
+                        <th scope="col">Category</th>
+                        <th scope="col">Price</th>
+                        <th scope="col">On shelf</th>
+                        <th scope="col">Value</th>
+                        <th scope="col">Last movement</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var product in Model.Products)
+                    {
+                        <tr>
+                            <td>
+                                <div class="d-flex gap-3 align-items-center">
+                                    @if (!string.IsNullOrWhiteSpace(product.ImagePath))
+                                    {
+                                        <img class="admin-thumb" src="@product.ImagePath" alt="" loading="lazy" />
+                                    }
+                                    else
+                                    {
+                                        <span class="admin-thumb d-grid" style="place-items:center;">
+                                            <i class="bi bi-box-seam" aria-hidden="true"></i>
+                                        </span>
+                                    }
+                                    <span>
+                                        <strong>@product.Name</strong>
+                                        <span class="admin-table-sub">@product.Slug@(string.IsNullOrWhiteSpace(product.Sku) ? string.Empty : $" · {product.Sku}")</span>
+                                    </span>
+                                </div>
+                            </td>
+                            <td>@product.CategoryName</td>
+                            <td class="text-nowrap">@ProductDisplay.Money(product.Price)</td>
+                            <td class="text-nowrap">
+                                <span class="@(product.IsLowStock ? "admin-stock-low" : string.Empty)">
+                                    @product.StockQuantity
+                                </span>
+                                @if (product.IsLowStock)
+                                {
+                                    <span class="admin-table-sub">low (level @product.LowStockThreshold)</span>
+                                }
+                            </td>
+                            <td class="text-nowrap">
+                                @if (product.StockValue > 0)
+                                {
+                                    @ProductDisplay.Money(product.StockValue)
+                                }
+                                else
+                                {
+                                    <span class="admin-table-sub">&mdash;</span>
+                                }
+                            </td>
+                            <td class="text-nowrap">
+                                @if (product.LastMovementAt is { } moved)
+                                {
+                                    <span>@moved.ToLocalTime().ToString("d MMM yyyy")</span>
+                                }
+                                else
+                                {
+                                    <span class="admin-table-sub">No movements</span>
+                                }
+                            </td>
+                            <td>
+                                <span class="status-pill @(product.IsActive ? "is-active" : "is-inactive")">
+                                    @(product.IsActive ? "On sale" : "Paused")
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <div class="admin-row-actions">
+                                    <a class="admin-icon-button" asp-area="Admin" asp-controller="Inventory" asp-action="Stock" asp-route-id="@product.Id"
+                                       title="Stock ledger for @product.Name" aria-label="Stock ledger for @product.Name">
+                                        <i class="bi bi-boxes" aria-hidden="true"></i>
+                                    </a>
+                                    <a class="admin-icon-button" asp-area="Admin" asp-controller="Inventory" asp-action="Edit" asp-route-id="@product.Id"
+                                       title="Edit @product.Name" aria-label="Edit @product.Name">
+                                        <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                    </a>
+                                    <form asp-area="Admin" asp-controller="Inventory" asp-action="SetActive" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@product.Id" />
+                                        <input type="hidden" name="isActive" value="@(product.IsActive ? "false" : "true")" />
+                                        <button type="submit" class="admin-icon-button"
+                                                title="@(product.IsActive ? "Hide" : "Put on sale") @product.Name"
+                                                aria-label="@(product.IsActive ? "Hide" : "Put on sale") @product.Name">
+                                            <i class="bi @(product.IsActive ? "bi-pause-circle" : "bi-play-circle")" aria-hidden="true"></i>
+                                        </button>
+                                    </form>
+                                    <form asp-area="Admin" asp-controller="Inventory" asp-action="Delete" method="post" class="d-inline"
+                                          onsubmit="return confirm('Remove @product.Name from the catalogue? Products with past orders cannot be deleted.');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@product.Id" />
+                                        <button type="submit" class="admin-icon-button" title="Remove @product.Name"
+                                                aria-label="Remove @product.Name">
+                                            <i class="bi bi-trash3" aria-hidden="true"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<div class="row g-4 mt-1">
+    <div class="col-lg-8">
+        <section class="admin-card h-100">
+            <div class="admin-card-head">
+                <div>
+                    <h2>Recent stock movements</h2>
+                    <p>The last 12 changes across every product.</p>
+                </div>
+            </div>
+
+            @if (Model.RecentMovements.Count == 0)
+            {
+                <div class="empty-state">
+                    <i class="bi bi-boxes" aria-hidden="true"></i>
+                    <h3>No movements yet</h3>
+                    <p>Record a purchase, correction or return against a product to start the ledger.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">When</th>
+                                <th scope="col">Product</th>
+                                <th scope="col">Type</th>
+                                <th scope="col" class="text-end">Change</th>
+                                <th scope="col">Reason</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var movement in Model.RecentMovements)
+                            {
+                                var incoming = StockMovementRules.IsIncoming(movement.Type);
+                                <tr>
+                                    <td class="text-nowrap">@movement.CreatedAt.ToLocalTime().ToString("d MMM, h:mm tt")</td>
+                                    <td>
+                                        <a asp-area="Admin" asp-controller="Inventory" asp-action="Stock" asp-route-id="@movement.ProductId">
+                                            @movement.ProductName
+                                        </a>
+                                    </td>
+                                    <td>@StockMovementRules.Label(movement.Type)</td>
+                                    <td class="text-end text-nowrap">
+                                        <strong class="@(incoming ? "text-success" : string.Empty)">
+                                            @(incoming ? "+" : "-")@movement.Quantity
+                                        </strong>
+                                    </td>
+                                    <td>
+                                        @(string.IsNullOrWhiteSpace(movement.Note) ? "—" : movement.Note)
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    </div>
+
+    <div class="col-lg-4">
+        <section class="admin-card h-100">
+            <h2 class="admin-card-title">How stock works</h2>
+            <p class="module-note">
+                Placing an order does not move stock. Confirming an order takes its units off the shelf
+                and records a sale; cancelling a confirmed order puts them back. Purchases, corrections
+                and returns are recorded from the stock ledger so every count has a reason.
+            </p>
+            <h2 class="admin-card-title mt-4">Pausing or removing</h2>
+            <p class="module-note mb-0">
+                A paused product disappears from the shop but keeps its stock and history. A product
+                that has never been ordered can be deleted; once it appears on an order, hide it instead.
+            </p>
+        </section>
+    </div>
+</div>

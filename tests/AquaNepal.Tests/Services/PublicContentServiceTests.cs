@@ -64,4 +64,28 @@ public class PublicContentServiceTests
         Assert.Contains(categories, category => category.Name.Contains("Aquariums"));
         Assert.Contains(categories, category => category.Name.Contains("Water"));
     }
+
+    [Fact]
+    public void Product_categories_have_a_local_photo()
+    {
+        var categories = _service.GetProductCategories();
+
+        Assert.All(categories, category =>
+            Assert.StartsWith("/images/products/", category.ImagePath));
+    }
+
+    [Fact]
+    public void Featured_shelf_items_have_a_name_spec_price_and_photo()
+    {
+        var featured = _service.GetFeaturedProducts();
+
+        Assert.Equal(4, featured.Count);
+        Assert.All(featured, item =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(item.Name));
+            Assert.False(string.IsNullOrWhiteSpace(item.Specification));
+            Assert.StartsWith("From NPR ", item.Price);
+            Assert.StartsWith("/images/products/", item.ImagePath);
+        });
+    }
 }

@@ -45,4 +45,13 @@ public static class AppRoles
     /// home page. Technicians never see customer contact details here.
     /// </summary>
     public const string FeedbackManagement = "Admin,Manager,Staff,Receptionist";
+
+    /// <summary>
+    /// Roles that may add and edit products and their stock. Pricing is a
+    /// management decision, so technicians and general staff cannot change it.
+    /// </summary>
+    public const string ProductManagement = "Admin,Manager,Receptionist";
+
+    /// <summary>Roles that may process customer orders.</summary>
+    public const string OrderManagement = "Admin,Manager,Staff,Receptionist";
 }

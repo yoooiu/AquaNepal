@@ -1,0 +1,192 @@
+@model ProductPageViewModel
+@inject IOptions<SiteInfo> Site
+@{
+    ViewData["Title"] = Model.Name;
+    var site = Site.Value;
+}
+
+<partial name="_PageHeader" model="@(new PageHeaderViewModel(
+    Model.Name,
+    Model.CategoryName + " · stocked at our Lalitpur showroom",
+    "Aquarium Products"))" />
+
+<section class="section">
+    <div class="container">
+        <div class="mb-4">
+            <a class="link-arrow" asp-controller="Pages" asp-action="Products">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i> Back to all products
+            </a>
+        </div>
+
+        <div class="row g-5">
+            <div class="col-lg-6">
+                <div class="media-frame">
+                    @if (!string.IsNullOrWhiteSpace(Model.ImagePath))
+                    {
+                        <img src="@Model.ImagePath" alt="@Model.Name" />
+                    }
+                    else
+                    {
+                        <div class="d-grid" style="aspect-ratio:4/3;place-items:center;background:var(--aqua-50);">
+                            <i class="bi bi-box-seam" style="font-size:3rem;color:var(--teal-700);" aria-hidden="true"></i>
+                        </div>
+                    }
+                </div>
+
+                <div class="aqua-card mt-4">
+                    <h3 class="mb-3">About this product</h3>
+                    <p class="muted mb-3">@Model.Description</p>
+                    <ul class="check-list mb-0">
+                        <li><i class="bi bi-check2-circle" aria-hidden="true"></i> Price: @ProductDisplay.Money(Model.Price)</li>
+                        <li><i class="bi bi-check2-circle" aria-hidden="true"></i> @(Model.InStock ? ProductDisplay.Stock(Model.StockQuantity) : "Out of stock right now — call us")</li>
+                        @if (!string.IsNullOrWhiteSpace(Model.Sku))
+                        {
+                            <li><i class="bi bi-check2-circle" aria-hidden="true"></i> Product code: @Model.Sku</li>
+                        }
+                        <li><i class="bi bi-check2-circle" aria-hidden="true"></i> Pay on pickup or delivery — no payment online</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="aqua-card">
+                    <span class="eyebrow">Order request</span>
+                    <h2 class="section-title mb-2" style="font-size:1.5rem;">Request this product</h2>
+                    <p class="muted mb-4">
+                        Send the request and our team confirms stock and the pickup or delivery slot,
+                        usually the same day. Nothing is charged on this page.
+                    </p>
+
+                    @if (!Model.InStock)
+                    {
+                        <div class="alert-aqua is-error" role="alert">
+                            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                            <div>This product is out of stock right now. Call us on
+                                <a href="tel:@site.Mobile.Replace(" ", string.Empty)">@site.Mobile</a>
+                                and we will let you know when it arrives.</div>
+                        </div>
+                    }
+
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="alert-aqua is-error" role="alert">
+                            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                            <div asp-validation-summary="ModelOnly"></div>
+                        </div>
+                    }
+
+                    <form asp-controller="Pages" asp-action="AddToCart" asp-route-slug="@Model.Slug" method="post" class="mb-3">
+                        @Html.AntiForgeryToken()
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
+                            <input type="number" name="quantity" value="@Model.Order.Quantity" min="1" max="@Math.Max(1, Model.StockQuantity)" class="form-control" style="width:100px;" />
+                            <button type="submit" class="btn-aqua-outline" disabled="@(!Model.InStock)">
+                                <i class="bi bi-cart-plus" aria-hidden="true"></i> Add to cart
+                            </button>
+                        </div>
+                    </form>
+
+                    <form asp-controller="Pages" asp-action="Order" asp-route-slug="@Model.Slug" method="post" novalidate>
+                        @Html.AntiForgeryToken()
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="Order.FullName" class="form-label"></label>
+                                <input asp-for="Order.FullName" class="form-control" placeholder="e.g. Ramesh Shrestha" />
+                                <span asp-validation-for="Order.FullName" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Order.PhoneNumber" class="form-label"></label>
+                                <input asp-for="Order.PhoneNumber" class="form-control" inputmode="tel" placeholder="98XXXXXXXX" />
+                                <span asp-validation-for="Order.PhoneNumber" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Order.City" class="form-label"></label>
+                                <input asp-for="Order.City" class="form-control" />
+                                <span asp-validation-for="Order.City" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Order.Quantity" class="form-label"></label>
+                                <input asp-for="Order.Quantity" class="form-control" inputmode="numeric" min="1" max="@Math.Max(1, Model.StockQuantity)" />
+                                <span asp-validation-for="Order.Quantity" class="text-danger small"></span>
+                            </div>
+                            <div class="col-12">
+                                <label asp-for="Order.Fulfilment" class="form-label"></label>
+                                <select asp-for="Order.Fulfilment" class="form-select">
+                                    @foreach (var method in Enum.GetValues<FulfilmentMethod>())
+                                    {
+                                        <option value="@method">@FulfilmentRules.Label(method)</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label asp-for="Order.Address" class="form-label"></label>
+                                <input asp-for="Order.Address" class="form-control" placeholder="Only needed for delivery" />
+                                <span asp-validation-for="Order.Address" class="text-danger small"></span>
+                            </div>
+                            <div class="col-12">
+                                <label asp-for="Order.Notes" class="form-label"></label>
+                                <textarea asp-for="Order.Notes" class="form-control" rows="3"
+                                          placeholder="Tank size, preferred time, or anything else that helps."></textarea>
+                                <span asp-validation-for="Order.Notes" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-3 align-items-center mt-4">
+                            <button type="submit" class="btn-aqua" disabled="@(!Model.InStock)">
+                                <i class="bi bi-bag-check" aria-hidden="true"></i> Request this order
+                            </button>
+                            <span class="muted" style="font-size:.85rem;">
+                                Total @ProductDisplay.Money(Model.Price * Model.Order.Quantity) at the listed price.
+                            </span>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="aqua-card mt-4">
+                    <h3 class="mb-3">Prefer to talk?</h3>
+                    <p class="muted mb-0" style="font-size:.93rem;">
+                        Call <a href="tel:@site.Mobile.Replace(" ", string.Empty)">@site.Mobile</a> or
+                        message us on WhatsApp — we can hold stock for you at the showroom.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        @if (Model.Related.Count > 0)
+        {
+            <div class="mt-5">
+                <div class="section-head section-head--center">
+                    <span class="eyebrow">More from @Model.CategoryName</span>
+                    <h2 class="section-title">You might also need</h2>
+                </div>
+                <div class="row g-4">
+                    @foreach (var related in Model.Related)
+                    {
+                        <div class="col-6 col-lg-4">
+                            <a class="product-card product-card-link h-100"
+                               asp-controller="Pages" asp-action="Product" asp-route-slug="@related.Slug">
+                                <div class="product-media">
+                                    @if (!string.IsNullOrWhiteSpace(related.ImagePath))
+                                    {
+                                        <img src="@related.ImagePath" alt="@related.Name" loading="lazy" />
+                                    }
+                                    else
+                                    {
+                                        <span class="d-grid h-100" style="place-items:center;">
+                                            <i class="bi bi-box-seam" style="font-size:2rem;color:var(--teal-700);" aria-hidden="true"></i>
+                                        </span>
+                                    }
+                                </div>
+                                <div class="product-body">
+                                    <h3>@related.Name</h3>
+                                    <p class="product-spec">@(related.InStock ? ProductDisplay.Stock(related.StockQuantity) : "Out of stock")</p>
+                                    <span class="product-price">@ProductDisplay.Money(related.Price)</span>
+                                </div>
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</section>
