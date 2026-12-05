@@ -22,9 +22,9 @@ public static class DatabaseInitializer
 
         try
         {
-            var applyMigrations = configuration.GetValue("Database:ApplyMigrationsOnStartup", true);
+            var applyMigrations = configuration.GetValue("Database:ApplyMigrationsOnStartup", environment.IsDevelopment());
 
-            if (environment.IsDevelopment() && applyMigrations)
+            if (applyMigrations)
             {
                 var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
                 await dbContext.Database.MigrateAsync();
