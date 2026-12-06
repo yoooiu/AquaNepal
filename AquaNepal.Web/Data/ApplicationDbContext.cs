@@ -34,6 +34,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
 
+    public DbSet<MaintenancePlan> MaintenancePlans => Set<MaintenancePlan>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -168,6 +170,16 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
                 .WithMany()
                 .HasForeignKey(order => order.CustomerId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<MaintenancePlan>(entity =>
+        {
+            entity.Property(plan => plan.Frequency).HasMaxLength(40).IsRequired();
+            entity.Property(plan => plan.Title).HasMaxLength(100).IsRequired();
+            entity.Property(plan => plan.Description).HasMaxLength(300).IsRequired();
+            entity.Property(plan => plan.PriceText).HasMaxLength(60).IsRequired();
+
+            entity.HasIndex(plan => new { plan.SortOrder, plan.Id });
         });
 
         builder.Entity<OrderItem>(entity =>

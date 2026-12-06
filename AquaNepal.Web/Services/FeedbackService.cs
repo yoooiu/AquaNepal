@@ -37,7 +37,7 @@ public class FeedbackService : IFeedbackService
         await _db.SaveChangesAsync();
 
         return ServiceResult.Ok(
-            "Thank you — your feedback has reached the AquaNepal team. We read every message and publish a selection on our home page.");
+            "Thank you — your feedback has reached the AquariaNepal team. We read every message and publish a selection on our home page.");
     }
 
     public async Task<FeedbackListViewModel> SearchAsync(FeedbackFilter filter)

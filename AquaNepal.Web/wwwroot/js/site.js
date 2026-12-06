@@ -43,22 +43,6 @@
     updateNavOnScroll();
     window.addEventListener("scroll", updateNavOnScroll, { passive: true });
 
-    /* Product cards are full-card links; make sure a click anywhere on the
-       card (including while it is mid-hover/transition) navigates to that
-       product's detail page instead of being lost to a transform/overlay. */
-    document.addEventListener("click", function (event) {
-        var card = event.target.closest && event.target.closest(".product-card-link");
-        if (!card) return;
-        // Don't hijack clicks on interactive controls nested in the card.
-        if (event.target.closest("button, input, select, textarea, a:not(.product-card-link)")) return;
-        var href = card.getAttribute("href");
-        if (!href) return;
-        // Let modifier clicks (new tab/window) use the browser default.
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        event.preventDefault();
-        window.location.assign(href);
-    });
-
     /* Scroll reveal ---------------------------------------------------- */
     var revealItems = Array.prototype.slice.call(document.querySelectorAll(".reveal"));
 
@@ -97,6 +81,47 @@
                 modal.show();
             });
         });
+    }
+
+    /* Product search ---------------------------------------------------- */
+    // The server has already applied any category filter, so this only
+    // narrows the products on the page. Each typed keyword is matched
+    // case-insensitively against the name, category and description.
+    var productSearch = document.getElementById("productSearch");
+    var productSearchClear = document.getElementById("productSearchClear");
+    var productSearchEmpty = document.querySelector("[data-product-search-empty]");
+    var productItems = Array.prototype.slice.call(document.querySelectorAll("[data-product-item]"));
+
+    if (productSearch && productItems.length) {
+        var applyProductSearch = function () {
+            var terms = productSearch.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+            var found = false;
+
+            productItems.forEach(function (item) {
+                var haystack = (item.getAttribute("data-search-text") || "").toLowerCase();
+                var isMatch = terms.every(function (term) {
+                    return haystack.indexOf(term) !== -1;
+                });
+
+                item.classList.toggle("d-none", !isMatch);
+                found = found || isMatch;
+            });
+
+            if (productSearchClear) productSearchClear.hidden = terms.length === 0;
+            if (productSearchEmpty) productSearchEmpty.classList.toggle("d-none", found);
+        };
+
+        productSearch.addEventListener("input", applyProductSearch);
+
+        if (productSearchClear) {
+            productSearchClear.addEventListener("click", function () {
+                productSearch.value = "";
+                applyProductSearch();
+                productSearch.focus();
+            });
+        }
+
+        applyProductSearch();
     }
 
     /* Auto-dismiss flash messages -------------------------------------- */

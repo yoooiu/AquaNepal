@@ -17,7 +17,8 @@
 <div class="row g-4">
     <div class="col-lg-8">
         <section class="admin-card">
-            <form asp-area="Admin" asp-controller="Inventory" asp-action="Create" method="post" novalidate>
+            <form asp-area="Admin" asp-controller="Inventory" asp-action="Create" method="post"
+                  enctype="multipart/form-data" novalidate>
                 @Html.AntiForgeryToken()
 
                 @if (!ViewData.ModelState.IsValid)
@@ -44,9 +45,9 @@
         <section class="admin-card">
             <h2 class="admin-card-title">Photos</h2>
             <p class="module-note mb-0">
-                Save the photo in <code>wwwroot/images/products</code> and put its path above, for
-                example <code>/images/products/lighting.jpg</code>. The shop crops it to a square, so a
-                centred product shot works best.
+                Choose a photo above and it is saved on the server with a unique name under
+                <code>wwwroot/images/products</code>. The shop crops it to a square, so a centred
+                product shot works best. Leave it empty to show the category icon.
             </p>
         </section>
     </div>

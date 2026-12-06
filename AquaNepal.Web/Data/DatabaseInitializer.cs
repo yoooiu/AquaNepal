@@ -34,8 +34,11 @@ public static class DatabaseInitializer
             await NormaliseCustomerPhoneNumbersAsync(scope.ServiceProvider, logger);
             await SeedRolesAsync(scope.ServiceProvider, logger);
             await SeedServicesAsync(scope.ServiceProvider, logger);
+            await SeedMaintenancePlansAsync(scope.ServiceProvider, logger);
             await SeedProductCategoriesAsync(scope.ServiceProvider, logger);
             await SeedProductsAsync(scope.ServiceProvider, logger);
+            await ProductCategoryMaintenance.ApplyAsync(
+                scope.ServiceProvider.GetRequiredService<ApplicationDbContext>(), logger);
             await SeedAdministratorAsync(scope.ServiceProvider, configuration, logger);
         }
         catch (Exception ex)
@@ -184,6 +187,50 @@ public static class DatabaseInitializer
     /// catalogue they are reference data: products hang off them, so they are
     /// seeded once and never overwritten.
     /// </summary>
+    /// <summary>
+    /// The three maintenance plans the business already advertises. They are
+    /// reference data: existing rows are never overwritten, because the plans
+    /// are edited in the admin area once the database is in use.
+    /// </summary>
+    private static async Task SeedMaintenancePlansAsync(IServiceProvider services, ILogger logger)
+    {
+        var dbContext = services.GetRequiredService<ApplicationDbContext>();
+
+        if (await dbContext.MaintenancePlans.AnyAsync())
+        {
+            return;
+        }
+
+        dbContext.MaintenancePlans.AddRange(
+            new MaintenancePlan
+            {
+                Frequency = "Weekly",
+                Title = "Reef & heavily stocked",
+                Description = "Best for marine tanks, large cichlid setups and aquariums with high bioload.",
+                PriceText = "From NPR 6,500 / month",
+                SortOrder = 1
+            },
+            new MaintenancePlan
+            {
+                Frequency = "Fortnightly",
+                Title = "Most community tanks",
+                Description = "The usual choice for planted and freshwater community aquariums.",
+                PriceText = "From NPR 4,500 / month",
+                SortOrder = 2
+            },
+            new MaintenancePlan
+            {
+                Frequency = "Monthly",
+                Title = "Low-stock, low-tech tanks",
+                Description = "For lightly stocked tanks with strong filtration and easy plants.",
+                PriceText = "From NPR 3,500 / visit",
+                SortOrder = 3
+            });
+
+        await dbContext.SaveChangesAsync();
+        logger.LogInformation("Seeded the maintenance plans.");
+    }
+
     private static async Task SeedProductCategoriesAsync(IServiceProvider services, ILogger logger)
     {
         var dbContext = services.GetRequiredService<ApplicationDbContext>();
@@ -237,23 +284,13 @@ public static class DatabaseInitializer
             },
             new ProductCategory
             {
-                Name = "Filters & Media",
+                Name = "Filter Media",
                 Slug = "filters-media",
                 Description = "Canister filters, sponge filters, internal filters and filter media.",
                 Icon = "bi-filter",
                 Examples = "Sponges, ceramic, bio-balls",
                 ImagePath = "/images/products/filters-media.jpg",
                 SortOrder = 5
-            },
-            new ProductCategory
-            {
-                Name = "Pumps & Aeration",
-                Slug = "pumps-aeration",
-                Description = "Return pumps, wave makers, air pumps and complete aeration kits.",
-                Icon = "bi-fan",
-                Examples = "Submersible and external",
-                ImagePath = "/images/products/pumps-aeration.jpg",
-                SortOrder = 6
             },
             new ProductCategory
             {
@@ -267,16 +304,6 @@ public static class DatabaseInitializer
             },
             new ProductCategory
             {
-                Name = "Heaters & Chillers",
-                Slug = "heaters-chillers",
-                Description = "Reliable thermostats and chillers for stable tropical temperatures.",
-                Icon = "bi-thermometer-half",
-                Examples = "50W to 500W",
-                ImagePath = "/images/products/heaters-chillers.jpg",
-                SortOrder = 8
-            },
-            new ProductCategory
-            {
                 Name = "Decorations",
                 Slug = "decorations",
                 Description = "Driftwood, rocks, caves, backgrounds and themed ornaments.",
@@ -284,16 +311,6 @@ public static class DatabaseInitializer
                 Examples = "Natural and themed",
                 ImagePath = "/images/products/decorations.jpg",
                 SortOrder = 9
-            },
-            new ProductCategory
-            {
-                Name = "Water Care",
-                Slug = "water-care",
-                Description = "Conditioners, buffers, test kits, salt mix and beneficial bacteria.",
-                Icon = "bi-droplet",
-                Examples = "Test kits and dosing",
-                ImagePath = "/images/products/water-care.jpg",
-                SortOrder = 10
             },
             new ProductCategory
             {
@@ -376,34 +393,14 @@ public static class DatabaseInitializer
                 1_250m, 800m, 10, 4,
                 "Porous ceramic rings that give nitrifying bacteria somewhere to live. One kilogram is enough biological media for tanks up to 200 litres.",
                 "/images/products/filters-media.jpg"),
-            new SeedProduct("Submersible Return Pump 1200 L/h", "submersible-return-pump-1200", "pumps-aeration",
-                3_200m, 2_300m, 8, 3,
-                "A quiet submersible pump with adjustable flow for sumps and large filters. 1200 litres per hour at zero head, with a 1.5 m cable.",
-                "/images/products/pumps-aeration.jpg"),
-            new SeedProduct("Dual Outlet Air Pump", "dual-outlet-air-pump", "pumps-aeration",
-                1_800m, 1_250m, 9, 3,
-                "A twin-outlet air pump that runs two sponge filters or air stones at once. Adjustable output and quiet rubber feet.",
-                "/images/products/pumps-aeration.jpg"),
             new SeedProduct("LED Planted Light 60cm", "led-planted-light-60cm", "lighting",
                 4_900m, 3_500m, 7, 2,
                 "A 60 cm LED bar with a full spectrum for planted tanks, a built-in dimmer and a daily timer. Sits on the tank rim or hangs from a bracket.",
                 "/images/products/lighting.jpg"),
-            new SeedProduct("Submersible Heater 200W", "submersible-heater-200w", "heaters-chillers",
-                1_650m, 1_100m, 11, 4,
-                "A 200 W glass heater with an external thermostat dial, sized for tanks up to 200 litres. Holds the 25–27 °C that most tropical fish want.",
-                "/images/products/heaters-chillers.jpg"),
             new SeedProduct("Driftwood Branch (Medium)", "driftwood-branch-medium", "decorations",
                 1_200m, 700m, 9, 3,
                 "A natural driftwood branch for aquascapes. Sinks after a short soak and releases tannins, which suit South American fish.",
                 "/images/products/decorations.jpg"),
-            new SeedProduct("Water Conditioner 250ml", "water-conditioner-250ml", "water-care",
-                750m, 480m, 20, 8,
-                "Removes chlorine and chloramine from tap water and protects fish through a water change. 250 ml treats about 2,500 litres.",
-                "/images/products/water-care.jpg"),
-            new SeedProduct("Freshwater Master Test Kit", "freshwater-master-test-kit", "water-care",
-                2_600m, 1_900m, 6, 2,
-                "Liquid tests for pH, ammonia, nitrite and nitrate — the four numbers that explain almost every fish loss. Around 800 tests in the box.",
-                "/images/products/water-care.jpg"),
             new SeedProduct("Algae Magnet Cleaner", "algae-magnet-cleaner", "accessories",
                 650m, 400m, 14, 5,
                 "A two-piece magnetic cleaner for glass tanks up to 8 mm. The inner pad floats, so it is easy to retrieve when it slips off.",

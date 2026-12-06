@@ -57,18 +57,12 @@ public class PublicContentService : IPublicContentService
             "bi-flower1", "Tissue-culture and potted", "/images/products/aquatic-plants.jpg"),
         new("Fish Food", "Flakes, pellets, wafers and frozen food for every feeding habit.",
             "bi-basket", "Daily and specialty feeds", "/images/products/fish-food.jpg"),
-        new("Filters & Media", "Canister filters, sponge filters, internal filters and filter media.",
+        new("Filter Media", "Canister filters, sponge filters, internal filters and filter media.",
             "bi-filter", "Sponges, ceramic, bio-balls", "/images/products/filters-media.jpg"),
-        new("Pumps & Aeration", "Return pumps, wave makers, air pumps and complete aeration kits.",
-            "bi-fan", "Submersible and external", "/images/products/pumps-aeration.jpg"),
         new("Lighting", "LED aquarium lights with programmable schedules for plants and corals.",
             "bi-lightbulb", "Planted and reef spectrum", "/images/products/lighting.jpg"),
-        new("Heaters & Chillers", "Reliable thermostats and chillers for stable tropical temperatures.",
-            "bi-thermometer-half", "50W to 500W", "/images/products/heaters-chillers.jpg"),
         new("Decorations", "Driftwood, rocks, caves, backgrounds and themed ornaments.",
             "bi-gem", "Natural and themed", "/images/products/decorations.jpg"),
-        new("Water Care", "Conditioners, buffers, test kits, salt mix and beneficial bacteria.",
-            "bi-droplet", "Test kits and dosing", "/images/products/water-care.jpg"),
         new("Accessories", "Nets, siphons, algae magnets, thermometers and everyday tools.",
             "bi-tools", "Everyday essentials", "/images/products/accessories.jpg")
     };
@@ -100,7 +94,7 @@ public class PublicContentService : IPublicContentService
             "/images/hero-aquarium.jpg"),
         new("Maintenance visit", "Routine glass cleaning, filter service and water parameter testing.",
             "/images/service-maintenance.jpg"),
-        new("AquaNepal showroom", "Our Jhamsikhel showroom with running display tanks and livestock.",
+        new("AquariaNepal showroom", "Our Jhamsikhel showroom with running display tanks and livestock.",
             "/images/showroom.jpg"),
         new("Equipment & supplies", "Filters, conditioners, food and tools stocked for same-day pickup.",
             "/images/products-supplies.jpg")
@@ -149,7 +143,7 @@ public class PublicContentService : IPublicContentService
         {
             new("They installed a 4 ft planted tank in our restaurant lobby and have kept it spotless for two years. Guests ask about it every day.",
                 "Sujata Shrestha", "Restaurant owner, Jhamsikhel", 5),
-            new("I had lost three batches of fish before AquaNepal tested my water and fixed the filtration. Not a single loss since.",
+            new("I had lost three batches of fish before AquariaNepal tested my water and fixed the filtration. Not a single loss since.",
                 "Bikash Tamang", "Home aquarist, Baneshwor", 5),
             new("Clear pricing, punctual technicians and a proper written report after every visit. Exactly what an office needs.",
                 "Anisha Gurung", "Facilities manager, Sanepa", 5)

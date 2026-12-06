@@ -72,9 +72,12 @@ public class PublicContentServiceTests
     {
         var categories = _service.GetProductCategories();
 
-        Assert.Equal(11, categories.Count);
+        Assert.Equal(8, categories.Count);
         Assert.Contains(categories, category => category.Name.Contains("Aquariums"));
-        Assert.Contains(categories, category => category.Name.Contains("Water"));
+        Assert.Contains(categories, category => category.Name == "Filter Media");
+        Assert.DoesNotContain(categories, category => category.Name.Contains("Pumps"));
+        Assert.DoesNotContain(categories, category => category.Name.Contains("Heater"));
+        Assert.DoesNotContain(categories, category => category.Name.Contains("Water"));
     }
 
     [Fact]

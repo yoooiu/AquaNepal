@@ -767,6 +767,87 @@ img {
     scroll-margin-top: 84px;
 }
 
+/* Product search */
+.product-explore {
+    padding: 46px 0 10px;
+}
+
+.product-explore-title {
+    margin-bottom: 8px;
+    text-align: center;
+}
+
+.product-explore-lead {
+    max-width: 520px;
+    margin: 0 auto 22px;
+    color: var(--ink-500);
+    text-align: center;
+}
+
+.product-search {
+    position: relative;
+    max-width: 560px;
+    margin: 0 auto;
+}
+
+.product-search > .bi {
+    position: absolute;
+    top: 50%;
+    left: 18px;
+    color: var(--ink-500);
+    pointer-events: none;
+    transform: translateY(-50%);
+}
+
+.product-search .form-control {
+    padding: .8rem 3rem;
+}
+
+.product-search .form-control::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+}
+
+.product-search-clear {
+    position: absolute;
+    top: 50%;
+    right: 9px;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    color: var(--ink-500);
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    transform: translateY(-50%);
+}
+
+.product-search-clear:hover {
+    color: var(--teal-700);
+    background: var(--aqua-50);
+}
+
+.product-search-clear[hidden] {
+    display: none;
+}
+
+.product-search-empty {
+    padding: 28px 0 0;
+    color: var(--ink-500);
+    text-align: center;
+}
+
+/* The heading, search and filters sit closer together than the page's
+   default section rhythm so the shelf is reachable sooner. */
+.section.section--categories {
+    padding: 34px 0 0;
+}
+
+.section.section--shelf {
+    padding-top: 56px;
+}
+
 .product-card {
     display: flex;
     flex-direction: column;

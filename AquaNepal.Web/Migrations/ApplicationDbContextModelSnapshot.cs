@@ -169,7 +169,7 @@ namespace AquaNepal.Web.Migrations
 
                     b.HasIndex("TechnicianId", "AppointmentDate", "StartTime");
 
-                    b.ToTable("Appointments", (string)null);
+                    b.ToTable("Appointments");
                 });
 
             modelBuilder.Entity("AquaNepal.Web.Models.Entities.Customer", b =>
@@ -229,7 +229,7 @@ namespace AquaNepal.Web.Migrations
 
                     b.HasIndex("PhoneNumber");
 
-                    b.ToTable("Customers", (string)null);
+                    b.ToTable("Customers");
                 });
 
             modelBuilder.Entity("AquaNepal.Web.Models.Entities.Feedback", b =>
@@ -275,7 +275,51 @@ namespace AquaNepal.Web.Migrations
 
                     b.HasIndex("IsPublished", "PublishedAt");
 
-                    b.ToTable("Feedback", (string)null);
+                    b.ToTable("Feedback");
+                });
+
+            modelBuilder.Entity("AquaNepal.Web.Models.Entities.MaintenancePlan", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Frequency")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("PriceText")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SortOrder", "Id");
+
+                    b.ToTable("MaintenancePlans");
                 });
 
             modelBuilder.Entity("AquaNepal.Web.Models.Entities.Order", b =>
@@ -327,7 +371,7 @@ namespace AquaNepal.Web.Migrations
 
                     b.HasIndex("Status", "CreatedAt");
 
-                    b.ToTable("Orders", (string)null);
+                    b.ToTable("Orders");
                 });
 
             modelBuilder.Entity("AquaNepal.Web.Models.Entities.OrderItem", b =>
@@ -366,7 +410,7 @@ namespace AquaNepal.Web.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("OrderItems", (string)null);
+                    b.ToTable("OrderItems");
                 });
 
             modelBuilder.Entity("AquaNepal.Web.Models.Entities.Product", b =>
@@ -433,7 +477,7 @@ namespace AquaNepal.Web.Migrations
 
                     b.HasIndex("IsActive", "CategoryId");
 
-                    b.ToTable("Products", (string)null);
+                    b.ToTable("Products");
                 });
 
             modelBuilder.Entity("AquaNepal.Web.Models.Entities.ProductCategory", b =>
@@ -487,7 +531,7 @@ namespace AquaNepal.Web.Migrations
                     b.HasIndex("Slug")
                         .IsUnique();
 
-                    b.ToTable("ProductCategories", (string)null);
+                    b.ToTable("ProductCategories");
                 });
 
             modelBuilder.Entity("AquaNepal.Web.Models.Entities.Service", b =>
@@ -541,7 +585,7 @@ namespace AquaNepal.Web.Migrations
                     b.HasIndex("Slug")
                         .IsUnique();
 
-                    b.ToTable("Services", (string)null);
+                    b.ToTable("Services");
                 });
 
             modelBuilder.Entity("AquaNepal.Web.Models.Entities.StockMovement", b =>
@@ -583,7 +627,7 @@ namespace AquaNepal.Web.Migrations
 
                     b.HasIndex("ProductId", "CreatedAt");
 
-                    b.ToTable("StockMovements", (string)null);
+                    b.ToTable("StockMovements");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>

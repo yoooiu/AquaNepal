@@ -1,0 +1,108 @@
+@model IReadOnlyList<MaintenancePlanItemViewModel>
+@{
+    ViewData["Title"] = "Maintenance plans";
+}
+
+<div class="admin-page-head">
+    <div>
+        <p class="admin-eyebrow">Services</p>
+        <h1>Maintenance plans</h1>
+        <p class="admin-lead">The plan cards on the public Services page. Every part of a card — frequency, title, description, price and order — is editable here.</p>
+    </div>
+    <a class="btn-aqua" asp-area="Admin" asp-controller="MaintenancePlans" asp-action="Create">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> New plan
+    </a>
+</div>
+
+<section class="admin-card">
+    <div class="admin-card-head">
+        <div>
+            <h2>@Model.Count plan(s) on the website</h2>
+            <p>Shown in sort order on the Services page</p>
+        </div>
+        <a class="btn-aqua-outline btn-sm-aqua" asp-area="" asp-controller="Pages" asp-action="Services" target="_blank">
+            <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> View public page
+        </a>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state">
+            <i class="bi bi-calendar2-range" aria-hidden="true"></i>
+            <h3>No maintenance plans yet</h3>
+            <p>The “Maintenance plans” section stays hidden until at least one plan exists.</p>
+            <a class="btn-aqua" asp-area="Admin" asp-controller="MaintenancePlans" asp-action="Create">Add a plan</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Plan</th>
+                        <th scope="col">Price text</th>
+                        <th scope="col">Order</th>
+                        <th scope="col" class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var plan in Model)
+                    {
+                        <tr>
+                            <td>
+                                <span class="small-caps">@plan.Frequency</span>
+                                <strong class="d-block">@plan.Title</strong>
+                                <span class="admin-table-sub">@plan.Description</span>
+                            </td>
+                            <td class="text-nowrap">@plan.PriceText</td>
+                            <td>@plan.SortOrder</td>
+                            <td class="text-end">
+                                <div class="admin-row-actions">
+                                    <a class="admin-icon-button" asp-area="Admin" asp-controller="MaintenancePlans" asp-action="Edit" asp-route-id="@plan.Id"
+                                       title="Edit @plan.Title" aria-label="Edit @plan.Title">
+                                        <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                    </a>
+                                    @{
+                                        var deletePrompt = $"Delete the {plan.Frequency} plan “{plan.Title}”? This removes it from the Services page.";
+                                    }
+                                    <form asp-area="Admin" asp-controller="MaintenancePlans" asp-action="Delete" method="post" class="d-inline"
+                                          onsubmit="return confirm(@System.Text.Json.JsonSerializer.Serialize(deletePrompt));">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@plan.Id" />
+                                        <button type="submit" class="admin-icon-button" title="Delete @plan.Title"
+                                                aria-label="Delete @plan.Title">
+                                            <i class="bi bi-trash3" aria-hidden="true"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<div class="row g-4 mt-1">
+    <div class="col-lg-8">
+        <section class="admin-card">
+            <h2 class="admin-card-title">Free-text pricing</h2>
+            <p class="module-note mb-0">
+                The price line is not calculated: whatever you type is shown on the card. That allows
+                “From NPR 6,500 / month”, “NPR 2,000 / every visit” or a quote-on-inspection note
+                without changing the website.
+            </p>
+        </section>
+    </div>
+    <div class="col-lg-4">
+        <section class="admin-card">
+            <h2 class="admin-card-title">Deleting a plan</h2>
+            <p class="module-note mb-0">
+                Deleting removes the card from the public page immediately. It does not affect
+                appointments or services, which are managed separately.
+            </p>
+        </section>
+    </div>
+</div>

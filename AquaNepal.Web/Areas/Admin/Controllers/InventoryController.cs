@@ -16,10 +16,12 @@ namespace AquaNepal.Web.Areas.Admin.Controllers;
 public class InventoryController : Controller
 {
     private readonly IProductService _products;
+    private readonly IProductImageStorage _images;
 
-    public InventoryController(IProductService products)
+    public InventoryController(IProductService products, IProductImageStorage images)
     {
         _products = products;
+        _images = images;
     }
 
     public async Task<IActionResult> Index(
@@ -60,6 +62,20 @@ public class InventoryController : Controller
         {
             model.Categories = await _products.GetCategoriesAsync();
             return View(model);
+        }
+
+        if (model.ImageFile is not null)
+        {
+            var upload = await _images.SaveAsync(model.ImageFile);
+
+            if (!upload.Succeeded)
+            {
+                ModelState.AddModelError(nameof(model.ImageFile), upload.Error!);
+                model.Categories = await _products.GetCategoriesAsync();
+                return View(model);
+            }
+
+            model.ImagePath = upload.Path;
         }
 
         var result = await _products.CreateAsync(model);
@@ -103,6 +119,20 @@ public class InventoryController : Controller
         {
             model.Categories = await _products.GetCategoriesAsync();
             return View(model);
+        }
+
+        if (model.ImageFile is not null)
+        {
+            var upload = await _images.SaveAsync(model.ImageFile);
+
+            if (!upload.Succeeded)
+            {
+                ModelState.AddModelError(nameof(model.ImageFile), upload.Error!);
+                model.Categories = await _products.GetCategoriesAsync();
+                return View(model);
+            }
+
+            model.ImagePath = upload.Path;
         }
 
         var result = await _products.UpdateAsync(model);

@@ -17,7 +17,8 @@
 <div class="row g-4">
     <div class="col-lg-8">
         <section class="admin-card">
-            <form asp-area="Admin" asp-controller="Inventory" asp-action="Edit" method="post" novalidate>
+            <form asp-area="Admin" asp-controller="Inventory" asp-action="Edit" method="post"
+                  enctype="multipart/form-data" novalidate>
                 @Html.AntiForgeryToken()
                 <input type="hidden" asp-for="Id" />
 

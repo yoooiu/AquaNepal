@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using AquaNepal.Web.Models.Entities;
+using Microsoft.AspNetCore.Http;
 
 namespace AquaNepal.Web.Models.ViewModels.Products;
 
@@ -125,6 +126,10 @@ public class ProductFormViewModel
     [Display(Name = "Photo path")]
     public string? ImagePath { get; set; }
 
+    /// <summary>The photo chosen on this form; saved by the controller before the record is written.</summary>
+    [Display(Name = "Product image")]
+    public IFormFile? ImageFile { get; set; }
+
     [Range(0, 10_000, ErrorMessage = "Enter a low-stock level between 0 and 10,000.")]
     [Display(Name = "Low-stock level")]
     public int LowStockThreshold { get; set; } = 5;
@@ -196,6 +201,10 @@ public class ShopProductViewModel
     public string Name { get; init; } = string.Empty;
     public string Slug { get; init; } = string.Empty;
     public string CategoryName { get; init; } = string.Empty;
+
+    /// <summary>Only used to widen the on-page search; not shown on the card.</summary>
+    public string Description { get; init; } = string.Empty;
+
     public decimal Price { get; init; }
     public string? ImagePath { get; init; }
     public int StockQuantity { get; init; }

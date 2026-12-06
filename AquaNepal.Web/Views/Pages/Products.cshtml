@@ -8,7 +8,24 @@
     "Tanks, fish, plants, filters, lighting and water care — stocked at our Lalitpur showroom.",
     "Aquarium Products"))" />
 
-<section class="section">
+<section class="product-explore">
+    <div class="container">
+        <h2 class="product-explore-title">Explore Our Products</h2>
+        <p class="product-explore-lead">Search the shelf by name, category or description.</p>
+        <div class="product-search" role="search">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input id="productSearch" class="form-control" type="search"
+                   placeholder="Search products by name..." aria-label="Search products by name"
+                   autocomplete="off" />
+            <button type="button" id="productSearchClear" class="product-search-clear"
+                    aria-label="Clear search" title="Clear search" hidden>
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+        </div>
+    </div>
+</section>
+
+<section class="section section--categories">
     <div class="container">
         <div class="row g-4">
             @foreach (var category in Model.Categories)
@@ -99,7 +116,8 @@
             <div class="row g-4">
                 @foreach (var product in Model.Products)
                 {
-                    <div class="col-6 col-lg-3">
+                    <div class="col-6 col-lg-3" data-product-item
+                         data-search-text="@($"{product.Name} {product.CategoryName} {product.Description}")">
                         <a class="product-card product-card-link h-100"
                            asp-controller="Pages" asp-action="Product" asp-route-slug="@product.Slug">
                             <div class="product-media">
@@ -126,6 +144,10 @@
                     </div>
                 }
             </div>
+
+            <p class="product-search-empty d-none" data-product-search-empty role="status">
+                No products found. Try another keyword, or clear the search.
+            </p>
 
             <div class="text-center mt-5">
                 <p class="muted mb-3">Looking for something not listed? The showroom carries more than the website shows.</p>

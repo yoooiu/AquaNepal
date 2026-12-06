@@ -1,4 +1,4 @@
-@model IReadOnlyList<ServiceItemViewModel>
+@model ServicesPageViewModel
 @{
     ViewData["Title"] = "Our Services";
 }
@@ -11,7 +11,7 @@
 <section class="section">
     <div class="container">
         <div class="row g-4">
-            @foreach (var service in Model)
+            @foreach (var service in Model.Services)
             {
                 <div class="col-md-6 col-lg-4">
                     <a class="aqua-card service-card service-card-link h-100"
@@ -48,41 +48,30 @@
     </div>
 </section>
 
-<section class="section section--tint">
-    <div class="container">
-        <div class="section-head section-head--center">
-            <span class="eyebrow">Maintenance plans</span>
-            <h2 class="section-title">Choose how often we visit</h2>
-            <p class="section-lead">
-                Every plan includes glass cleaning, substrate siphoning, a partial water change,
-                filter service, equipment inspection and a water parameter test.
-            </p>
-        </div>
-        <div class="row g-4">
-            <div class="col-md-4">
-                <div class="aqua-card h-100">
-                    <span class="small-caps">Weekly</span>
-                    <h3 class="mt-2">Reef &amp; heavily stocked</h3>
-                    <p class="muted">Best for marine tanks, large cichlid setups and aquariums with high bioload.</p>
-                    <span class="service-price">From NPR 6,500 / month</span>
-                </div>
+@if (Model.MaintenancePlans.Count > 0)
+{
+    <section class="section section--tint">
+        <div class="container">
+            <div class="section-head section-head--center">
+                <h2><span class="eyebrow">Maintenance plans/Packages</span></h2>
+                <p class="section-lead">
+                    Every plan includes glass cleaning, substrate siphoning, a partial water change,
+                    filter service, equipment inspection and a water parameter test.
+                </p>
             </div>
-            <div class="col-md-4">
-                <div class="aqua-card h-100">
-                    <span class="small-caps">Fortnightly</span>
-                    <h3 class="mt-2">Most community tanks</h3>
-                    <p class="muted">The usual choice for planted and freshwater community aquariums.</p>
-                    <span class="service-price">From NPR 4,500 / month</span>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="aqua-card h-100">
-                    <span class="small-caps">Monthly</span>
-                    <h3 class="mt-2">Low-stock, low-tech tanks</h3>
-                    <p class="muted">For lightly stocked tanks with strong filtration and easy plants.</p>
-                    <span class="service-price">From NPR 3,500 / visit</span>
-                </div>
+            <div class="row g-4">
+                @foreach (var plan in Model.MaintenancePlans)
+                {
+                    <div class="col-md-4">
+                        <div class="aqua-card h-100">
+                            <span class="small-caps">@plan.Frequency</span>
+                            <h3 class="mt-2">@plan.Title</h3>
+                            <p class="muted">@plan.Description</p>
+                            <span class="service-price">@plan.PriceText</span>
+                        </div>
+                    </div>
+                }
             </div>
         </div>
-    </div>
-</section>
+    </section>
+}

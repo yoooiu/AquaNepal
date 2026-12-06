@@ -8,7 +8,7 @@ public class SiteInfo
 {
     public const string SectionName = "SiteInfo";
 
-    public string Name { get; set; } = "AquaNepal";
+    public string Name { get; set; } = "AquariaNepal";
     public string Tagline { get; set; } = "Aquariums, designed and cared for.";
     public string Phone { get; set; } = string.Empty;
     public string Mobile { get; set; } = string.Empty;

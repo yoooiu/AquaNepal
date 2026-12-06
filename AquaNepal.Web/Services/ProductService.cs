@@ -64,6 +64,7 @@ public class ProductService : IProductService
                 Name = product.Name,
                 Slug = product.Slug,
                 CategoryName = product.Category!.Name,
+                Description = product.Description,
                 Price = product.Price,
                 ImagePath = product.ImagePath,
                 StockQuantity = product.StockQuantity
@@ -289,6 +290,13 @@ public class ProductService : IProductService
             return ServiceResult.Fail("Choose one of the product categories.");
         }
 
+        var imagePath = Trimmed(model.ImagePath);
+
+        if (imagePath is not null && !ProductImageStorage.IsStoredPath(imagePath))
+        {
+            return ServiceResult.Fail("That image path is not valid. Choose an image to upload.");
+        }
+
         var product = new Product
         {
             Name = model.Name.Trim(),
@@ -297,7 +305,7 @@ public class ProductService : IProductService
             Description = model.Description.Trim(),
             Price = model.Price,
             Sku = Trimmed(model.Sku),
-            ImagePath = Trimmed(model.ImagePath),
+            ImagePath = imagePath,
             LowStockThreshold = model.LowStockThreshold,
             IsActive = model.IsActive,
             StockQuantity = 0,
@@ -350,13 +358,22 @@ public class ProductService : IProductService
             return ServiceResult.Fail("Choose one of the product categories.");
         }
 
+        var imagePath = Trimmed(model.ImagePath);
+
+        if (imagePath is not null && !ProductImageStorage.IsStoredPath(imagePath))
+        {
+            return ServiceResult.Fail("That image path is not valid. Choose an image to upload.");
+        }
+
         product.Name = model.Name.Trim();
         product.Slug = slug;
         product.CategoryId = model.CategoryId!.Value;
         product.Description = model.Description.Trim();
         product.Price = model.Price;
         product.Sku = Trimmed(model.Sku);
-        product.ImagePath = Trimmed(model.ImagePath);
+
+        // No new upload means the existing photo stays on the product.
+        product.ImagePath = imagePath ?? product.ImagePath;
         product.LowStockThreshold = model.LowStockThreshold;
         product.IsActive = model.IsActive;
         product.UpdatedAt = DateTime.UtcNow;

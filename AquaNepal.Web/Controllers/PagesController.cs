@@ -16,6 +16,7 @@ public class PagesController : Controller
 {
     private readonly IPublicContentService _content;
     private readonly IAppointmentService _appointments;
+    private readonly IMaintenancePlanService _maintenancePlans;
     private readonly IFeedbackService _feedback;
     private readonly IProductService _products;
     private readonly IOrderService _orders;
@@ -24,6 +25,7 @@ public class PagesController : Controller
     public PagesController(
         IPublicContentService content,
         IAppointmentService appointments,
+        IMaintenancePlanService maintenancePlans,
         IFeedbackService feedback,
         IProductService products,
         IOrderService orders,
@@ -31,6 +33,7 @@ public class PagesController : Controller
     {
         _content = content;
         _appointments = appointments;
+        _maintenancePlans = maintenancePlans;
         _feedback = feedback;
         _products = products;
         _orders = orders;
@@ -49,7 +52,11 @@ public class PagesController : Controller
             .Where(service => activeSlugs.Contains(service.Slug, StringComparer.OrdinalIgnoreCase))
             .ToList();
 
-        return View(services);
+        return View(new ServicesPageViewModel
+        {
+            Services = services,
+            MaintenancePlans = await _maintenancePlans.GetAllAsync()
+        });
     }
 
     // The shop is the customer-facing part of the site, so it gets short, linkable
