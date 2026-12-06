@@ -1,0 +1,127 @@
+@model TrackOrderViewModel
+@inject IOptions<SiteInfo> Site
+@{
+    ViewData["Title"] = "Track your order";
+    var site = Site.Value;
+}
+
+<partial name="_PageHeader" model="@(new PageHeaderViewModel(
+    "Track your order",
+    "Enter the reference from your order request and the phone number you used.",
+    "Aquarium Products"))" />
+
+<section class="section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="aqua-card">
+                    <form asp-controller="Pages" asp-action="TrackOrder" method="get" novalidate>
+                        <div class="row g-3 align-items-end">
+                            <div class="col-md-5">
+                                <label asp-for="Reference" class="form-label"></label>
+                                <input asp-for="Reference" class="form-control" placeholder="OR-20261206-XXXXX" />
+                                <span asp-validation-for="Reference" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-5">
+                                <label asp-for="PhoneNumber" class="form-label"></label>
+                                <input asp-for="PhoneNumber" class="form-control" inputmode="tel" placeholder="98XXXXXXXX" />
+                                <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-2">
+                                <button type="submit" class="btn-aqua w-100">
+                                    <i class="bi bi-search" aria-hidden="true"></i> Track
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                @if (Model.Searched && Model.Order is null)
+                {
+                    <div class="empty-state mt-4">
+                        <i class="bi bi-search" aria-hidden="true"></i>
+                        <h3>No order found</h3>
+                        <p>Check the reference and use the same phone number that was given on the order.</p>
+                        <a class="btn-aqua-outline" asp-controller="Pages" asp-action="Contact">Ask about your order</a>
+                    </div>
+                }
+
+                @if (Model.Order is not null)
+                {
+                    var order = Model.Order;
+                    <div class="aqua-card mt-4">
+                        <div class="d-flex flex-wrap justify-content-between gap-3 align-items-start">
+                            <div>
+                                <span class="eyebrow">Order @order.ReferenceNumber</span>
+                                <h2 class="section-title mb-1" style="font-size:1.5rem;">@order.CustomerName</h2>
+                                <p class="muted mb-0">Placed @order.CreatedAt.ToLocalTime().ToString("ddd d MMM yyyy, h:mm tt")</p>
+                            </div>
+                            <span class="status-pill @OrderStatusRules.CssClass(order.Status)">@OrderStatusRules.Label(order.Status)</span>
+                        </div>
+
+                        <div class="divider"></div>
+
+                        <div class="table-responsive">
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Product</th>
+                                        <th scope="col" class="text-end">Qty</th>
+                                        <th scope="col" class="text-end">Line total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in order.Items)
+                                    {
+                                        <tr>
+                                            <td>@item.ProductName</td>
+                                            <td class="text-end">@item.Quantity</td>
+                                            <td class="text-end">@ProductDisplay.Money(item.LineTotal)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <dl class="booking-summary mt-4">
+                            <div>
+                                <dt>Items</dt>
+                                <dd>@ProductDisplay.Money(order.Subtotal)</dd>
+                            </div>
+                            @if (order.DeliveryFee > 0)
+                            {
+                                <div>
+                                    <dt>Delivery fee</dt>
+                                    <dd>@ProductDisplay.Money(order.DeliveryFee)</dd>
+                                </div>
+                            }
+                            <div>
+                                <dt>Total</dt>
+                                <dd>@ProductDisplay.Money(order.Total)</dd>
+                            </div>
+                            <div>
+                                <dt>Fulfilment</dt>
+                                <dd>
+                                    @FulfilmentRules.Label(order.Fulfilment)
+                                    @if (!string.IsNullOrWhiteSpace(order.Address))
+                                    {
+                                        <span class="d-block" style="font-weight:400;font-size:.85rem;">@order.Address</span>
+                                    }
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Payment</dt>
+                                <dd>@PaymentMethodRules.Label(order.PaymentMethod) &middot; @(order.IsPaid ? "paid" : "not paid yet")</dd>
+                            </div>
+                        </dl>
+
+                        <p class="muted mb-0 mt-3" style="font-size:.9rem;">
+                            Orders move from pending to confirmed when our team checks stock, then to processing
+                            and delivered. Call <a href="tel:@site.Mobile.Replace(" ", string.Empty)">@site.Mobile</a> if anything looks wrong.
+                        </p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>

@@ -32,6 +32,7 @@ public class AdminProductFilter
     public bool IncludeInactive { get; init; }
     public bool LowStockOnly { get; init; }
     public InventorySort Sort { get; init; } = InventorySort.Name;
+    public int PageSize { get; init; } = 200;
 }
 
 /// <summary>One row of the back-office inventory list.</summary>

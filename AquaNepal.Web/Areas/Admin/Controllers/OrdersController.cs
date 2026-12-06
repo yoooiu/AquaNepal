@@ -53,6 +53,16 @@ public class OrdersController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetPaid(int id, bool isPaid)
+    {
+        var result = await _orders.SetPaidAsync(id, isPaid);
+        TempData[result.Succeeded ? "Success" : "Error"] = result.Message;
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> SetStatus(int id, OrderStatus status)
     {
         var result = await _orders.ChangeStatusAsync(

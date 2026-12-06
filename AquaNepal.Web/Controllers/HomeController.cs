@@ -10,15 +10,18 @@ public class HomeController : Controller
     private readonly IPublicContentService _content;
     private readonly IFeedbackService _feedback;
     private readonly IAppointmentService _appointments;
+    private readonly IContentService _managedContent;
 
     public HomeController(
         IPublicContentService content,
         IFeedbackService feedback,
-        IAppointmentService appointments)
+        IAppointmentService appointments,
+        IContentService managedContent)
     {
         _content = content;
         _feedback = feedback;
         _appointments = appointments;
+        _managedContent = managedContent;
     }
 
     public async Task<IActionResult> Index()
@@ -29,10 +32,15 @@ public class HomeController : Controller
         var activeSlugs = await _appointments.GetActiveServiceSlugsAsync();
         var model = _content.GetHomePage(activeSlugs);
         var published = await _feedback.GetPublishedTestimonialsAsync();
+        var managed = await _managedContent.GetTestimonialsAsync();
 
-        // Reviews approved in the back office take over the section; the sample
-        // quotes stay only until the first one is published.
-        if (published.Count > 0)
+        // Testimonials managed in the admin area take over the section, then
+        // approved feedback, with the sample quotes as the final fallback.
+        if (managed.Count > 0)
+        {
+            model.Testimonials = managed;
+        }
+        else if (published.Count > 0)
         {
             model.Testimonials = published;
         }

@@ -24,6 +24,9 @@
 
                     <form asp-controller="Pages" asp-action="Feedback" method="post" novalidate>
                         @Html.AntiForgeryToken()
+                        <div class="d-none" aria-hidden="true">
+                            <input asp-for="Website" tabindex="-1" autocomplete="off" />
+                        </div>
 
                         @if (!ViewData.ModelState.IsValid)
                         {

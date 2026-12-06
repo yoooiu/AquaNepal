@@ -1,0 +1,90 @@
+@model AquaNepal.Web.Models.ViewModels.Products.InventoryImportViewModel
+@{
+    ViewData["Title"] = "Import inventory";
+}
+
+<div class="admin-page-head">
+    <div>
+        <p class="admin-eyebrow">Shop</p>
+        <h1>Import inventory</h1>
+        <p class="admin-lead">Upload a CSV exported from this page (or built to the same columns) to update prices and stock in one go.</p>
+    </div>
+    <a class="btn-aqua-outline" asp-area="Admin" asp-controller="Inventory" asp-action="Index">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i> Back to inventory
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <section class="admin-card">
+            <form asp-area="Admin" asp-controller="Inventory" asp-action="Import" method="post" enctype="multipart/form-data" novalidate>
+                @Html.AntiForgeryToken()
+
+                @if (!ViewData.ModelState.IsValid && Model.Result is null)
+                {
+                    <div class="alert-aqua is-error" role="alert">
+                        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                        <div asp-validation-summary="ModelOnly"></div>
+                    </div>
+                }
+
+                <label asp-for="File" class="form-label">CSV file</label>
+                <input asp-for="File" class="form-control" type="file" accept=".csv,text/csv" />
+                <span asp-validation-for="File" class="text-danger small"></span>
+
+                <p class="form-hint mt-3">
+                    Existing products are matched by slug. A changed stock number is recorded as a stock movement,
+                    and new rows are created when the category exists. The whole file is rejected if any row is invalid.
+                </p>
+
+                <button type="submit" class="btn-aqua mt-3">
+                    <i class="bi bi-upload" aria-hidden="true"></i> Import file
+                </button>
+            </form>
+
+            @if (Model.Result is not null)
+            {
+                <div class="divider"></div>
+                @if (Model.Result.Succeeded)
+                {
+                    <div class="alert-aqua" role="status">
+                        <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                        <div>@(Model.Result.Updated) updated, @(Model.Result.Created) created.</div>
+                    </div>
+                }
+                else
+                {
+                    <div class="alert-aqua is-error" role="alert">
+                        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                        <div>
+                            <strong>Nothing was imported.</strong>
+                            <ul class="mb-0 mt-2">
+                                @foreach (var error in Model.Result.Errors)
+                                {
+                                    <li>@error</li>
+                                }
+                            </ul>
+                        </div>
+                    </div>
+                }
+            }
+        </section>
+    </div>
+
+    <div class="col-lg-5">
+        <section class="admin-card">
+            <h2 class="admin-card-title">File format</h2>
+            <p class="module-note">The header row must contain these columns:</p>
+            <code class="d-block mb-3" style="word-break:break-all;">Slug,Name,Category,Price,Description,StockQuantity,LowStockThreshold,Sku,IsActive</code>
+            <ul class="check-list mb-0">
+                <li><i class="bi bi-check2-circle" aria-hidden="true"></i> Slug is the stable key used to match rows</li>
+                <li><i class="bi bi-check2-circle" aria-hidden="true"></i> Category is the category name or slug</li>
+                <li><i class="bi bi-check2-circle" aria-hidden="true"></i> Use true/false in IsActive</li>
+            </ul>
+            <div class="divider"></div>
+            <a class="btn-aqua-outline w-100" asp-area="Admin" asp-controller="Inventory" asp-action="Export">
+                <i class="bi bi-download" aria-hidden="true"></i> Download current inventory first
+            </a>
+        </section>
+    </div>
+</div>

@@ -385,7 +385,7 @@ public class OrderService : IOrderService
                 CustomerPhone = order.Customer.PhoneNumber,
                 Status = order.Status,
                 Fulfilment = order.Fulfilment,
-                Total = order.Total,
+                Total = order.Total + order.DeliveryFee,
                 ItemCount = order.Items.Count,
                 CreatedAt = order.CreatedAt
             })

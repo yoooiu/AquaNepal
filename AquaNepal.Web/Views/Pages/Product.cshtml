@@ -1,5 +1,6 @@
 @model ProductPageViewModel
 @inject IOptions<SiteInfo> Site
+@inject IOptions<AquaNepal.Web.Models.OrderSettings> OrderConfig
 @{
     ViewData["Title"] = Model.Name;
     var site = Site.Value;
@@ -63,8 +64,27 @@
                             <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
                             <div>This product is out of stock right now. Call us on
                                 <a href="tel:@site.Mobile.Replace(" ", string.Empty)">@site.Mobile</a>
-                                and we will let you know when it arrives.</div>
+                                or leave your details below and we will let you know when it arrives.</div>
                         </div>
+
+                        <form asp-controller="Pages" asp-action="StockAlert" asp-route-slug="@Model.Slug" method="post" class="mb-4">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="ProductId" value="@Model.Id" />
+                            <div class="row g-2">
+                                <div class="col-sm-6">
+                                    <input type="email" name="Email" class="form-control" placeholder="Email address" aria-label="Email address for the stock alert" />
+                                </div>
+                                <div class="col-sm-6">
+                                    <input type="tel" name="Phone" class="form-control" placeholder="Phone (optional)" aria-label="Phone number for the stock alert" />
+                                </div>
+                                <div class="d-none" aria-hidden="true">
+                                    <input type="text" name="Website" tabindex="-1" autocomplete="off" />
+                                </div>
+                            </div>
+                            <button type="submit" class="btn-aqua-outline btn-sm-aqua mt-2">
+                                <i class="bi bi-bell" aria-hidden="true"></i> Notify me when it is back
+                            </button>
+                        </form>
                     }
 
                     @if (!ViewData.ModelState.IsValid)
@@ -122,6 +142,19 @@
                                 <label asp-for="Order.Address" class="form-label"></label>
                                 <input asp-for="Order.Address" class="form-control" placeholder="Only needed for delivery" />
                                 <span asp-validation-for="Order.Address" class="text-danger small"></span>
+                                <p class="form-hint">Delivery adds @ProductDisplay.Money(OrderConfig.Value.DeliveryFee); pickup is free.</p>
+                            </div>
+                            <div class="col-12">
+                                <label asp-for="Order.PaymentMethod" class="form-label"></label>
+                                <select asp-for="Order.PaymentMethod" class="form-select">
+                                    @foreach (var method in Enum.GetValues<PaymentMethod>())
+                                    {
+                                        <option value="@method">@PaymentMethodRules.Label(method)</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="d-none" aria-hidden="true">
+                                <input asp-for="Order.Website" tabindex="-1" autocomplete="off" />
                             </div>
                             <div class="col-12">
                                 <label asp-for="Order.Notes" class="form-label"></label>
@@ -148,6 +181,82 @@
                         Call <a href="tel:@site.Mobile.Replace(" ", string.Empty)">@site.Mobile</a> or
                         message us on WhatsApp — we can hold stock for you at the showroom.
                     </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-5" id="reviews">
+            <div class="section-head section-head--center">
+                <span class="eyebrow">Customer reviews</span>
+                <h2 class="section-title">What buyers say</h2>
+                @if (Model.Reviews.Count > 0)
+                {
+                    <p class="muted mb-0">@Model.AverageRating out of 5 from @Model.Reviews.Count review(s).</p>
+                }
+            </div>
+
+            @if (Model.Reviews.Count == 0)
+            {
+                <p class="muted text-center mb-4">No reviews yet — be the first to leave one.</p>
+            }
+            else
+            {
+                <div class="row g-4 mb-4">
+                    @foreach (var review in Model.Reviews)
+                    {
+                        <div class="col-md-6">
+                            <div class="aqua-card h-100">
+                                <div class="stars mb-2" aria-label="@review.Rating out of 5 stars">
+                                    @for (var star = 0; star < review.Rating; star++)
+                                    {
+                                        <i class="bi bi-star-fill" aria-hidden="true"></i>
+                                    }
+                                </div>
+                                <p class="mb-3">@review.Comment</p>
+                                <p class="muted mb-0" style="font-size:.85rem;">
+                                    @review.Name &middot; @review.CreatedAt.ToLocalTime().ToString("d MMM yyyy")
+                                </p>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+
+            <div class="row justify-content-center">
+                <div class="col-lg-7">
+                    <div class="aqua-card">
+                        <h3 class="mb-3">Leave a review</h3>
+                        <form asp-controller="Pages" asp-action="Review" asp-route-slug="@Model.Slug" method="post" novalidate>
+                            @Html.AntiForgeryToken()
+                            <div class="row g-3">
+                                <div class="col-md-7">
+                                    <label class="form-label" for="reviewName">Your name</label>
+                                    <input class="form-control" id="reviewName" name="Name" required maxlength="100" />
+                                </div>
+                                <div class="col-md-5">
+                                    <label class="form-label" for="reviewRating">Rating</label>
+                                    <select class="form-select" id="reviewRating" name="Rating">
+                                        <option value="5">5 stars</option>
+                                        <option value="4">4 stars</option>
+                                        <option value="3">3 stars</option>
+                                        <option value="2">2 stars</option>
+                                        <option value="1">1 star</option>
+                                    </select>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="reviewComment">Your review</label>
+                                    <textarea class="form-control" id="reviewComment" name="Comment" rows="3" required maxlength="1000"></textarea>
+                                </div>
+                                <div class="d-none" aria-hidden="true">
+                                    <input type="text" name="Website" tabindex="-1" autocomplete="off" />
+                                </div>
+                            </div>
+                            <button type="submit" class="btn-aqua mt-3">
+                                <i class="bi bi-star" aria-hidden="true"></i> Submit review
+                            </button>
+                            <p class="form-hint mt-2 mb-0">Reviews appear after the team approves them.</p>
+                        </form>
+                    </div>
                 </div>
             </div>
         </div>

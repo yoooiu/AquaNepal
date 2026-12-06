@@ -29,6 +29,10 @@ public class FeedbackFormViewModel
     [StringLength(1000, MinimumLength = 10, ErrorMessage = "Use between 10 and 1000 characters.")]
     [Display(Name = "Your feedback")]
     public string Message { get; set; } = string.Empty;
+
+    /// <summary>Honeypot field. Real visitors never fill it in.</summary>
+    [StringLength(200)]
+    public string? Website { get; set; }
 }
 
 /// <summary>Options for the back-office feedback list.</summary>

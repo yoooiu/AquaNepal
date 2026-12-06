@@ -24,6 +24,22 @@
 
                     <form asp-controller="Pages" asp-action="BookAppointment" method="post" novalidate>
                         @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="MaintenancePlanId" />
+                        <input type="hidden" asp-for="MaintenancePlanTitle" />
+                        <div class="d-none" aria-hidden="true">
+                            <input asp-for="Website" tabindex="-1" autocomplete="off" />
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(Model.MaintenancePlanTitle))
+                        {
+                            <div class="alert-aqua mb-3" role="status">
+                                <i class="bi bi-calendar2-range" aria-hidden="true"></i>
+                                <div>
+                                    You are booking the <strong>@Model.MaintenancePlanTitle</strong> maintenance plan.
+                                    The first visit is scheduled around this request.
+                                </div>
+                            </div>
+                        }
 
                         @if (!ViewData.ModelState.IsValid)
                         {

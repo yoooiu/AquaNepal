@@ -5,7 +5,8 @@
     var clearSearchUrl = Url.Action(
         "Products",
         "Pages",
-        Model.SelectedCategorySlug is null ? null : new { category = Model.SelectedCategorySlug }) + "#products";
+        Model.SelectedCategorySlug is null ? null : new { category = Model.SelectedCategorySlug }) + "#productExplore";
+    var allCategoriesUrl = Url.Action("Products", "Pages", new { q = Model.Query }) + "#productExplore";
 }
 
 <partial name="_PageHeader" model="@(new PageHeaderViewModel(
@@ -13,20 +14,20 @@
     "Tanks, fish, plants, filters, lighting and water care — stocked at our Lalitpur showroom.",
     "Aquarium Products"))" />
 
-<section class="product-explore">
+<section class="product-explore" id="productExplore">
     <div class="container">
         <h2 class="product-explore-title">Explore Our Products</h2>
         <p class="product-explore-lead">Search the shelf by name, category or description.</p>
         <form class="product-search" method="get" asp-controller="Pages" asp-action="Products"
-              asp-fragment="products" role="search">
+              asp-fragment="productExplore" role="search" data-product-search-form>
             @if (Model.SelectedCategorySlug is not null)
             {
                 <input type="hidden" name="category" value="@Model.SelectedCategorySlug" />
             }
             <i class="bi bi-search" aria-hidden="true"></i>
             <input id="productSearch" name="q" value="@Model.Query" class="form-control" type="search"
-                   placeholder="Search products by name, category or keyword..."
-                   aria-label="Search products by name, category or keyword"
+                   placeholder="Search the shelf by name, category or description."
+                   aria-label="Search the shelf by name, category or description."
                    autocomplete="off"
                    data-server-query="@(hasServerQuery ? "true" : "false")"
                    data-clear-url="@clearSearchUrl" />
@@ -35,12 +36,22 @@
                 <i class="bi bi-x-lg" aria-hidden="true"></i>
             </button>
         </form>
-        <p id="productSearchStatus" class="product-search-status" aria-live="polite" hidden="@(!hasServerQuery)">
-            @if (hasServerQuery)
+        <p id="productSearchStatus" class="product-search-status" aria-live="polite"
+           hidden="@(!hasServerQuery || Model.Products.Count == 0)">
+            @if (hasServerQuery && Model.Products.Count > 0)
             {
-                @($"Showing {Model.Products.Count} product(s) matching \"{Model.Query}\"")
+                @(Model.Products.Count == 1
+                    ? "Showing 1 matching product"
+                    : $"Showing {Model.Products.Count} matching products")
             }
         </p>
+        @if (Model.SelectedCategoryName is not null)
+        {
+            <div class="product-search-scope" data-product-search-scope>
+                <span>Filtering in <strong>@Model.SelectedCategoryName</strong></span>
+                <a href="@allCategoriesUrl" data-product-all-categories>Search all categories</a>
+            </div>
+        }
     </div>
 </section>
 
@@ -91,9 +102,9 @@
     </div>
 </section>
 
-<section class="section section--shelf" id="products">
+<section class="section section--shelf@(hasServerQuery ? " is-searching" : "")" id="products" data-product-shelf>
     <div class="container">
-        <div class="section-head section-head--center">
+        <div class="section-head section-head--center@(hasServerQuery ? " d-none" : "")" data-shelf-head>
             <span class="eyebrow">@(Model.SelectedCategoryName ?? "Everything in stock")</span>
             <h2 class="section-title">
                 @(Model.SelectedCategoryName is null ? "On the shelf this week" : Model.SelectedCategoryName)

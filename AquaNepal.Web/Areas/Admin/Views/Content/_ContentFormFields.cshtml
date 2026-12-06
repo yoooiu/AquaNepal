@@ -1,0 +1,69 @@
+@model AquaNepal.Web.Models.ViewModels.Content.ContentEntryFormViewModel
+@using AquaNepal.Web.Models.Entities
+
+<input type="hidden" asp-for="Id" />
+<input type="hidden" asp-for="Kind" />
+
+<div class="row g-3">
+    @if (Model.Kind != ContentKind.Testimonial)
+    {
+        <div class="col-12">
+            <label asp-for="Title" class="form-label">
+                @(Model.Kind == ContentKind.Faq ? "Question" : "Title")
+            </label>
+            <input asp-for="Title" class="form-control" />
+            <span asp-validation-for="Title" class="text-danger small"></span>
+        </div>
+    }
+
+    @if (Model.Kind == ContentKind.Testimonial)
+    {
+        <div class="col-md-6">
+            <label asp-for="Author" class="form-label"></label>
+            <input asp-for="Author" class="form-control" placeholder="e.g. Sujata Shrestha" />
+            <span asp-validation-for="Author" class="text-danger small"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="AuthorRole" class="form-label"></label>
+            <input asp-for="AuthorRole" class="form-control" placeholder="e.g. Restaurant owner, Jhamsikhel" />
+        </div>
+        <div class="col-md-2">
+            <label asp-for="Rating" class="form-label"></label>
+            <select asp-for="Rating" class="form-select">
+                @for (var star = 5; star >= 1; star--)
+                {
+                    <option value="@star">@star star(s)</option>
+                }
+            </select>
+        </div>
+    }
+
+    <div class="col-12">
+        <label asp-for="Body" class="form-label">
+            @(Model.Kind == ContentKind.Faq ? "Answer" : Model.Kind == ContentKind.Gallery ? "Caption" : "Quote")
+        </label>
+        <textarea asp-for="Body" class="form-control" rows="5"></textarea>
+        <span asp-validation-for="Body" class="text-danger small"></span>
+    </div>
+
+    @if (Model.Kind == ContentKind.Gallery)
+    {
+        <div class="col-8">
+            <label asp-for="ImagePath" class="form-label"></label>
+            <input asp-for="ImagePath" class="form-control" placeholder="/images/gallery-planted.jpg" />
+            <p class="form-hint">Path under wwwroot, or a full https image URL.</p>
+        </div>
+    }
+
+    <div class="col-md-4">
+        <label asp-for="SortOrder" class="form-label"></label>
+        <input asp-for="SortOrder" class="form-control" type="number" min="0" max="999" />
+    </div>
+
+    <div class="col-12">
+        <label class="form-check d-flex align-items-center gap-2">
+            <input asp-for="IsPublished" class="form-check-input mt-0" />
+            <span>Published on the website</span>
+        </label>
+    </div>
+</div>

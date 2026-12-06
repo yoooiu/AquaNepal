@@ -29,6 +29,13 @@
                             <dt>Service</dt>
                             <dd>@Model.ServiceName</dd>
                         </div>
+                        @if (!string.IsNullOrWhiteSpace(Model.MaintenancePlanTitle))
+                        {
+                            <div>
+                                <dt>Maintenance plan</dt>
+                                <dd>@Model.MaintenancePlanTitle</dd>
+                            </div>
+                        }
                         <div>
                             <dt>Schedule</dt>
                             <dd>We'll call to agree a date and time</dd>

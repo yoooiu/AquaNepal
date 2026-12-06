@@ -71,6 +71,11 @@
                 <div>
                     <dt>Service</dt>
                     <dd>@Model.ServiceName</dd>
+                    @if (!string.IsNullOrWhiteSpace(Model.MaintenancePlanTitle))
+                    {
+                        <dt>Maintenance plan</dt>
+                        <dd>@Model.MaintenancePlanTitle</dd>
+                    }
                 </div>
                 <div>
                     <dt>Visit length</dt>

@@ -1,0 +1,90 @@
+@model AquaNepal.Web.Models.ViewModels.Quotes.QuoteListViewModel
+@using AquaNepal.Web.Models.Entities
+@{
+    ViewData["Title"] = "Project quotes";
+}
+
+<div class="admin-page-head">
+    <div>
+        <p class="admin-eyebrow">Custom projects</p>
+        <h1>Project quotes</h1>
+        <p class="admin-lead">Custom-build enquiries submitted from the website. Move each request along as you qualify, visit and quote it.</p>
+    </div>
+</div>
+
+<div class="d-flex flex-wrap gap-3 align-items-center mb-4">
+    <form asp-area="Admin" asp-controller="Quotes" asp-action="Index" method="get" class="admin-search-form" role="search">
+        <div class="admin-search">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search" name="q" value="@Model.Filter.Query" placeholder="Reference, name, phone or city…" aria-label="Search quote requests" />
+        </div>
+        <select name="status" class="form-select admin-filter-select" aria-label="Filter by status">
+            <option value="">All statuses</option>
+            @foreach (var status in QuoteStatusRules.All)
+            {
+                <option value="@status" selected="@(Model.Filter.Status == status ? "selected" : null)">@QuoteStatusRules.Label(status)</option>
+            }
+        </select>
+        <button type="submit" class="btn-aqua-outline btn-sm-aqua">Filter</button>
+    </form>
+    <span class="status-pill is-pending">@Model.NewCount new</span>
+</div>
+
+<section class="admin-card">
+    <div class="admin-card-head">
+        <div>
+            <h2>@Model.Quotes.Count request(s)</h2>
+            <p>Newest first, up to 200 rows.</p>
+        </div>
+    </div>
+
+    @if (Model.Quotes.Count == 0)
+    {
+        <div class="empty-state">
+            <i class="bi bi-rulers" aria-hidden="true"></i>
+            <h3>No quote requests match</h3>
+            <p>Public project enquiries will appear here.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Reference</th>
+                        <th scope="col">Customer</th>
+                        <th scope="col">Project</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Received</th>
+                        <th scope="col" class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var quote in Model.Quotes)
+                    {
+                        <tr>
+                            <td><strong>@quote.ReferenceNumber</strong></td>
+                            <td>
+                                @quote.FullName
+                                <span class="admin-table-sub">@quote.PhoneNumber · @quote.City</span>
+                            </td>
+                            <td>
+                                @(string.IsNullOrWhiteSpace(quote.ProjectType) ? "Custom project" : quote.ProjectType)
+                                <span class="admin-table-sub">@quote.Dimensions @quote.BudgetRange</span>
+                            </td>
+                            <td><span class="status-pill @QuoteStatusRules.CssClass(quote.Status)">@QuoteStatusRules.Label(quote.Status)</span></td>
+                            <td>@quote.CreatedAt.ToLocalTime().ToString("d MMM yyyy")</td>
+                            <td class="text-end">
+                                <a class="admin-icon-button" asp-area="Admin" asp-controller="Quotes" asp-action="Details"
+                                   asp-route-id="@quote.Id" title="Open" aria-label="Open quote @quote.ReferenceNumber">
+                                    <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

@@ -1,0 +1,127 @@
+@model QuoteFormViewModel
+@inject IOptions<SiteInfo> Site
+@{
+    ViewData["Title"] = "Custom Aquarium Quote";
+    var site = Site.Value;
+}
+
+<partial name="_PageHeader" model="@(new PageHeaderViewModel(
+    "Plan a custom aquarium",
+    "Built-in, large-format and office installations — tell us about the space and we will visit, design and quote.",
+    "Custom Aquarium Projects"))" />
+
+<section class="section">
+    <div class="container">
+        <div class="row g-5">
+            <div class="col-lg-7">
+                <div class="aqua-card">
+                    <span class="eyebrow">Project enquiry</span>
+                    <h2 class="section-title mb-2" style="font-size:1.5rem;">Tell us about the project</h2>
+                    <p class="muted mb-4">
+                        The more detail you give, the more useful the first quote can be. A site visit is
+                        free inside the Kathmandu Valley for projects of this size.
+                    </p>
+
+                    <form asp-controller="Pages" asp-action="CustomQuote" method="post" novalidate>
+                        @Html.AntiForgeryToken()
+                        <div class="d-none" aria-hidden="true">
+                            <input asp-for="Website" tabindex="-1" autocomplete="off" />
+                        </div>
+
+                        @if (!ViewData.ModelState.IsValid)
+                        {
+                            <div class="alert-aqua is-error" role="alert">
+                                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                                <div asp-validation-summary="ModelOnly"></div>
+                            </div>
+                        }
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="FullName" class="form-label"></label>
+                                <input asp-for="FullName" class="form-control" placeholder="e.g. Ramesh Shrestha" />
+                                <span asp-validation-for="FullName" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="PhoneNumber" class="form-label"></label>
+                                <input asp-for="PhoneNumber" class="form-control" inputmode="tel" placeholder="98XXXXXXXX" />
+                                <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Email" class="form-label"></label>
+                                <input asp-for="Email" class="form-control" placeholder="name@example.com" />
+                                <span asp-validation-for="Email" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="City" class="form-label"></label>
+                                <input asp-for="City" class="form-control" />
+                                <span asp-validation-for="City" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="ProjectType" class="form-label"></label>
+                                <select asp-for="ProjectType" class="form-select">
+                                    <option value="">Choose the setting…</option>
+                                    <option>Home or apartment</option>
+                                    <option>Office or clinic</option>
+                                    <option>Restaurant, café or hotel</option>
+                                    <option>Retail or showroom</option>
+                                    <option>Other</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Dimensions" class="form-label"></label>
+                                <input asp-for="Dimensions" class="form-control" placeholder="e.g. 180 × 60 × 70 cm, or about 6 ft" />
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="BudgetRange" class="form-label"></label>
+                                <select asp-for="BudgetRange" class="form-select">
+                                    <option value="">Not sure yet</option>
+                                    <option>Under NPR 50,000</option>
+                                    <option>NPR 50,000 – 150,000</option>
+                                    <option>NPR 150,000 – 400,000</option>
+                                    <option>Above NPR 400,000</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 d-flex align-items-end">
+                                <label class="form-check d-flex align-items-center gap-2 mb-2">
+                                    <input asp-for="SiteVisit" class="form-check-input mt-0" />
+                                    <span>@Html.DisplayNameFor(model => model.SiteVisit)</span>
+                                </label>
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="Details" class="form-label"></label>
+                                <textarea asp-for="Details" class="form-control" rows="5"
+                                          placeholder="Where it will go, the look you want, filtration concerns, timing…"></textarea>
+                                <span asp-validation-for="Details" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn-aqua mt-4">
+                            <i class="bi bi-send" aria-hidden="true"></i> Send project request
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="aqua-card">
+                    <h3 class="mb-3">What happens next</h3>
+                    <ul class="check-list mb-4">
+                        <li><i class="bi bi-check2-circle" aria-hidden="true"></i> We call to understand the space and budget</li>
+                        <li><i class="bi bi-check2-circle" aria-hidden="true"></i> A site visit is arranged if the project needs one</li>
+                        <li><i class="bi bi-check2-circle" aria-hidden="true"></i> You receive a written design and quote in NPR</li>
+                        <li><i class="bi bi-check2-circle" aria-hidden="true"></i> Installation and maintenance are scheduled after approval</li>
+                    </ul>
+                    <div class="divider"></div>
+                    <p class="mb-1"><strong>Prefer to talk?</strong></p>
+                    <p class="muted mb-0" style="font-size:.93rem;">
+                        Call <a href="tel:@site.Mobile.Replace(" ", string.Empty)">@site.Mobile</a> or
+                        email <a href="mailto:@site.Email">@site.Email</a>.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

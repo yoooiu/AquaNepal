@@ -1,0 +1,87 @@
+@model IReadOnlyList<AquaNepal.Web.Models.Entities.AdminAuditEntry>
+@{
+    ViewData["Title"] = "Audit log";
+    var currentPage = (int)(ViewData["Page"] ?? 1);
+    var totalPages = (int)(ViewData["TotalPages"] ?? 1);
+    var query = ViewData["Query"] as string;
+}
+
+<div class="admin-page-head">
+    <div>
+        <p class="admin-eyebrow">Activity</p>
+        <h1>Audit log</h1>
+        <p class="admin-lead">Changes made by signed-in staff: products, stock, orders, services, content and customer records.</p>
+    </div>
+</div>
+
+<form asp-area="Admin" asp-controller="Audit" asp-action="Index" method="get" class="admin-search-form mb-4" role="search">
+    <div class="admin-search">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input type="search" name="q" value="@query" placeholder="Entity, name or person…" aria-label="Search the audit log" />
+    </div>
+    <button type="submit" class="btn-aqua-outline btn-sm-aqua">Search</button>
+</form>
+
+<section class="admin-card">
+    <div class="admin-card-head">
+        <div>
+            <h2>Recent changes</h2>
+            <p>Old and new values are not stored, only what changed.</p>
+        </div>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state">
+            <i class="bi bi-shield-check" aria-hidden="true"></i>
+            <h3>Nothing logged</h3>
+            <p>Changes appear here once staff save them while signed in.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th scope="col">When</th>
+                        <th scope="col">Who</th>
+                        <th scope="col">Action</th>
+                        <th scope="col">Entry</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var entry in Model)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@entry.CreatedAt.ToLocalTime().ToString("d MMM yyyy, h:mm tt")</td>
+                            <td>@(entry.UserName ?? "System")</td>
+                            <td>
+                                <span class="status-pill @(entry.Action == AquaNepal.Web.Models.Entities.LedgerAction.Delete ? "is-cancelled" : entry.Action == AquaNepal.Web.Models.Entities.LedgerAction.Create ? "is-active" : "is-pending")">
+                                    @entry.Action
+                                </span>
+                            </td>
+                            <td>
+                                <strong class="d-block">@entry.EntityType @(entry.EntityId is null ? string.Empty : $"#{entry.EntityId}")</strong>
+                                <span class="admin-table-sub">@entry.Summary</span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (totalPages > 1)
+        {
+            <div class="d-flex justify-content-between align-items-center mt-3">
+                <a class="btn-aqua-outline btn-sm-aqua @(currentPage <= 1 ? "disabled" : string.Empty)"
+                   asp-area="Admin" asp-controller="Audit" asp-action="Index"
+                   asp-route-q="@query" asp-route-page="@(currentPage - 1)">Previous</a>
+                <span class="muted">Page @currentPage of @totalPages</span>
+                <a class="btn-aqua-outline btn-sm-aqua @(currentPage >= totalPages ? "disabled" : string.Empty)"
+                   asp-area="Admin" asp-controller="Audit" asp-action="Index"
+                   asp-route-q="@query" asp-route-page="@(currentPage + 1)">Next</a>
+            </div>
+        }
+    }
+</section>

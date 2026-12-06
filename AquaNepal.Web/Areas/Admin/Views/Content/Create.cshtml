@@ -1,0 +1,39 @@
+@model AquaNepal.Web.Models.ViewModels.Content.ContentEntryFormViewModel
+@using AquaNepal.Web.Models.Entities
+@{
+    var label = Model.Kind == ContentKind.Gallery ? "gallery entry" : Model.Kind == ContentKind.Faq ? "FAQ" : "testimonial";
+    ViewData["Title"] = $"New {label}";
+}
+
+<div class="admin-page-head">
+    <div>
+        <p class="admin-eyebrow">Website content</p>
+        <h1>New @label</h1>
+    </div>
+    <a class="btn-aqua-outline" asp-area="Admin" asp-controller="Content" asp-action="Index" asp-route-kind="@Model.Kind">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i> Back
+    </a>
+</div>
+
+<section class="admin-card">
+    <form asp-area="Admin" asp-controller="Content" asp-action="Create" method="post" novalidate>
+        @Html.AntiForgeryToken()
+
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="alert-aqua is-error" role="alert">
+                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                <div asp-validation-summary="ModelOnly"></div>
+            </div>
+        }
+
+        <partial name="_ContentFormFields" model="Model" />
+
+        <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn-aqua">
+                <i class="bi bi-check2-circle" aria-hidden="true"></i> Save entry
+            </button>
+            <a class="btn-aqua-outline" asp-area="Admin" asp-controller="Content" asp-action="Index" asp-route-kind="@Model.Kind">Cancel</a>
+        </div>
+    </form>
+</section>

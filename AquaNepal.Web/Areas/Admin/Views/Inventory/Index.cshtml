@@ -12,9 +12,20 @@
             corrections, returns and sales behind each number.
         </p>
     </div>
-    <a class="btn-aqua" asp-area="Admin" asp-controller="Inventory" asp-action="Create">
-        <i class="bi bi-plus-lg" aria-hidden="true"></i> New product
-    </a>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn-aqua-outline" asp-area="Admin" asp-controller="Inventory" asp-action="LowStock">
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Low stock
+        </a>
+        <a class="btn-aqua-outline" asp-area="Admin" asp-controller="Inventory" asp-action="Export">
+            <i class="bi bi-download" aria-hidden="true"></i> Export CSV
+        </a>
+        <a class="btn-aqua-outline" asp-area="Admin" asp-controller="Inventory" asp-action="Import">
+            <i class="bi bi-upload" aria-hidden="true"></i> Import CSV
+        </a>
+        <a class="btn-aqua" asp-area="Admin" asp-controller="Inventory" asp-action="Create">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> New product
+        </a>
+    </div>
 </div>
 
 <div class="row g-4">

@@ -1,0 +1,90 @@
+@model AquaNepal.Web.Models.ViewModels.Products.LowStockDigestViewModel
+@{
+    ViewData["Title"] = "Low stock";
+    var rows = Model.Products.Products;
+}
+
+<div class="admin-page-head">
+    <div>
+        <p class="admin-eyebrow">Shop</p>
+        <h1>Low stock</h1>
+        <p class="admin-lead">Products at or below their low-stock level, lowest first. Restock from the stock screen so the ledger stays accurate.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn-aqua-outline" asp-area="Admin" asp-controller="Inventory" asp-action="Import">
+            <i class="bi bi-upload" aria-hidden="true"></i> Import CSV
+        </a>
+        <a class="btn-aqua-outline" asp-area="Admin" asp-controller="Inventory" asp-action="Index">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i> Inventory
+        </a>
+    </div>
+</div>
+
+<section class="admin-card">
+    <div class="admin-card-head">
+        <div>
+            <h2>@rows.Count product(s) to reorder</h2>
+            <p>Email the list to @Model.Recipient.</p>
+        </div>
+        <form asp-area="Admin" asp-controller="Inventory" asp-action="SendLowStockDigest" method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn-aqua btn-sm-aqua" disabled="@(!Model.EmailConfigured)">
+                <i class="bi bi-envelope" aria-hidden="true"></i> Email the digest
+            </button>
+        </form>
+    </div>
+
+    @if (!Model.EmailConfigured)
+    {
+        <div class="alert-aqua is-warning" role="status">
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            <div>Email is not configured yet. Add the Email section to appsettings to send the digest; the list below is always available.</div>
+        </div>
+    }
+
+    @if (rows.Count == 0)
+    {
+        <div class="empty-state">
+            <i class="bi bi-check2-circle" aria-hidden="true"></i>
+            <h3>Everything is above its low-stock level</h3>
+            <p>Nothing needs reordering right now.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Product</th>
+                        <th scope="col">Category</th>
+                        <th scope="col" class="text-end">On the shelf</th>
+                        <th scope="col" class="text-end">Low level</th>
+                        <th scope="col" class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var product in rows)
+                    {
+                        <tr>
+                            <td>
+                                <strong>@product.Name</strong>
+                                @if (!product.IsActive)
+                                {
+                                    <span class="status-pill is-inactive">Paused</span>
+                                }
+                            </td>
+                            <td>@product.CategoryName</td>
+                            <td class="text-end">@product.StockQuantity</td>
+                            <td class="text-end">@product.LowStockThreshold</td>
+                            <td class="text-end">
+                                <a class="btn-aqua-outline btn-sm-aqua" asp-area="Admin" asp-controller="Inventory"
+                                   asp-action="Stock" asp-route-id="@product.Id">Restock</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

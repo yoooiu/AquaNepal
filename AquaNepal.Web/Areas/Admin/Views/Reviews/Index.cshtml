@@ -1,0 +1,98 @@
+@model IReadOnlyList<AquaNepal.Web.Models.ViewModels.Content.AdminProductReviewViewModel>
+@{
+    var approved = ViewData["Approved"] as bool?;
+    ViewData["Title"] = "Product reviews";
+}
+
+<div class="admin-page-head">
+    <div>
+        <p class="admin-eyebrow">Website content</p>
+        <h1>Product reviews</h1>
+        <p class="admin-lead">Reviews stay hidden until approved. Approved reviews show on the product page with the average rating.</p>
+    </div>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a class="btn-sm-aqua @(approved is null ? "btn-aqua" : "btn-aqua-outline")"
+       asp-area="Admin" asp-controller="Reviews" asp-action="Index">All</a>
+    <a class="btn-sm-aqua @(approved == false ? "btn-aqua" : "btn-aqua-outline")"
+       asp-area="Admin" asp-controller="Reviews" asp-action="Index" asp-route-approved="false">Awaiting approval</a>
+    <a class="btn-sm-aqua @(approved == true ? "btn-aqua" : "btn-aqua-outline")"
+       asp-area="Admin" asp-controller="Reviews" asp-action="Index" asp-route-approved="true">Approved</a>
+</div>
+
+<section class="admin-card">
+    <div class="admin-card-head">
+        <div>
+            <h2>@Model.Count review(s)</h2>
+            <p>Newest pending reviews are listed first.</p>
+        </div>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state">
+            <i class="bi bi-star" aria-hidden="true"></i>
+            <h3>No reviews here</h3>
+            <p>Product reviews submitted on the website will appear in this queue.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Product</th>
+                        <th scope="col">Review</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var review in Model)
+                    {
+                        <tr>
+                            <td>
+                                <a asp-area="" asp-controller="Pages" asp-action="Product" asp-route-slug="@review.ProductSlug"
+                                   target="_blank" rel="noopener">@review.ProductName</a>
+                                <span class="admin-table-sub">@review.CreatedAt.ToLocalTime().ToString("d MMM yyyy, h:mm tt")</span>
+                            </td>
+                            <td>
+                                <strong>@review.Name · @review.Rating/5</strong>
+                                <span class="admin-table-sub">@review.Comment</span>
+                            </td>
+                            <td>
+                                <span class="status-pill @(review.IsApproved ? "is-active" : "is-pending")">
+                                    @(review.IsApproved ? "Published" : "Pending")
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <div class="admin-row-actions">
+                                    <form asp-area="Admin" asp-controller="Reviews" asp-action="SetApproved" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@review.Id" />
+                                        <input type="hidden" name="isApproved" value="@(!review.IsApproved)" />
+                                        <button type="submit" class="admin-icon-button"
+                                                title="@(review.IsApproved ? "Hide" : "Approve")"
+                                                aria-label="@(review.IsApproved ? "Hide" : "Approve")">
+                                            <i class="bi @(review.IsApproved ? "bi-eye-slash" : "bi-check2-circle")" aria-hidden="true"></i>
+                                        </button>
+                                    </form>
+                                    <form asp-area="Admin" asp-controller="Reviews" asp-action="Delete" method="post" class="d-inline"
+                                          onsubmit="return confirm('Delete this review permanently?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@review.Id" />
+                                        <button type="submit" class="admin-icon-button" title="Delete" aria-label="Delete">
+                                            <i class="bi bi-trash3" aria-hidden="true"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

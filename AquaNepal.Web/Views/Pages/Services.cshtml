@@ -68,6 +68,10 @@
                             <h3 class="mt-2">@plan.Title</h3>
                             <p class="muted">@plan.Description</p>
                             <span class="service-price">@plan.PriceText</span>
+                            <a class="btn-aqua-outline btn-sm-aqua mt-3"
+                               asp-controller="Pages" asp-action="BookAppointment" asp-route-plan="@plan.Id">
+                                <i class="bi bi-calendar2-check" aria-hidden="true"></i> Book this plan
+                            </a>
                         </div>
                     </div>
                 }

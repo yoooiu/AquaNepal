@@ -1,9 +1,12 @@
 using System.Security.Claims;
+using System.Text;
+using AquaNepal.Web.Models;
 using AquaNepal.Web.Models.ViewModels.Products;
 using AquaNepal.Web.Security;
 using AquaNepal.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace AquaNepal.Web.Areas.Admin.Controllers;
 
@@ -17,11 +20,116 @@ public class InventoryController : Controller
 {
     private readonly IProductService _products;
     private readonly IProductImageStorage _images;
+    private readonly IInventoryCsvService _csv;
+    private readonly IEmailSender _email;
+    private readonly IOptions<SiteInfo> _site;
+    private readonly IOptions<EmailSettings> _emailSettings;
+    private readonly IStockAlertService _stockAlerts;
 
-    public InventoryController(IProductService products, IProductImageStorage images)
+    public InventoryController(
+        IProductService products,
+        IProductImageStorage images,
+        IInventoryCsvService csv,
+        IEmailSender email,
+        IOptions<SiteInfo> site,
+        IOptions<EmailSettings> emailSettings,
+        IStockAlertService stockAlerts)
     {
         _products = products;
         _images = images;
+        _csv = csv;
+        _email = email;
+        _site = site;
+        _emailSettings = emailSettings;
+        _stockAlerts = stockAlerts;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Export()
+    {
+        var bytes = await _csv.ExportAsync();
+        return File(bytes, "text/csv", $"aquanepal-inventory-{DateTime.Now:yyyyMMdd}.csv");
+    }
+
+    [HttpGet]
+    public IActionResult Import() => View(new InventoryImportViewModel());
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Import(InventoryImportViewModel model)
+    {
+        if (model.File is null || model.File.Length == 0)
+        {
+            ModelState.AddModelError(nameof(model.File), "Choose a CSV file to import.");
+            return View(model);
+        }
+
+        await using var stream = model.File.OpenReadStream();
+        var result = await _csv.ImportAsync(stream);
+        model.Result = result;
+
+        if (result.Succeeded)
+        {
+            TempData["Success"] = $"Imported {result.Updated} updated and {result.Created} new product(s).";
+            return RedirectToAction(nameof(Index));
+        }
+
+        return View(model);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> LowStock()
+    {
+        var recipient = string.IsNullOrWhiteSpace(_emailSettings.Value.AdminAddress)
+            ? _site.Value.Email
+            : _emailSettings.Value.AdminAddress!;
+
+        return View(new LowStockDigestViewModel
+        {
+            Products = await _products.SearchAsync(new AdminProductFilter
+            {
+                IncludeInactive = true,
+                LowStockOnly = true,
+                Sort = InventorySort.StockLowest,
+                PageSize = 100
+            }),
+            Recipient = recipient,
+            EmailConfigured = _emailSettings.Value.Enabled
+        });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SendLowStockDigest()
+    {
+        var model = await _products.SearchAsync(new AdminProductFilter
+        {
+            IncludeInactive = true,
+            LowStockOnly = true,
+            Sort = InventorySort.StockLowest,
+            PageSize = 100
+        });
+
+        var recipient = string.IsNullOrWhiteSpace(_emailSettings.Value.AdminAddress)
+            ? _site.Value.Email
+            : _emailSettings.Value.AdminAddress!;
+
+        var body = new StringBuilder();
+        body.AppendLine("Products at or below their low-stock level:");
+        body.AppendLine();
+
+        foreach (var product in model.Products)
+        {
+            body.AppendLine($"- {product.Name} ({product.CategoryName}): {product.StockQuantity} left, low level {product.LowStockThreshold}");
+        }
+
+        body.AppendLine();
+        body.AppendLine($"Sent from {_site.Value.Name}.");
+
+        var result = await _email.SendAsync(recipient, "Low-stock digest", body.ToString());
+        TempData[result.Succeeded ? "Success" : "Error"] = result.Message;
+
+        return RedirectToAction(nameof(LowStock));
     }
 
     public async Task<IActionResult> Index(
@@ -223,6 +331,8 @@ public class InventoryController : Controller
             return View(model);
         }
 
+        var before = await _products.GetStockAsync(model.ProductId);
+
         var result = await _products.AdjustStockAsync(
             model, User.FindFirst(ClaimTypes.NameIdentifier)?.Value);
 
@@ -243,6 +353,21 @@ public class InventoryController : Controller
             }
 
             return View(model);
+        }
+
+        if (before is not null && before.CurrentStock == 0)
+        {
+            var after = await _products.GetStockAsync(model.ProductId);
+            var product = await _products.GetForEditAsync(model.ProductId);
+
+            if (after is not null && after.CurrentStock > 0 && product is not null)
+            {
+                await _stockAlerts.NotifyRestockedAsync(new AquaNepal.Web.Models.Entities.Product
+                {
+                    Id = model.ProductId,
+                    Name = product.Name
+                });
+            }
         }
 
         TempData["Success"] = result.Message;

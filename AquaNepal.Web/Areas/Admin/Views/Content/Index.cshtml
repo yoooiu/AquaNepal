@@ -1,0 +1,142 @@
+@model AquaNepal.Web.Models.ViewModels.Content.ContentKindPageViewModel
+@using AquaNepal.Web.Models.Entities
+@{
+    var kind = Model.Kind;
+    var label = kind switch
+    {
+        ContentKind.Gallery => "Gallery",
+        ContentKind.Faq => "FAQ",
+        _ => "Testimonials"
+    };
+    var publicUrl = kind == ContentKind.Gallery
+        ? Url.Action("Gallery", "Pages")
+        : kind == ContentKind.Faq
+            ? Url.Action("Faq", "Pages")
+            : Url.Action("Index", "Home");
+    ViewData["Title"] = label;
+}
+
+<div class="admin-page-head">
+    <div>
+        <p class="admin-eyebrow">Website content</p>
+        <h1>@label</h1>
+        <p class="admin-lead">
+            @switch (kind)
+            {
+                case ContentKind.Gallery:
+                    <text>Photos and captions shown on the public Gallery page.</text>
+                    break;
+                case ContentKind.Faq:
+                    <text>Questions and answers shown on the public FAQ page, in sort order.</text>
+                    break;
+                default:
+                    <text>Customer quotes shown on the home page. Published entries replace the sample quotes.</text>
+                    break;
+            }
+        </p>
+    </div>
+    <a class="btn-aqua" asp-area="Admin" asp-controller="Content" asp-action="Create" asp-route-kind="@kind">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> New entry
+    </a>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+    @foreach (var option in Enum.GetValues<ContentKind>())
+    {
+        <a class="btn-sm-aqua @(option == kind ? "btn-aqua" : "btn-aqua-outline")"
+           asp-area="Admin" asp-controller="Content" asp-action="Index" asp-route-kind="@option">
+            @(option == ContentKind.Gallery ? "Gallery" : option == ContentKind.Faq ? "FAQ" : "Testimonials")
+        </a>
+    }
+</div>
+
+<section class="admin-card">
+    <div class="admin-card-head">
+        <div>
+            <h2>@Model.Entries.Count entry(s)</h2>
+            <p>Hidden entries stay in the list but are removed from the public page.</p>
+        </div>
+        <a class="btn-aqua-outline btn-sm-aqua" href="@publicUrl" target="_blank" rel="noopener">
+            <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> View public page
+        </a>
+    </div>
+
+    @if (Model.Entries.Count == 0)
+    {
+        <div class="empty-state">
+            <i class="bi bi-collection" aria-hidden="true"></i>
+            <h3>No @label.ToLowerInvariant() entries yet</h3>
+            <p>Add the first one and it will appear on the website straight away.</p>
+            <a class="btn-aqua" asp-area="Admin" asp-controller="Content" asp-action="Create" asp-route-kind="@kind">Add an entry</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Entry</th>
+                        <th scope="col">Order</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var entry in Model.Entries)
+                    {
+                        <tr>
+                            <td>
+                                <strong class="d-block">@(kind == ContentKind.Testimonial ? entry.Author : entry.Title)</strong>
+                                <span class="admin-table-sub">@entry.Body</span>
+                                @if (kind == ContentKind.Testimonial)
+                                {
+                                    <span class="admin-table-sub">@entry.AuthorRole · @entry.Rating star(s)</span>
+                                }
+                                @if (kind == ContentKind.Gallery && !string.IsNullOrWhiteSpace(entry.ImagePath))
+                                {
+                                    <code class="admin-table-sub">@entry.ImagePath</code>
+                                }
+                            </td>
+                            <td>@entry.SortOrder</td>
+                            <td>
+                                <span class="status-pill @(entry.IsPublished ? "is-active" : "is-inactive")">
+                                    @(entry.IsPublished ? "Published" : "Hidden")
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <div class="admin-row-actions">
+                                    <a class="admin-icon-button" asp-area="Admin" asp-controller="Content"
+                                       asp-action="Edit" asp-route-id="@entry.Id" asp-route-kind="@kind"
+                                       title="Edit" aria-label="Edit">
+                                        <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                    </a>
+                                    <form asp-area="Admin" asp-controller="Content" asp-action="SetPublished" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@entry.Id" />
+                                        <input type="hidden" name="kind" value="@kind" />
+                                        <input type="hidden" name="isPublished" value="@(!entry.IsPublished)" />
+                                        <button type="submit" class="admin-icon-button"
+                                                title="@(entry.IsPublished ? "Hide" : "Publish")"
+                                                aria-label="@(entry.IsPublished ? "Hide" : "Publish")">
+                                            <i class="bi @(entry.IsPublished ? "bi-eye-slash" : "bi-eye")" aria-hidden="true"></i>
+                                        </button>
+                                    </form>
+                                    <form asp-area="Admin" asp-controller="Content" asp-action="Delete" method="post" class="d-inline"
+                                          onsubmit="return confirm('Delete this entry? This cannot be undone.');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@entry.Id" />
+                                        <input type="hidden" name="kind" value="@kind" />
+                                        <button type="submit" class="admin-icon-button" title="Delete" aria-label="Delete">
+                                            <i class="bi bi-trash3" aria-hidden="true"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

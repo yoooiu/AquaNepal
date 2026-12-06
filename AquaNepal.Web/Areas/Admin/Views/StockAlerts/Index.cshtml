@@ -1,0 +1,93 @@
+@model IReadOnlyList<AquaNepal.Web.Models.ViewModels.Products.AdminStockAlertViewModel>
+@{
+    ViewData["Title"] = "Stock alerts";
+    var pending = Model.Count(alert => !alert.IsNotified);
+}
+
+<div class="admin-page-head">
+    <div>
+        <p class="admin-eyebrow">Shop</p>
+        <h1>Stock alerts</h1>
+        <p class="admin-lead">
+            Customers waiting for an out-of-stock product. When stock is added through the stock screen,
+            pending email alerts are sent automatically.
+        </p>
+    </div>
+</div>
+
+<section class="admin-card">
+    <div class="admin-card-head">
+        <div>
+            <h2>@Model.Count request(s)</h2>
+            <p>@pending still waiting for stock.</p>
+        </div>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state">
+            <i class="bi bi-bell" aria-hidden="true"></i>
+            <h3>No stock alerts yet</h3>
+            <p>Visitors can ask to be told when an out-of-stock product returns.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Product</th>
+                        <th scope="col">Contact</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Requested</th>
+                        <th scope="col" class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var alert in Model)
+                    {
+                        <tr>
+                            <td>
+                                <a asp-area="" asp-controller="Pages" asp-action="Product" asp-route-slug="@alert.ProductSlug"
+                                   target="_blank" rel="noopener">@alert.ProductName</a>
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(alert.Email))
+                                {
+                                    <span class="d-block">@alert.Email</span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(alert.Phone))
+                                {
+                                    <span class="admin-table-sub">@alert.Phone</span>
+                                }
+                            </td>
+                            <td>
+                                <span class="status-pill @(alert.IsNotified ? "is-active" : "is-pending")">
+                                    @(alert.IsNotified ? "Notified" : "Waiting")
+                                </span>
+                            </td>
+                            <td>
+                                @alert.CreatedAt.ToLocalTime().ToString("d MMM yyyy")
+                                @if (alert.NotifiedAt is not null)
+                                {
+                                    <span class="admin-table-sub">Sent @alert.NotifiedAt.Value.ToLocalTime().ToString("d MMM yyyy, h:mm tt")</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <form asp-area="Admin" asp-controller="StockAlerts" asp-action="Delete" method="post" class="d-inline"
+                                      onsubmit="return confirm('Delete this stock alert?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@alert.Id" />
+                                    <button type="submit" class="admin-icon-button" title="Delete" aria-label="Delete stock alert">
+                                        <i class="bi bi-trash3" aria-hidden="true"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

@@ -167,7 +167,11 @@ public partial class InventoryCsvService : IInventoryCsvService
                 product.Name = name;
                 product.CategoryId = category.Id;
                 product.Price = price;
-                product.Description = description;
+
+                if (!string.IsNullOrWhiteSpace(description))
+                {
+                    product.Description = description;
+                }
                 product.LowStockThreshold = threshold;
                 product.Sku = string.IsNullOrWhiteSpace(sku) ? null : sku;
                 product.IsActive = isActive;
@@ -191,6 +195,12 @@ public partial class InventoryCsvService : IInventoryCsvService
             }
             else
             {
+                if (string.IsNullOrWhiteSpace(description))
+                {
+                    result.Errors.Add($"Line {line}: new products need a description.");
+                    continue;
+                }
+
                 var created = new Product
                 {
                     Slug = slug,

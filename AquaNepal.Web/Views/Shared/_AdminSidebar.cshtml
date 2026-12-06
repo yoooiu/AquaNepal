@@ -58,6 +58,10 @@
             <a class="@Active("Inventory")" asp-area="Admin" asp-controller="Inventory" asp-action="Index">
                 <i class="bi bi-box-seam" aria-hidden="true"></i><span>Inventory</span>
             </a>
+
+            <a class="@Active("StockAlerts")" asp-area="Admin" asp-controller="StockAlerts" asp-action="Index">
+                <i class="bi bi-bell" aria-hidden="true"></i><span>Stock alerts</span>
+            </a>
         }
 
         @if (User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Manager))
@@ -68,6 +72,22 @@
 
             <a class="@Active("MaintenancePlans")" asp-area="Admin" asp-controller="MaintenancePlans" asp-action="Index">
                 <i class="bi bi-calendar2-range" aria-hidden="true"></i><span>Maintenance plans</span>
+            </a>
+
+            <a class="@Active("Quotes")" asp-area="Admin" asp-controller="Quotes" asp-action="Index">
+                <i class="bi bi-rulers" aria-hidden="true"></i><span>Project quotes</span>
+            </a>
+
+            <a class="@Active("Content")" asp-area="Admin" asp-controller="Content" asp-action="Index">
+                <i class="bi bi-collection" aria-hidden="true"></i><span>Website content</span>
+            </a>
+
+            <a class="@Active("Reviews")" asp-area="Admin" asp-controller="Reviews" asp-action="Index">
+                <i class="bi bi-star" aria-hidden="true"></i><span>Product reviews</span>
+            </a>
+
+            <a class="@Active("Audit")" asp-area="Admin" asp-controller="Audit" asp-action="Index">
+                <i class="bi bi-shield-check" aria-hidden="true"></i><span>Audit log</span>
             </a>
         }
 

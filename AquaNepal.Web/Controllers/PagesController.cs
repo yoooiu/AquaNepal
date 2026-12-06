@@ -2,9 +2,13 @@ using AquaNepal.Web.Models.ViewModels;
 using AquaNepal.Web.Models.ViewModels.Appointments;
 using AquaNepal.Web.Models.ViewModels.Feedback;
 using AquaNepal.Web.Models.ViewModels.Cart;
+using AquaNepal.Web.Models.ViewModels.Content;
+using AquaNepal.Web.Models.ViewModels.Orders;
 using AquaNepal.Web.Models.ViewModels.Products;
+using AquaNepal.Web.Models.ViewModels.Quotes;
 using AquaNepal.Web.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace AquaNepal.Web.Controllers;
 
@@ -21,6 +25,9 @@ public class PagesController : Controller
     private readonly IProductService _products;
     private readonly IOrderService _orders;
     private readonly ICartService _cart;
+    private readonly IContentService _managedContent;
+    private readonly IStockAlertService _stockAlerts;
+    private readonly IQuoteService _quotes;
 
     public PagesController(
         IPublicContentService content,
@@ -29,7 +36,10 @@ public class PagesController : Controller
         IFeedbackService feedback,
         IProductService products,
         IOrderService orders,
-        ICartService cart)
+        ICartService cart,
+        IContentService managedContent,
+        IStockAlertService stockAlerts,
+        IQuoteService quotes)
     {
         _content = content;
         _appointments = appointments;
@@ -38,6 +48,9 @@ public class PagesController : Controller
         _products = products;
         _orders = orders;
         _cart = cart;
+        _managedContent = managedContent;
+        _stockAlerts = stockAlerts;
+        _quotes = quotes;
     }
 
     public IActionResult About() => View();
@@ -76,15 +89,70 @@ public class PagesController : Controller
             return RedirectToAction(nameof(Products));
         }
 
+        var reviews = await _managedContent.GetProductReviewsAsync(model.Id);
+        model.Reviews = reviews.Reviews;
+        model.AverageRating = reviews.AverageRating;
+        model.StockAlert.ProductId = model.Id;
+
         return View(model);
+    }
+
+    [HttpPost("products/{slug}/reviews")]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting("public-forms")]
+    public async Task<IActionResult> Review(string slug, ProductReviewFormViewModel model)
+    {
+        if (!string.IsNullOrWhiteSpace(model.Website))
+        {
+            TempData["Success"] = "Thanks — your review is waiting for approval.";
+            return RedirectToAction(nameof(Product), "Pages", new { slug }, "reviews");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            TempData["Error"] = "Enter your name, a rating and a short review.";
+            return RedirectToAction(nameof(Product), "Pages", new { slug }, "reviews");
+        }
+
+        var result = await _managedContent.SubmitReviewAsync(slug, model);
+        TempData[result.Succeeded ? "Success" : "Error"] = result.Message;
+
+        return RedirectToAction(nameof(Product), "Pages", new { slug }, "reviews");
+    }
+
+    [HttpPost("products/{slug}/stock-alert")]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting("public-forms")]
+    public async Task<IActionResult> StockAlert(string slug, StockAlertFormViewModel model)
+    {
+        if (!string.IsNullOrWhiteSpace(model.Website))
+        {
+            TempData["Success"] = "We will let you know when it is back in stock.";
+            return RedirectToAction(nameof(Product), "Pages", new { slug }, "stock-alert");
+        }
+
+        model.ProductId = model.ProductId > 0
+            ? model.ProductId
+            : (await _products.GetShopProductAsync(slug))?.Id ?? 0;
+
+        var result = await _stockAlerts.RequestAsync(model);
+        TempData[result.Succeeded ? "Success" : "Error"] = result.Message;
+
+        return RedirectToAction(nameof(Product), "Pages", new { slug }, "stock-alert");
     }
 
     [HttpPost("products/{slug}/order")]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting("public-forms")]
     public async Task<IActionResult> Order(
         string slug,
         [Bind(Prefix = nameof(ProductPageViewModel.Order))] OrderFormViewModel form)
     {
+        if (!string.IsNullOrWhiteSpace(form.Website))
+        {
+            return RedirectToAction(nameof(Products));
+        }
+
         if (!ModelState.IsValid)
         {
             return await RedisplayProductAsync(slug, form);
@@ -104,6 +172,66 @@ public class PagesController : Controller
 
         return RedirectToAction(nameof(OrderReceived),
             new { reference = result.Order!.ReferenceNumber });
+    }
+
+    [HttpGet("track-order")]
+    public async Task<IActionResult> TrackOrder(string? reference, string? phoneNumber)
+    {
+        var model = new TrackOrderViewModel
+        {
+            Reference = reference?.Trim() ?? string.Empty,
+            PhoneNumber = phoneNumber?.Trim() ?? string.Empty
+        };
+
+        if (!string.IsNullOrWhiteSpace(model.Reference) &&
+            !string.IsNullOrWhiteSpace(model.PhoneNumber))
+        {
+            model.Searched = true;
+            model.Order = await _orders.TrackAsync(model.Reference, model.PhoneNumber);
+        }
+
+        return View(model);
+    }
+
+    [HttpGet("custom-quote")]
+    public IActionResult CustomQuote() => View(new QuoteFormViewModel());
+
+    [HttpPost("custom-quote")]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting("public-forms")]
+    public async Task<IActionResult> CustomQuote(QuoteFormViewModel model)
+    {
+        if (!string.IsNullOrWhiteSpace(model.Website))
+        {
+            TempData["Success"] = "Thanks — we will be in touch about your project.";
+            return RedirectToAction(nameof(Contact));
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        var confirmation = await _quotes.SubmitAsync(model);
+
+        return RedirectToAction(nameof(QuoteReceived),
+            new { reference = confirmation.ReferenceNumber });
+    }
+
+    [HttpGet("custom-quote/received/{reference}")]
+    public async Task<IActionResult> QuoteReceived(string reference)
+    {
+        var confirmation = string.IsNullOrWhiteSpace(reference)
+            ? null
+            : await _quotes.GetConfirmationAsync(reference);
+
+        if (confirmation is null)
+        {
+            TempData["Error"] = "That quote reference could not be found.";
+            return RedirectToAction(nameof(CustomQuote));
+        }
+
+        return View(confirmation);
     }
 
     [HttpGet("orders/{reference}")]
@@ -209,6 +337,7 @@ public class PagesController : Controller
 
     [HttpPost("checkout")]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting("public-forms")]
     public async Task<IActionResult> Checkout(CheckoutViewModel model)
     {
         var cart = await _cart.GetCartAsync();
@@ -219,6 +348,11 @@ public class PagesController : Controller
         }
 
         model.Cart = cart;
+
+        if (!string.IsNullOrWhiteSpace(model.Order.Website))
+        {
+            return RedirectToAction(nameof(Cart));
+        }
 
         if (!ModelState.IsValid)
         {
@@ -243,24 +377,32 @@ public class PagesController : Controller
             new { reference = result.Order!.ReferenceNumber });
     }
 
-    public IActionResult Gallery() => View(_content.GetGallery());
+    public async Task<IActionResult> Gallery() => View(await _managedContent.GetGalleryAsync());
 
     [HttpGet]
-    public async Task<IActionResult> BookAppointment(string? service)
+    public async Task<IActionResult> BookAppointment(string? service, int? plan)
     {
-        // A service card links here with the catalogue slug, so the form opens
-        // with that service already selected.
-        var model = await _appointments.NewPublicFormAsync(service);
+        // A service card links here with the catalogue slug, and a maintenance
+        // plan card adds its plan id so the request records both.
+        var model = await _appointments.NewPublicFormAsync(service, plan);
         return View(model);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting("public-forms")]
     public async Task<IActionResult> BookAppointment(PublicBookingFormViewModel model)
     {
+        if (!string.IsNullOrWhiteSpace(model.Website))
+        {
+            return RedirectToAction(nameof(BookAppointment));
+        }
+
         if (!ModelState.IsValid)
         {
-            model.Services = (await _appointments.NewPublicFormAsync()).Services;
+            var fresh = await _appointments.NewPublicFormAsync(null, model.MaintenancePlanId);
+            model.Services = fresh.Services;
+            model.MaintenancePlanTitle = fresh.MaintenancePlanTitle;
             return View(model);
         }
 
@@ -274,7 +416,9 @@ public class PagesController : Controller
             }
 
             // The submitted form only carried the chosen id, so the options are rebuilt.
-            model.Services = (await _appointments.NewPublicFormAsync()).Services;
+            var fresh = await _appointments.NewPublicFormAsync(null, model.MaintenancePlanId);
+            model.Services = fresh.Services;
+            model.MaintenancePlanTitle = fresh.MaintenancePlanTitle;
             return View(model);
         }
 
@@ -303,8 +447,15 @@ public class PagesController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting("public-forms")]
     public async Task<IActionResult> Feedback(FeedbackFormViewModel model)
     {
+        if (!string.IsNullOrWhiteSpace(model.Website))
+        {
+            TempData["Success"] = "Thank you — your feedback has been received.";
+            return RedirectToAction(nameof(Feedback));
+        }
+
         if (!ModelState.IsValid)
         {
             return View(model);
@@ -328,5 +479,5 @@ public class PagesController : Controller
 
     public IActionResult Contact() => View();
 
-    public IActionResult Faq() => View(_content.GetFaqs());
+    public async Task<IActionResult> Faq() => View(await _managedContent.GetFaqsAsync());
 }

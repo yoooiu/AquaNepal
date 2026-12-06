@@ -37,8 +37,23 @@
                             <dd>@Model.Quantity</dd>
                         </div>
                         <div>
+                            <dt>Items</dt>
+                            <dd>@ProductDisplay.Money(Model.Subtotal)</dd>
+                        </div>
+                        @if (Model.DeliveryFee > 0)
+                        {
+                            <div>
+                                <dt>Delivery fee</dt>
+                                <dd>@ProductDisplay.Money(Model.DeliveryFee)</dd>
+                            </div>
+                        }
+                        <div>
                             <dt>Total</dt>
                             <dd>@ProductDisplay.Money(Model.Total)</dd>
+                        </div>
+                        <div>
+                            <dt>Payment</dt>
+                            <dd>@PaymentMethodRules.Label(Model.PaymentMethod) &middot; pay on handover</dd>
                         </div>
                         <div>
                             <dt>Fulfilment</dt>
@@ -53,12 +68,17 @@
                     </dl>
 
                     <p class="muted mb-4" style="font-size:.9rem;">
-                        The order is not confirmed until we call you. Payment is taken on pickup or
-                        delivery — no card details are collected online.
+                        The order is not confirmed until we call you. Pay on pickup or delivery using
+                        the method you chose — no card details are collected online. Use your reference
+                        and phone number on the Track order page to check the status.
                     </p>
 
                     <div class="d-flex flex-wrap gap-3 justify-content-center">
-                        <a class="btn-aqua" asp-controller="Pages" asp-action="Products">
+                        <a class="btn-aqua" asp-controller="Pages" asp-action="TrackOrder"
+                           asp-route-reference="@Model.ReferenceNumber">
+                            <i class="bi bi-geo-alt" aria-hidden="true"></i> Track this order
+                        </a>
+                        <a class="btn-aqua-outline" asp-controller="Pages" asp-action="Products">
                             <i class="bi bi-box-seam" aria-hidden="true"></i> Back to the shop
                         </a>
                         <a class="btn-aqua-outline" href="tel:@site.Mobile.Replace(" ", string.Empty)">

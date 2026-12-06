@@ -24,7 +24,6 @@ public class ContentEntryFormViewModel
 
     public ContentKind Kind { get; set; }
 
-    [Required(ErrorMessage = "Enter a title or question.")]
     [StringLength(150)]
     [Display(Name = "Title / question")]
     public string Title { get; set; } = string.Empty;

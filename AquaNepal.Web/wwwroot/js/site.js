@@ -85,26 +85,50 @@
 
     /* Product search ---------------------------------------------------- */
     // The server handles ?q= across the full catalogue; while typing, JS narrows
-    // the rendered cards live, hides the category grid so results stay in view,
-    // and shows an instant match count.
+    // the rendered cards live, hides the category grid and shelf header so
+    // results stay in view, and shows an instant match count. If the page was
+    // loaded with a server ?q= filter and the user widens or clears the query,
+    // JS refreshes the shelf via fetch so they never get stuck on a subset.
     var productSearch = document.getElementById("productSearch");
+    var productSearchForm = document.querySelector("[data-product-search-form]");
     var productSearchClear = document.getElementById("productSearchClear");
     var productSearchStatus = document.getElementById("productSearchStatus");
-    var productSearchEmpty = document.querySelector("[data-product-search-empty]");
     var productCategories = document.querySelector("[data-product-categories]");
-    var productSearchResets = Array.prototype.slice.call(document.querySelectorAll("[data-product-search-reset]"));
-    var productItems = Array.prototype.slice.call(document.querySelectorAll("[data-product-item]"));
+    var productShelf = document.querySelector("[data-product-shelf]");
 
     if (productSearch) {
         var hadServerQuery = productSearch.getAttribute("data-server-query") === "true";
+        var lastServerQuery = productSearch.value.trim().toLowerCase();
         var clearUrl = productSearch.getAttribute("data-clear-url");
+        var refreshTimer = null;
+        var activeRequest = null;
+
+        var getShelfElements = function () {
+            return {
+                shelfHead: document.querySelector("[data-shelf-head]"),
+                emptyMsg: document.querySelector("[data-product-search-empty]"),
+                resets: Array.prototype.slice.call(document.querySelectorAll("[data-product-search-reset]")),
+                items: Array.prototype.slice.call(document.querySelectorAll("[data-product-item]"))
+            };
+        };
+
+        var bindResetButtons = function (resets) {
+            resets.forEach(function (button) {
+                if (button.getAttribute("data-reset-bound") === "true") return;
+                button.setAttribute("data-reset-bound", "true");
+                button.addEventListener("click", clearProductSearch);
+            });
+        };
 
         var applyProductSearch = function () {
             var rawValue = productSearch.value.trim();
             var terms = rawValue.toLowerCase().split(/\s+/).filter(Boolean);
+            var shelf = getShelfElements();
             var matchCount = 0;
 
-            productItems.forEach(function (item) {
+            bindResetButtons(shelf.resets);
+
+            shelf.items.forEach(function (item) {
                 var haystack = (item.getAttribute("data-search-text") || "").toLowerCase();
                 var isMatch = terms.every(function (term) {
                     return haystack.indexOf(term) !== -1;
@@ -114,44 +138,141 @@
                 if (isMatch) matchCount += 1;
             });
 
+            var isSearching = terms.length > 0;
+
             if (productCategories) {
-                productCategories.classList.toggle("d-none", terms.length > 0);
+                productCategories.classList.toggle("d-none", isSearching);
             }
 
+            if (shelf.shelfHead) {
+                shelf.shelfHead.classList.toggle("d-none", isSearching);
+            }
+
+
             if (productSearchClear) {
-                productSearchClear.hidden = productSearch.value.length === 0;
+                productSearchClear.hidden = rawValue.length === 0;
             }
 
             if (productSearchStatus) {
-                if (terms.length === 0) {
+                if (!isSearching || shelf.items.length === 0 || matchCount === 0) {
                     productSearchStatus.hidden = true;
                     productSearchStatus.textContent = "";
                 } else {
                     productSearchStatus.hidden = false;
-                    productSearchStatus.textContent = matchCount === 0
-                        ? "No matching products found"
-                        : matchCount === 1
-                            ? "Showing 1 matching product"
-                            : "Showing " + matchCount + " matching products";
+                    productSearchStatus.textContent = matchCount === 1
+                        ? "Showing 1 matching product"
+                        : "Showing " + matchCount + " matching products";
                 }
             }
 
-            if (productSearchEmpty) {
-                productSearchEmpty.classList.toggle("d-none", productItems.length === 0 || matchCount > 0);
+            if (shelf.emptyMsg) {
+                shelf.emptyMsg.classList.toggle("d-none", shelf.items.length === 0 || matchCount > 0);
             }
+
+            return { rawValue: rawValue, terms: terms, matchCount: matchCount };
+        };
+
+        var buildSearchUrl = function (queryValue) {
+            var baseAction = ((productSearchForm && productSearchForm.getAttribute("action")) ||
+                (window.location && window.location.pathname) ||
+                "/products").split("#")[0];
+            var params = new URLSearchParams();
+            var categoryInput = productSearchForm && productSearchForm.querySelector('input[name="category"]');
+
+            if (categoryInput && categoryInput.value) {
+                params.set("category", categoryInput.value);
+            }
+
+            if (queryValue) {
+                params.set("q", queryValue);
+            }
+
+            var qs = params.toString();
+            return qs ? baseAction + "?" + qs : baseAction;
+        };
+
+        var refreshShelfFromServer = function (queryValue) {
+            if (typeof window.fetch !== "function" || typeof window.DOMParser !== "function" || !productShelf) {
+                return false;
+            }
+
+            if (activeRequest) {
+                activeRequest.abort();
+            }
+
+            activeRequest = typeof window.AbortController === "function" ? new window.AbortController() : null;
+            var url = buildSearchUrl(queryValue);
+
+            window.fetch(url, activeRequest ? { signal: activeRequest.signal } : undefined)
+                .then(function (response) {
+                    if (!response.ok) throw new Error("Search request failed");
+                    return response.text();
+                })
+                .then(function (html) {
+                    var doc = new window.DOMParser().parseFromString(html, "text/html");
+                    var nextShelf = doc.querySelector("[data-product-shelf]");
+                    if (!nextShelf) return;
+
+                    productShelf.innerHTML = nextShelf.innerHTML;
+                    hadServerQuery = queryValue.length > 0;
+                    lastServerQuery = queryValue.toLowerCase();
+                    productSearch.setAttribute("data-server-query", hadServerQuery ? "true" : "false");
+
+                    if (window.history && typeof window.history.replaceState === "function") {
+                        window.history.replaceState(null, "", url + "#productExplore");
+                    }
+
+                    applyProductSearch();
+                })
+                .catch(function () {
+                    // Ignore aborted requests or transient network failures.
+                });
+
+            return true;
+        };
+
+        var scheduleServerRefreshIfNeeded = function (state) {
+            if (!hadServerQuery) return;
+
+            var currentLower = state.rawValue.toLowerCase();
+            var isNarrowingServerQuery = lastServerQuery.length > 0 &&
+                currentLower.indexOf(lastServerQuery) !== -1 &&
+                state.matchCount > 0;
+
+            if (isNarrowingServerQuery) {
+                if (refreshTimer) window.clearTimeout(refreshTimer);
+                return;
+            }
+
+            if (refreshTimer) window.clearTimeout(refreshTimer);
+            refreshTimer = window.setTimeout(function () {
+                refreshShelfFromServer(state.rawValue);
+            }, state.rawValue.length === 0 ? 120 : 220);
         };
 
         var clearProductSearch = function () {
-            if (hadServerQuery && clearUrl) {
-                window.location.href = clearUrl;
+            if (refreshTimer) window.clearTimeout(refreshTimer);
+
+            if (hadServerQuery) {
+                productSearch.value = "";
+                if (!refreshShelfFromServer("") && clearUrl) {
+                    window.location.href = clearUrl;
+                    return;
+                }
+                productSearch.focus();
                 return;
             }
+
             productSearch.value = "";
             applyProductSearch();
             productSearch.focus();
         };
 
-        productSearch.addEventListener("input", applyProductSearch);
+        productSearch.addEventListener("input", function () {
+            var state = applyProductSearch();
+            scheduleServerRefreshIfNeeded(state);
+        });
+
         productSearch.addEventListener("keydown", function (event) {
             if (event.key === "Escape" && productSearch.value.length > 0) {
                 event.preventDefault();
@@ -162,10 +283,6 @@
         if (productSearchClear) {
             productSearchClear.addEventListener("click", clearProductSearch);
         }
-
-        productSearchResets.forEach(function (button) {
-            button.addEventListener("click", clearProductSearch);
-        });
 
         applyProductSearch();
     }
