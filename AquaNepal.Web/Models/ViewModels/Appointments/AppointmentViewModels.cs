@@ -69,6 +69,8 @@ public class AppointmentDetailsViewModel
     public string ServiceDescription { get; init; } = string.Empty;
     public int DurationMinutes { get; init; }
     public decimal ServiceBasePrice { get; init; }
+    public int? MaintenancePlanId { get; init; }
+    public string? MaintenancePlanTitle { get; init; }
     public string? TechnicianId { get; init; }
     public string? TechnicianName { get; init; }
     public DateOnly? AppointmentDate { get; init; }
@@ -98,6 +100,9 @@ public class AppointmentFormViewModel
     [Required(ErrorMessage = "Choose a service.")]
     [Display(Name = "Service")]
     public int? ServiceId { get; set; }
+
+    [Display(Name = "Maintenance plan")]
+    public int? MaintenancePlanId { get; set; }
 
     [Display(Name = "Technician")]
     public string? TechnicianId { get; set; }
@@ -185,6 +190,15 @@ public class PublicBookingFormViewModel
     [Display(Name = "Tell us about the tank")]
     public string? Requirements { get; set; }
 
+    /// <summary>Set when the visitor arrived from a maintenance plan card.</summary>
+    public int? MaintenancePlanId { get; set; }
+
+    public string? MaintenancePlanTitle { get; set; }
+
+    /// <summary>Honeypot field. Real visitors never fill it in.</summary>
+    [StringLength(200)]
+    public string? Website { get; set; }
+
     public IReadOnlyList<ServiceOptionViewModel> Services { get; set; } =
         Array.Empty<ServiceOptionViewModel>();
 }
@@ -195,5 +209,6 @@ public class BookingConfirmationViewModel
     public string ReferenceNumber { get; init; } = string.Empty;
     public string CustomerName { get; init; } = string.Empty;
     public string ServiceName { get; init; } = string.Empty;
+    public string? MaintenancePlanTitle { get; init; }
     public decimal EstimatedCost { get; init; }
 }

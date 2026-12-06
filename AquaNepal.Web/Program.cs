@@ -1,8 +1,10 @@
-﻿using AquaNepal.Web.Data;
+﻿using System.Threading.RateLimiting;
+using AquaNepal.Web.Data;
 using AquaNepal.Web.Models;
 using AquaNepal.Web.Models.Entities;
 using AquaNepal.Web.Services;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -74,8 +76,38 @@ builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<IProductImageStorage, ProductImageStorage>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<ICartService, CartService>();
+builder.Services.AddScoped<IContentService, ContentService>();
+builder.Services.AddScoped<IQuoteService, QuoteService>();
+builder.Services.AddScoped<IStockAlertService, StockAlertService>();
+builder.Services.AddScoped<IInventoryCsvService, InventoryCsvService>();
+builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.Configure<SiteInfo>(builder.Configuration.GetSection(SiteInfo.SectionName));
+builder.Services.Configure<OrderSettings>(builder.Configuration.GetSection(OrderSettings.SectionName));
+builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection(EmailSettings.SectionName));
+
+// Public forms are throttled per address so a bot cannot hammer login or the
+// order/booking endpoints. The limits are deliberately generous for real users.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.AddPolicy("login", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 30,
+            Window = TimeSpan.FromMinutes(1)
+        }));
+
+    options.AddPolicy("public-forms", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 40,
+            Window = TimeSpan.FromMinutes(1)
+        }));
+});
 
 var app = builder.Build();
 
@@ -93,8 +125,20 @@ else
     app.UseHttpsRedirection();
 }
 
+// A small set of headers every response can carry. No CSP is added here because
+// the site still relies on inline styles and Bootstrap modal markup.
+app.Use(async (context, next) =>
+{
+    context.Response.Headers.TryAdd("X-Content-Type-Options", "nosniff");
+    context.Response.Headers.TryAdd("X-Frame-Options", "SAMEORIGIN");
+    context.Response.Headers.TryAdd("Referrer-Policy", "strict-origin-when-cross-origin");
+    context.Response.Headers.TryAdd("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    await next();
+});
+
 app.UseStaticFiles();
 app.UseRouting();
+app.UseRateLimiter();
 
 app.UseSession();
 app.UseAuthentication();

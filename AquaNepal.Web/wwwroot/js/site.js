@@ -84,18 +84,25 @@
     }
 
     /* Product search ---------------------------------------------------- */
-    // The server has already applied any category filter, so this only
-    // narrows the products on the page. Each typed keyword is matched
-    // case-insensitively against the name, category and description.
+    // The server handles ?q= across the full catalogue; while typing, JS narrows
+    // the rendered cards live, hides the category grid so results stay in view,
+    // and shows an instant match count.
     var productSearch = document.getElementById("productSearch");
     var productSearchClear = document.getElementById("productSearchClear");
+    var productSearchStatus = document.getElementById("productSearchStatus");
     var productSearchEmpty = document.querySelector("[data-product-search-empty]");
+    var productCategories = document.querySelector("[data-product-categories]");
+    var productSearchResets = Array.prototype.slice.call(document.querySelectorAll("[data-product-search-reset]"));
     var productItems = Array.prototype.slice.call(document.querySelectorAll("[data-product-item]"));
 
-    if (productSearch && productItems.length) {
+    if (productSearch) {
+        var hadServerQuery = productSearch.getAttribute("data-server-query") === "true";
+        var clearUrl = productSearch.getAttribute("data-clear-url");
+
         var applyProductSearch = function () {
-            var terms = productSearch.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-            var found = false;
+            var rawValue = productSearch.value.trim();
+            var terms = rawValue.toLowerCase().split(/\s+/).filter(Boolean);
+            var matchCount = 0;
 
             productItems.forEach(function (item) {
                 var haystack = (item.getAttribute("data-search-text") || "").toLowerCase();
@@ -104,22 +111,61 @@
                 });
 
                 item.classList.toggle("d-none", !isMatch);
-                found = found || isMatch;
+                if (isMatch) matchCount += 1;
             });
 
-            if (productSearchClear) productSearchClear.hidden = terms.length === 0;
-            if (productSearchEmpty) productSearchEmpty.classList.toggle("d-none", found);
+            if (productCategories) {
+                productCategories.classList.toggle("d-none", terms.length > 0);
+            }
+
+            if (productSearchClear) {
+                productSearchClear.hidden = productSearch.value.length === 0;
+            }
+
+            if (productSearchStatus) {
+                if (terms.length === 0) {
+                    productSearchStatus.hidden = true;
+                    productSearchStatus.textContent = "";
+                } else {
+                    productSearchStatus.hidden = false;
+                    productSearchStatus.textContent = matchCount === 0
+                        ? "No matching products found"
+                        : matchCount === 1
+                            ? "Showing 1 matching product"
+                            : "Showing " + matchCount + " matching products";
+                }
+            }
+
+            if (productSearchEmpty) {
+                productSearchEmpty.classList.toggle("d-none", productItems.length === 0 || matchCount > 0);
+            }
+        };
+
+        var clearProductSearch = function () {
+            if (hadServerQuery && clearUrl) {
+                window.location.href = clearUrl;
+                return;
+            }
+            productSearch.value = "";
+            applyProductSearch();
+            productSearch.focus();
         };
 
         productSearch.addEventListener("input", applyProductSearch);
+        productSearch.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && productSearch.value.length > 0) {
+                event.preventDefault();
+                clearProductSearch();
+            }
+        });
 
         if (productSearchClear) {
-            productSearchClear.addEventListener("click", function () {
-                productSearch.value = "";
-                applyProductSearch();
-                productSearch.focus();
-            });
+            productSearchClear.addEventListener("click", clearProductSearch);
         }
+
+        productSearchResets.forEach(function (button) {
+            button.addEventListener("click", clearProductSearch);
+        });
 
         applyProductSearch();
     }

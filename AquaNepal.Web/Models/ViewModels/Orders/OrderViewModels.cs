@@ -65,7 +65,12 @@ public class OrderDetailsViewModel
     public FulfilmentMethod Fulfilment { get; init; }
     public string? Address { get; init; }
     public string? Notes { get; init; }
+    public decimal Subtotal { get; init; }
+    public decimal DeliveryFee { get; init; }
     public decimal Total { get; init; }
+    public PaymentMethod PaymentMethod { get; init; }
+    public bool IsPaid { get; init; }
+    public DateTime? PaidAt { get; init; }
     public DateTime CreatedAt { get; init; }
     public DateTime? UpdatedAt { get; init; }
 

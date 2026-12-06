@@ -27,6 +27,11 @@ public class Appointment
 
     public Service? Service { get; set; }
 
+    /// <summary>Set when the request came from a maintenance plan card.</summary>
+    public int? MaintenancePlanId { get; set; }
+
+    public MaintenancePlan? MaintenancePlan { get; set; }
+
     /// <summary>The staff account that will carry out the visit. Null while unassigned.</summary>
     public string? TechnicianId { get; set; }
 

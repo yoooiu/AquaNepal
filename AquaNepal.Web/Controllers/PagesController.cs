@@ -62,8 +62,8 @@ public class PagesController : Controller
     // The shop is the customer-facing part of the site, so it gets short, linkable
     // URLs of its own instead of /Pages/Products?slug=... .
     [HttpGet("products")]
-    public async Task<IActionResult> Products(string? category) =>
-        View(await _products.GetShopAsync(category));
+    public async Task<IActionResult> Products(string? category, string? q) =>
+        View(await _products.GetShopAsync(category, q));
 
     [HttpGet("products/{slug}")]
     public async Task<IActionResult> Product(string slug)

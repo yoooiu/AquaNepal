@@ -1,6 +1,8 @@
+using System.Security.Claims;
 using AquaNepal.Web.Models.Entities;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace AquaNepal.Web.Data;
 
@@ -11,9 +13,14 @@ namespace AquaNepal.Web.Data;
 /// </summary>
 public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 {
-    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+    private readonly IHttpContextAccessor? _httpContextAccessor;
+
+    public ApplicationDbContext(
+        DbContextOptions<ApplicationDbContext> options,
+        IHttpContextAccessor? httpContextAccessor = null)
         : base(options)
     {
+        _httpContextAccessor = httpContextAccessor;
     }
 
     public DbSet<Customer> Customers => Set<Customer>();
@@ -35,6 +42,131 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
 
     public DbSet<MaintenancePlan> MaintenancePlans => Set<MaintenancePlan>();
+
+    public DbSet<ContentEntry> ContentEntries => Set<ContentEntry>();
+
+    public DbSet<ProductReview> ProductReviews => Set<ProductReview>();
+
+    public DbSet<QuoteRequest> QuoteRequests => Set<QuoteRequest>();
+
+    public DbSet<StockAlert> StockAlerts => Set<StockAlert>();
+
+    public DbSet<AdminAuditEntry> AdminAuditEntries => Set<AdminAuditEntry>();
+
+    /// <summary>
+    /// Records one audit row for every change a signed-in staff member saves.
+    /// Public submissions have no authenticated user and are not logged here.
+    /// </summary>
+    public override async Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        var audits = BuildAuditEntries();
+
+        if (audits.Count > 0)
+        {
+            base.AddRange(audits);
+        }
+
+        return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        var audits = BuildAuditEntries();
+
+        if (audits.Count > 0)
+        {
+            base.AddRange(audits);
+        }
+
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    private List<AdminAuditEntry> BuildAuditEntries()
+    {
+        var user = _httpContextAccessor?.HttpContext?.User;
+
+        if (user?.Identity?.IsAuthenticated != true)
+        {
+            return new List<AdminAuditEntry>();
+        }
+
+        var audits = new List<AdminAuditEntry>();
+
+        foreach (var entry in ChangeTracker.Entries())
+        {
+            if (entry.Entity is AdminAuditEntry || entry.State is not (
+                EntityState.Added or EntityState.Modified or EntityState.Deleted))
+            {
+                continue;
+            }
+
+            var entityType = entry.Entity.GetType().Name;
+            var identifier = Identifier(entry);
+            var action = entry.State switch
+            {
+                EntityState.Added => LedgerAction.Create,
+                EntityState.Modified => LedgerAction.Update,
+                _ => LedgerAction.Delete
+            };
+
+            var summary = action switch
+            {
+                LedgerAction.Create => $"Created {entityType}{(identifier is null ? string.Empty : $" '{identifier}'")}",
+                LedgerAction.Delete => $"Deleted {entityType}{(identifier is null ? string.Empty : $" '{identifier}'")}",
+                _ => $"Updated {entityType}: " + string.Join(", ", ChangedProperties(entry))
+            };
+
+            if (summary.Length > 1000)
+            {
+                summary = summary[..1000];
+            }
+
+            audits.Add(new AdminAuditEntry
+            {
+                UserId = user.FindFirstValue(ClaimTypes.NameIdentifier),
+                UserName = user.Identity.Name,
+                Action = action,
+                EntityType = entityType,
+                EntityId = EntryId(entry),
+                Summary = summary,
+                CreatedAt = DateTime.UtcNow
+            });
+        }
+
+        return audits;
+    }
+
+    private static IEnumerable<string> ChangedProperties(EntityEntry entry) =>
+        entry.Properties
+            .Where(property => property.IsModified)
+            .Select(property => property.Metadata.Name)
+            .Where(name => name is not ("UpdatedAt" or "CreatedAt" or "PaidAt"))
+            .Distinct();
+
+    private static int? EntryId(EntityEntry entry)
+    {
+        var property = entry.Properties.FirstOrDefault(item => item.Metadata.Name == "Id");
+        var value = property?.CurrentValue;
+        return value is int id && id > 0 ? id : null;
+    }
+
+    /// <summary>A human label such as a product name, pulled from common properties.</summary>
+    private static string? Identifier(EntityEntry entry)
+    {
+        foreach (var name in new[] { "Name", "Title", "ReferenceNumber", "Frequency", "Question", "FullName" })
+        {
+            var property = entry.Properties.FirstOrDefault(item => item.Metadata.Name == name);
+            var value = property?.CurrentValue as string;
+
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                return value.Length > 80 ? value[..80] : value;
+            }
+        }
+
+        return null;
+    }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -180,6 +312,83 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             entity.Property(plan => plan.PriceText).HasMaxLength(60).IsRequired();
 
             entity.HasIndex(plan => new { plan.SortOrder, plan.Id });
+
+        });
+
+        builder.Entity<Appointment>(entity =>
+        {
+            entity.HasOne(appointment => appointment.MaintenancePlan)
+                .WithMany()
+                .HasForeignKey(appointment => appointment.MaintenancePlanId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<Order>(entity =>
+        {
+            entity.Property(order => order.DeliveryFee).HasPrecision(18, 2);
+            entity.HasIndex(order => new { order.IsPaid, order.CreatedAt });
+        });
+
+        builder.Entity<ContentEntry>(entity =>
+        {
+            entity.Property(entry => entry.Title).HasMaxLength(150).IsRequired();
+            entity.Property(entry => entry.Body).HasMaxLength(2000).IsRequired();
+            entity.Property(entry => entry.ImagePath).HasMaxLength(300);
+            entity.Property(entry => entry.Author).HasMaxLength(120);
+            entity.Property(entry => entry.AuthorRole).HasMaxLength(120);
+
+            entity.HasIndex(entry => new { entry.Kind, entry.IsPublished, entry.SortOrder });
+        });
+
+        builder.Entity<ProductReview>(entity =>
+        {
+            entity.Property(review => review.Name).HasMaxLength(100).IsRequired();
+            entity.Property(review => review.Comment).HasMaxLength(1000).IsRequired();
+            entity.HasIndex(review => new { review.ProductId, review.IsApproved, review.CreatedAt });
+
+            entity.HasOne(review => review.Product)
+                .WithMany()
+                .HasForeignKey(review => review.ProductId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<QuoteRequest>(entity =>
+        {
+            entity.Property(quote => quote.ReferenceNumber).HasMaxLength(30).IsRequired();
+            entity.Property(quote => quote.FullName).HasMaxLength(150).IsRequired();
+            entity.Property(quote => quote.PhoneNumber).HasMaxLength(20).IsRequired();
+            entity.Property(quote => quote.Email).HasMaxLength(256);
+            entity.Property(quote => quote.City).HasMaxLength(80).IsRequired();
+            entity.Property(quote => quote.ProjectType).HasMaxLength(120);
+            entity.Property(quote => quote.Dimensions).HasMaxLength(120);
+            entity.Property(quote => quote.BudgetRange).HasMaxLength(60);
+            entity.Property(quote => quote.Details).HasMaxLength(1500).IsRequired();
+            entity.Property(quote => quote.AdminNotes).HasMaxLength(1000);
+
+            entity.HasIndex(quote => quote.ReferenceNumber).IsUnique();
+            entity.HasIndex(quote => new { quote.Status, quote.CreatedAt });
+        });
+
+        builder.Entity<StockAlert>(entity =>
+        {
+            entity.Property(alert => alert.Email).HasMaxLength(256);
+            entity.Property(alert => alert.Phone).HasMaxLength(20);
+            entity.HasIndex(alert => new { alert.ProductId, alert.NotifiedAt });
+
+            entity.HasOne(alert => alert.Product)
+                .WithMany()
+                .HasForeignKey(alert => alert.ProductId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<AdminAuditEntry>(entity =>
+        {
+            entity.Property(entry => entry.UserName).HasMaxLength(150);
+            entity.Property(entry => entry.EntityType).HasMaxLength(100).IsRequired();
+            entity.Property(entry => entry.Summary).HasMaxLength(1000).IsRequired();
+
+            entity.HasIndex(entry => entry.CreatedAt);
+            entity.HasIndex(entry => new { entry.EntityType, entry.EntityId });
         });
 
         builder.Entity<OrderItem>(entity =>

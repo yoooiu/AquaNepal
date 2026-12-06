@@ -35,6 +35,7 @@ public static class DatabaseInitializer
             await SeedRolesAsync(scope.ServiceProvider, logger);
             await SeedServicesAsync(scope.ServiceProvider, logger);
             await SeedMaintenancePlansAsync(scope.ServiceProvider, logger);
+            await SeedContentAsync(scope.ServiceProvider, logger);
             await SeedProductCategoriesAsync(scope.ServiceProvider, logger);
             await SeedProductsAsync(scope.ServiceProvider, logger);
             await ProductCategoryMaintenance.ApplyAsync(
@@ -464,6 +465,121 @@ public static class DatabaseInitializer
         int LowStockLevel,
         string Description,
         string ImagePath);
+
+    /// <summary>
+    /// The gallery, FAQ and testimonial copy that used to live in code. Seeding
+    /// each list only when it is empty preserves every admin edit afterwards.
+    /// </summary>
+    private static async Task SeedContentAsync(IServiceProvider services, ILogger logger)
+    {
+        var dbContext = services.GetRequiredService<ApplicationDbContext>();
+        var added = 0;
+
+        if (!await dbContext.ContentEntries.AnyAsync(entry => entry.Kind == ContentKind.Gallery))
+        {
+            dbContext.ContentEntries.AddRange(
+                new ContentEntry
+                {
+                    Kind = ContentKind.Gallery,
+                    Title = "Planted community tank",
+                    Body = "120 cm nature aquarium with carpeting plants and neon tetras.",
+                    ImagePath = "/images/gallery-planted.jpg",
+                    SortOrder = 1
+                },
+                new ContentEntry
+                {
+                    Kind = ContentKind.Gallery,
+                    Title = "Reef display",
+                    Body = "Mixed reef tank with soft and LPS corals, maintained monthly.",
+                    ImagePath = "/images/gallery-reef.jpg",
+                    SortOrder = 2
+                },
+                new ContentEntry
+                {
+                    Kind = ContentKind.Gallery,
+                    Title = "Living-room installation",
+                    Body = "Built-in aquascape with concealed filtration and automated lighting.",
+                    ImagePath = "/images/hero-aquarium.jpg",
+                    SortOrder = 3
+                },
+                new ContentEntry
+                {
+                    Kind = ContentKind.Gallery,
+                    Title = "Maintenance visit",
+                    Body = "Routine glass cleaning, filter service and water parameter testing.",
+                    ImagePath = "/images/service-maintenance.jpg",
+                    SortOrder = 4
+                },
+                new ContentEntry
+                {
+                    Kind = ContentKind.Gallery,
+                    Title = "AquariaNepal showroom",
+                    Body = "Our Jhamsikhel showroom with running display tanks and livestock.",
+                    ImagePath = "/images/showroom.jpg",
+                    SortOrder = 5
+                },
+                new ContentEntry
+                {
+                    Kind = ContentKind.Gallery,
+                    Title = "Equipment & supplies",
+                    Body = "Filters, conditioners, food and tools stocked for same-day pickup.",
+                    ImagePath = "/images/products-supplies.jpg",
+                    SortOrder = 6
+                });
+
+            added += 6;
+        }
+
+        if (!await dbContext.ContentEntries.AnyAsync(entry => entry.Kind == ContentKind.Faq))
+        {
+            dbContext.ContentEntries.AddRange(
+                Faq("Do you install aquariums outside Kathmandu?", "We install and maintain aquariums across Kathmandu, Lalitpur and Bhaktapur. Projects outside the valley are taken case by case, with transport and travel quoted separately.", 1),
+                Faq("How long does a new aquarium take to set up?", "A standard freshwater tank is installed within three to four days of the site visit. A planted or reef tank needs two to four weeks of cycling before livestock is added, and we schedule those visits for you.", 2),
+                Faq("What does a maintenance visit include?", "Every visit covers glass cleaning, substrate siphoning, a partial water change, filter rinsing, equipment inspection and water parameter testing. We record each visit in your aquarium's history.", 3),
+                Faq("Can you look after an aquarium I already own?", "Yes. We start with an inspection of the tank, filtration and livestock, then recommend either a maintenance plan or the repairs needed before one starts.", 4),
+                Faq("Do you sell fish and plants separately?", "Yes. Livestock, plants, food, equipment and water-care products are available at our Lalitpur showroom, and can be added to your maintenance invoice.", 5),
+                Faq("How do I book an appointment?", "Call us on +977 9812 345 678, message us on WhatsApp, or send a request through the Book an Appointment page. Our team confirms every request by phone.", 6),
+                Faq("What payment methods do you accept?", "Cash, bank transfer and digital wallets such as eSewa and Khalti. Invoices are issued in Nepalese Rupees (NPR).", 7),
+                Faq("What happens if my fish get sick?", "Book a fish health consultation. We test the water, inspect the livestock and give you a written treatment plan with the medication and dosing schedule.", 8));
+
+            added += 8;
+        }
+
+        if (!await dbContext.ContentEntries.AnyAsync(entry => entry.Kind == ContentKind.Testimonial))
+        {
+            dbContext.ContentEntries.AddRange(
+                Testimonial("They installed a 4 ft planted tank in our restaurant lobby and have kept it spotless for two years. Guests ask about it every day.", "Sujata Shrestha", "Restaurant owner, Jhamsikhel", 1),
+                Testimonial("I had lost three batches of fish before AquariaNepal tested my water and fixed the filtration. Not a single loss since.", "Bikash Tamang", "Home aquarist, Baneshwor", 2),
+                Testimonial("Clear pricing, punctual technicians and a proper written report after every visit. Exactly what an office needs.", "Anisha Gurung", "Facilities manager, Sanepa", 3));
+
+            added += 3;
+        }
+
+        if (added > 0)
+        {
+            await dbContext.SaveChangesAsync();
+            logger.LogInformation("Seeded {Count} gallery, FAQ and testimonial entries.", added);
+        }
+    }
+
+    private static ContentEntry Faq(string question, string answer, int order) => new()
+    {
+        Kind = ContentKind.Faq,
+        Title = question,
+        Body = answer,
+        SortOrder = order
+    };
+
+    private static ContentEntry Testimonial(string quote, string author, string role, int order) => new()
+    {
+        Kind = ContentKind.Testimonial,
+        Title = author,
+        Body = quote,
+        Author = author,
+        AuthorRole = role,
+        Rating = 5,
+        SortOrder = order
+    };
 
     private static async Task SeedRolesAsync(IServiceProvider services, ILogger logger)
     {

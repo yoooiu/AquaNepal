@@ -224,6 +224,9 @@ public class ShopPageViewModel
     public string? SelectedCategorySlug { get; init; }
 
     public string? SelectedCategoryName { get; init; }
+
+    /// <summary>The keyword search stored in the URL, if any.</summary>
+    public string? Query { get; init; }
 }
 
 /// <summary>The order form a visitor fills in on a product page.</summary>
@@ -247,6 +250,13 @@ public class OrderFormViewModel
 
     [Display(Name = "How would you like it?")]
     public FulfilmentMethod Fulfilment { get; set; } = FulfilmentMethod.Pickup;
+
+    [Display(Name = "Payment method")]
+    public PaymentMethod PaymentMethod { get; set; } = PaymentMethod.Cash;
+
+    /// <summary>Honeypot field. Real visitors never fill it in.</summary>
+    [StringLength(200)]
+    public string? Website { get; set; }
 
     [StringLength(250)]
     [Display(Name = "Delivery address")]
@@ -280,6 +290,15 @@ public class ProductPageViewModel
 
     public IReadOnlyList<ShopProductViewModel> Related { get; set; } =
         Array.Empty<ShopProductViewModel>();
+
+    public IReadOnlyList<ViewModels.Content.ProductReviewViewModel> Reviews { get; set; } =
+        Array.Empty<ViewModels.Content.ProductReviewViewModel>();
+
+    public double AverageRating { get; set; }
+
+    public ViewModels.Content.ProductReviewFormViewModel Review { get; set; } = new();
+
+    public StockAlertFormViewModel StockAlert { get; set; } = new();
 }
 
 /// <summary>Shown after an order request is stored.</summary>
@@ -289,7 +308,10 @@ public class OrderReceivedViewModel
     public string CustomerName { get; init; } = string.Empty;
     public string ProductName { get; init; } = string.Empty;
     public int Quantity { get; init; }
+    public decimal Subtotal { get; init; }
+    public decimal DeliveryFee { get; init; }
     public decimal Total { get; init; }
     public FulfilmentMethod Fulfilment { get; init; }
+    public PaymentMethod PaymentMethod { get; init; }
     public string? Address { get; init; }
 }

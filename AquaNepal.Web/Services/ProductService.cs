@@ -7,7 +7,7 @@ namespace AquaNepal.Web.Services;
 
 public class ProductService : IProductService
 {
-    private const int ShopPageProductLimit = 60;
+    private const int ShopPageProductLimit = 200;
 
     private readonly ApplicationDbContext _db;
 
@@ -20,7 +20,7 @@ public class ProductService : IProductService
     // Public shop
     // -----------------------------------------------------------------------
 
-    public async Task<ShopPageViewModel> GetShopAsync(string? categorySlug)
+    public async Task<ShopPageViewModel> GetShopAsync(string? categorySlug, string? query = null)
     {
         var categories = await _db.ProductCategories
             .AsNoTracking()
@@ -54,6 +54,22 @@ public class ProductService : IProductService
             products = products.Where(product => product.Category!.Slug == selected.Slug);
         }
 
+        var searchQuery = query?.Trim();
+
+        if (!string.IsNullOrWhiteSpace(searchQuery))
+        {
+            var terms = searchQuery.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+
+            foreach (var term in terms)
+            {
+                var lowered = term.ToLower();
+                products = products.Where(product =>
+                    product.Name.ToLower().Contains(lowered) ||
+                    product.Category!.Name.ToLower().Contains(lowered) ||
+                    product.Description.ToLower().Contains(lowered));
+            }
+        }
+
         var rows = await products
             .OrderBy(product => product.Category!.Name)
             .ThenBy(product => product.Name)
@@ -76,7 +92,8 @@ public class ProductService : IProductService
             Categories = categories,
             Products = rows,
             SelectedCategorySlug = selected?.Slug,
-            SelectedCategoryName = selected?.Name
+            SelectedCategoryName = selected?.Name,
+            Query = string.IsNullOrWhiteSpace(searchQuery) ? null : searchQuery
         };
     }
 

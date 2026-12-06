@@ -22,6 +22,27 @@ public enum FulfilmentMethod
     Delivery = 1
 }
 
+/// <summary>The payment route chosen when the request is placed.</summary>
+public enum PaymentMethod
+{
+    Cash = 0,
+    BankTransfer = 1,
+    ESewa = 2,
+    Khalti = 3
+}
+
+public static class PaymentMethodRules
+{
+    public static string Label(PaymentMethod method) => method switch
+    {
+        PaymentMethod.Cash => "Cash on pickup or delivery",
+        PaymentMethod.BankTransfer => "Bank transfer",
+        PaymentMethod.ESewa => "eSewa",
+        PaymentMethod.Khalti => "Khalti",
+        _ => method.ToString()
+    };
+}
+
 /// <summary>
 /// The single place that decides which order changes are allowed and how a
 /// status is displayed, so the service, controllers and views agree.
@@ -112,8 +133,18 @@ public class Order
     [StringLength(1000)]
     public string? Notes { get; set; }
 
+    /// <summary>Product value before delivery.</summary>
     [Column(TypeName = "decimal(18,2)")]
     public decimal Total { get; set; }
+
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal DeliveryFee { get; set; }
+
+    public PaymentMethod PaymentMethod { get; set; } = PaymentMethod.Cash;
+
+    public bool IsPaid { get; set; }
+
+    public DateTime? PaidAt { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 

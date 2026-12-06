@@ -1,10 +1,12 @@
 using AquaNepal.Web.Data;
+using AquaNepal.Web.Models;
 using AquaNepal.Web.Models.Entities;
 using AquaNepal.Web.Models.ViewModels.Orders;
 using AquaNepal.Web.Models.ViewModels.Products;
 using AquaNepal.Web.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace AquaNepal.Tests.Services;
 
@@ -54,7 +56,7 @@ public class OrderServiceTests
         db.Products.Add(product);
         await db.SaveChangesAsync();
 
-        return (db, new OrderService(db), product);
+        return (db, new OrderService(db, Options.Create(new OrderSettings())), product);
     }
 
     private static OrderFormViewModel NewForm(int quantity = 2) => new()

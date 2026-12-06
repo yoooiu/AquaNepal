@@ -1,4 +1,5 @@
 using AquaNepal.Web.Data;
+using AquaNepal.Web.Models;
 using AquaNepal.Web.Models.Entities;
 using AquaNepal.Web.Models.ViewModels.Cart;
 using AquaNepal.Web.Models.ViewModels.Orders;
@@ -13,10 +14,12 @@ public class OrderService : IOrderService
     private const int MaxPageSize = 100;
 
     private readonly ApplicationDbContext _db;
+    private readonly OrderSettings _settings;
 
-    public OrderService(ApplicationDbContext db)
+    public OrderService(ApplicationDbContext db, Microsoft.Extensions.Options.IOptions<OrderSettings> settings)
     {
         _db = db;
+        _settings = settings.Value;
     }
 
     // -----------------------------------------------------------------------
@@ -63,7 +66,9 @@ public class OrderService : IOrderService
 
         var customer = await GetOrCreateCustomerAsync(phone.Comparison, phone.Display, form);
 
-        var total = product.Price * form.Quantity;
+        var subtotal = product.Price * form.Quantity;
+        var deliveryFee = form.Fulfilment == FulfilmentMethod.Delivery ? _settings.DeliveryFee : 0m;
+        var total = subtotal + deliveryFee;
 
         var order = new Order
         {
@@ -73,7 +78,9 @@ public class OrderService : IOrderService
             Fulfilment = form.Fulfilment,
             Address = form.Fulfilment == FulfilmentMethod.Delivery ? form.Address!.Trim() : null,
             Notes = Trimmed(form.Notes),
-            Total = total,
+            Total = subtotal,
+            DeliveryFee = deliveryFee,
+            PaymentMethod = form.PaymentMethod,
             CreatedAt = DateTime.UtcNow,
             Items =
             {
@@ -83,7 +90,7 @@ public class OrderService : IOrderService
                     ProductName = product.Name,
                     UnitPrice = product.Price,
                     Quantity = form.Quantity,
-                    LineTotal = total
+                    LineTotal = subtotal
                 }
             }
         };
@@ -106,8 +113,11 @@ public class OrderService : IOrderService
             CustomerName = customer.FullName,
             ProductName = product.Name,
             Quantity = form.Quantity,
+            Subtotal = subtotal,
+            DeliveryFee = deliveryFee,
             Total = total,
             Fulfilment = order.Fulfilment,
+            PaymentMethod = order.PaymentMethod,
             Address = order.Address
         });
     }
@@ -183,6 +193,10 @@ public class OrderService : IOrderService
 
         var customer = await GetOrCreateCustomerAsync(phone.Comparison, phone.Display, form);
 
+        var deliveryFee = form.Fulfilment == FulfilmentMethod.Delivery ? _settings.DeliveryFee : 0m;
+        var subtotal = total;
+        total += deliveryFee;
+
         var order = new Order
         {
             ReferenceNumber = await GenerateReferenceAsync(),
@@ -191,7 +205,9 @@ public class OrderService : IOrderService
             Fulfilment = form.Fulfilment,
             Address = form.Fulfilment == FulfilmentMethod.Delivery ? form.Address!.Trim() : null,
             Notes = Trimmed(form.Notes),
-            Total = total,
+            Total = subtotal,
+            DeliveryFee = deliveryFee,
+            PaymentMethod = form.PaymentMethod,
             CreatedAt = DateTime.UtcNow,
             Items = orderItems
         };
@@ -218,8 +234,11 @@ public class OrderService : IOrderService
                 ? firstName
                 : $"{orderItems.Count} products",
             Quantity = orderItems.Sum(item => item.Quantity),
+            Subtotal = subtotal,
+            DeliveryFee = deliveryFee,
             Total = total,
             Fulfilment = order.Fulfilment,
+            PaymentMethod = order.PaymentMethod,
             Address = order.Address
         });
     }
@@ -245,10 +264,73 @@ public class OrderService : IOrderService
             CustomerName = order.Customer!.FullName,
             ProductName = item.ProductName,
             Quantity = item.Quantity,
-            Total = order.Total,
+            Subtotal = order.Total,
+            DeliveryFee = order.DeliveryFee,
+            Total = order.Total + order.DeliveryFee,
             Fulfilment = order.Fulfilment,
+            PaymentMethod = order.PaymentMethod,
             Address = order.Address
         };
+    }
+
+    public async Task<TrackedOrderViewModel?> TrackAsync(string referenceNumber, string phoneNumber)
+    {
+        if (!PhoneNumberNormalizer.TryNormalize(phoneNumber, out var phone, out _))
+        {
+            return null;
+        }
+
+        var reference = referenceNumber.Trim();
+
+        return await _db.Orders
+            .AsNoTracking()
+            .Where(order => order.ReferenceNumber == reference &&
+                            order.Customer!.PhoneNormalized == phone.Comparison)
+            .Select(order => new TrackedOrderViewModel
+            {
+                ReferenceNumber = order.ReferenceNumber,
+                CustomerName = order.Customer!.FullName,
+                Status = order.Status,
+                Fulfilment = order.Fulfilment,
+                Address = order.Address,
+                PaymentMethod = order.PaymentMethod,
+                IsPaid = order.IsPaid,
+                Subtotal = order.Total,
+                DeliveryFee = order.DeliveryFee,
+                Total = order.Total + order.DeliveryFee,
+                CreatedAt = order.CreatedAt,
+                Items = order.Items
+                    .OrderBy(item => item.Id)
+                    .Select(item => new OrderItemViewModel
+                    {
+                        ProductName = item.ProductName,
+                        Quantity = item.Quantity,
+                        UnitPrice = item.UnitPrice,
+                        LineTotal = item.LineTotal
+                    })
+                    .ToList()
+            })
+            .FirstOrDefaultAsync();
+    }
+
+    public async Task<ServiceResult> SetPaidAsync(int id, bool isPaid)
+    {
+        var order = await _db.Orders.FirstOrDefaultAsync(entry => entry.Id == id);
+
+        if (order is null)
+        {
+            return ServiceResult.Fail("That order no longer exists.");
+        }
+
+        order.IsPaid = isPaid;
+        order.PaidAt = isPaid ? DateTime.UtcNow : null;
+        order.UpdatedAt = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync();
+
+        return ServiceResult.Ok(isPaid
+            ? $"Order {order.ReferenceNumber} is marked as paid."
+            : $"Order {order.ReferenceNumber} is marked as unpaid.");
     }
 
     // -----------------------------------------------------------------------
@@ -342,7 +424,12 @@ public class OrderService : IOrderService
                 Fulfilment = entry.Fulfilment,
                 Address = entry.Address,
                 Notes = entry.Notes,
-                Total = entry.Total,
+                Subtotal = entry.Total,
+                DeliveryFee = entry.DeliveryFee,
+                Total = entry.Total + entry.DeliveryFee,
+                PaymentMethod = entry.PaymentMethod,
+                IsPaid = entry.IsPaid,
+                PaidAt = entry.PaidAt,
                 CreatedAt = entry.CreatedAt,
                 UpdatedAt = entry.UpdatedAt,
                 Items = entry.Items

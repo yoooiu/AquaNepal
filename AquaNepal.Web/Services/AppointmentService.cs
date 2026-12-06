@@ -149,6 +149,10 @@ public class AppointmentService : IAppointmentService
                 ServiceDescription = appointment.Service.Description,
                 DurationMinutes = appointment.Service.DurationMinutes,
                 ServiceBasePrice = appointment.Service.BasePrice,
+                MaintenancePlanId = appointment.MaintenancePlanId,
+                MaintenancePlanTitle = appointment.MaintenancePlan != null
+                    ? appointment.MaintenancePlan.Title
+                    : null,
                 TechnicianId = appointment.TechnicianId,
                 TechnicianName = appointment.Technician != null
                     ? appointment.Technician.FullName
@@ -341,7 +345,7 @@ public class AppointmentService : IAppointmentService
     // Public booking
     // -----------------------------------------------------------------------
 
-    public async Task<PublicBookingFormViewModel> NewPublicFormAsync(string? serviceSlug = null)
+    public async Task<PublicBookingFormViewModel> NewPublicFormAsync(string? serviceSlug = null, int? planId = null)
     {
         var catalogue = await _db.Services
             .AsNoTracking()
@@ -367,6 +371,19 @@ public class AppointmentService : IAppointmentService
 
         // The slug comes from a public link, so an unknown, renamed or paused one
         // simply leaves the dropdown on its placeholder instead of failing the page.
+        var plan = planId is null
+            ? null
+            : await _db.MaintenancePlans
+                .AsNoTracking()
+                .FirstOrDefaultAsync(entry => entry.Id == planId);
+
+        if (plan is not null)
+        {
+            form.MaintenancePlanId = plan.Id;
+            form.MaintenancePlanTitle = plan.Title;
+            serviceSlug ??= "aquarium-maintenance";
+        }
+
         var slug = serviceSlug?.Trim();
 
         if (!string.IsNullOrEmpty(slug))
@@ -405,6 +422,10 @@ public class AppointmentService : IAppointmentService
             errors.Add("Choose one of the services we currently offer.");
         }
 
+        var plan = model.MaintenancePlanId is null
+            ? null
+            : await _db.MaintenancePlans.FirstOrDefaultAsync(entry => entry.Id == model.MaintenancePlanId);
+
         if (errors.Count > 0)
         {
             return BookingResult.Fail(errors);
@@ -440,6 +461,7 @@ public class AppointmentService : IAppointmentService
             ReferenceNumber = await GenerateReferenceAsync(Today()),
             Customer = customer,
             ServiceId = selectedService.Id,
+            MaintenancePlanId = plan?.Id,
             Status = AppointmentStatus.Pending,
             AquariumType = Trimmed(model.AquariumType),
             Requirements = Trimmed(model.Requirements),
@@ -455,6 +477,7 @@ public class AppointmentService : IAppointmentService
             ReferenceNumber = appointment.ReferenceNumber,
             CustomerName = customer.FullName,
             ServiceName = selectedService.Name,
+            MaintenancePlanTitle = plan?.Title,
             EstimatedCost = appointment.EstimatedCost
         });
     }
@@ -468,6 +491,9 @@ public class AppointmentService : IAppointmentService
                 ReferenceNumber = appointment.ReferenceNumber,
                 CustomerName = appointment.Customer!.FullName,
                 ServiceName = appointment.Service!.Name,
+                MaintenancePlanTitle = appointment.MaintenancePlan != null
+                    ? appointment.MaintenancePlan.Title
+                    : null,
                 EstimatedCost = appointment.EstimatedCost
             })
             .FirstOrDefaultAsync();

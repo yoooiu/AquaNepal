@@ -8,7 +8,7 @@ namespace AquaNepal.Web.Services;
 /// </summary>
 public interface IProductService
 {
-    Task<ShopPageViewModel> GetShopAsync(string? categorySlug);
+    Task<ShopPageViewModel> GetShopAsync(string? categorySlug, string? query = null);
 
     Task<ProductPageViewModel?> GetShopProductAsync(string slug, OrderFormViewModel? form = null);
 

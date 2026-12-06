@@ -1,6 +1,11 @@
 @model ShopPageViewModel
 @{
     ViewData["Title"] = "Aquarium Products";
+    var hasServerQuery = !string.IsNullOrWhiteSpace(Model.Query);
+    var clearSearchUrl = Url.Action(
+        "Products",
+        "Pages",
+        Model.SelectedCategorySlug is null ? null : new { category = Model.SelectedCategorySlug }) + "#products";
 }
 
 <partial name="_PageHeader" model="@(new PageHeaderViewModel(
@@ -12,20 +17,34 @@
     <div class="container">
         <h2 class="product-explore-title">Explore Our Products</h2>
         <p class="product-explore-lead">Search the shelf by name, category or description.</p>
-        <div class="product-search" role="search">
+        <form class="product-search" method="get" asp-controller="Pages" asp-action="Products"
+              asp-fragment="products" role="search">
+            @if (Model.SelectedCategorySlug is not null)
+            {
+                <input type="hidden" name="category" value="@Model.SelectedCategorySlug" />
+            }
             <i class="bi bi-search" aria-hidden="true"></i>
-            <input id="productSearch" class="form-control" type="search"
-                   placeholder="Search products by name..." aria-label="Search products by name"
-                   autocomplete="off" />
+            <input id="productSearch" name="q" value="@Model.Query" class="form-control" type="search"
+                   placeholder="Search products by name, category or keyword..."
+                   aria-label="Search products by name, category or keyword"
+                   autocomplete="off"
+                   data-server-query="@(hasServerQuery ? "true" : "false")"
+                   data-clear-url="@clearSearchUrl" />
             <button type="button" id="productSearchClear" class="product-search-clear"
-                    aria-label="Clear search" title="Clear search" hidden>
+                    aria-label="Clear search" title="Clear search" hidden="@(!hasServerQuery)">
                 <i class="bi bi-x-lg" aria-hidden="true"></i>
             </button>
-        </div>
+        </form>
+        <p id="productSearchStatus" class="product-search-status" aria-live="polite" hidden="@(!hasServerQuery)">
+            @if (hasServerQuery)
+            {
+                @($"Showing {Model.Products.Count} product(s) matching \"{Model.Query}\"")
+            }
+        </p>
     </div>
 </section>
 
-<section class="section section--categories">
+<section class="section section--categories@(hasServerQuery ? " d-none" : "")" data-product-categories>
     <div class="container">
         <div class="row g-4">
             @foreach (var category in Model.Categories)
@@ -97,17 +116,27 @@
         @if (Model.Products.Count == 0)
         {
             <div class="empty-state">
-                <i class="bi bi-box-seam" aria-hidden="true"></i>
-                <h3>Nothing on the shelf in this category yet</h3>
+                <i class="bi @(hasServerQuery ? "bi-search" : "bi-box-seam")" aria-hidden="true"></i>
+                <h3>@(hasServerQuery ? $"No products matched \"{Model.Query}\"" : "Nothing on the shelf in this category yet")</h3>
                 <p>
-                    Stock changes daily. Call or message us and we will tell you what has arrived, or
-                    book a showroom visit to see the range.
+                    @(hasServerQuery
+                        ? "Try a different keyword or clear the search to browse everything on the shelf."
+                        : "Stock changes daily. Call or message us and we will tell you what has arrived, or book a showroom visit to see the range.")
                 </p>
                 <div class="d-flex flex-wrap gap-3 justify-content-center">
-                    <a class="btn-aqua" asp-controller="Pages" asp-action="Contact">
+                    @if (hasServerQuery)
+                    {
+                        <a class="btn-aqua" href="@clearSearchUrl">
+                            <i class="bi bi-x-circle" aria-hidden="true"></i> Clear search
+                        </a>
+                    }
+                    <a class="@(hasServerQuery ? "btn-aqua-outline" : "btn-aqua")" asp-controller="Pages" asp-action="Contact">
                         <i class="bi bi-telephone" aria-hidden="true"></i> Ask about stock
                     </a>
-                    <a class="btn-aqua-outline" asp-controller="Pages" asp-action="BookAppointment">Book a visit</a>
+                    @if (!hasServerQuery)
+                    {
+                        <a class="btn-aqua-outline" asp-controller="Pages" asp-action="BookAppointment">Book a visit</a>
+                    }
                 </div>
             </div>
         }
@@ -145,9 +174,12 @@
                 }
             </div>
 
-            <p class="product-search-empty d-none" data-product-search-empty role="status">
-                No products found. Try another keyword, or clear the search.
-            </p>
+            <div class="product-search-empty d-none" data-product-search-empty role="status">
+                <span>No products found. Try another keyword, or clear the search.</span>
+                <button type="button" class="btn-aqua-outline btn-sm-aqua ms-2" data-product-search-reset>
+                    Clear search
+                </button>
+            </div>
 
             <div class="text-center mt-5">
                 <p class="muted mb-3">Looking for something not listed? The showroom carries more than the website shows.</p>

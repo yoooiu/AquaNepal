@@ -838,6 +838,17 @@ img {
     text-align: center;
 }
 
+.product-search-status {
+    margin: 12px auto 0;
+    font-size: .92rem;
+    color: var(--ink-500);
+    text-align: center;
+}
+
+.product-search-status[hidden] {
+    display: none;
+}
+
 /* The heading, search and filters sit closer together than the page's
    default section rhythm so the shelf is reachable sooner. */
 .section.section--categories {

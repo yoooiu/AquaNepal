@@ -291,4 +291,26 @@ public class ProductServiceTests
         Assert.Single(low.Products);
         Assert.Equal("tetra-flakes", low.Products[0].Slug);
     }
+
+    [Fact]
+    public async Task Shop_search_filters_by_name_category_and_description_case_insensitively()
+    {
+        var (db, service, category) = await CreateAsync();
+        using var _ = db;
+
+        await service.CreateAsync(NewProduct(category.Id, "Programmable LED, 90 cm", "programmable-led-90cm"));
+        await service.CreateAsync(NewProduct(category.Id, "Coral Reef Spot", "coral-reef-spot"));
+
+        var byNameAndDesc = await service.GetShopAsync(null, "  app 90  ");
+        var byCategory = await service.GetShopAsync(null, "LIGHTING");
+        var noMatch = await service.GetShopAsync(null, "canister");
+
+        Assert.Equal("app 90", byNameAndDesc.Query);
+        Assert.Single(byNameAndDesc.Products);
+        Assert.Equal("programmable-led-90cm", byNameAndDesc.Products[0].Slug);
+
+        Assert.Equal(2, byCategory.Products.Count);
+        Assert.Empty(noMatch.Products);
+        Assert.Equal("canister", noMatch.Query);
+    }
 }

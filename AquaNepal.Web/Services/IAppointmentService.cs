@@ -31,7 +31,7 @@ public interface IAppointmentService
     /// An empty public booking form. Passing a catalogue slug preselects that
     /// service, which is how a services page card pre-fills the booking page.
     /// </summary>
-    Task<PublicBookingFormViewModel> NewPublicFormAsync(string? serviceSlug = null);
+    Task<PublicBookingFormViewModel> NewPublicFormAsync(string? serviceSlug = null, int? planId = null);
 
     /// <summary>
     /// The slugs of the services that currently accept public bookings. Paused

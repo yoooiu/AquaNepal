@@ -22,6 +22,11 @@ public interface IOrderService
     Task<OrderDetailsViewModel?> GetDetailsAsync(int id);
 
     Task<ServiceResult> ChangeStatusAsync(int id, OrderStatus status, string? userId);
+
+    /// <summary>Public order lookup: the reference and the phone number must both match.</summary>
+    Task<TrackedOrderViewModel?> TrackAsync(string referenceNumber, string phoneNumber);
+
+    Task<ServiceResult> SetPaidAsync(int id, bool isPaid);
 }
 
 /// <summary>Outcome of a public order request.</summary>

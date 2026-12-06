@@ -58,6 +58,28 @@ public class ProductPageTests : IClassFixture<AquaNepalWebAppFactory>
     }
 
     [Fact]
+    public async Task The_products_page_renders_search_bar_and_filters_by_query()
+    {
+        using var client = _factory.CreateTestClient();
+
+        var allResponse = await client.GetAsync("/products");
+        Assert.Equal(HttpStatusCode.OK, allResponse.StatusCode);
+
+        var allHtml = await allResponse.Content.ReadAsStringAsync();
+        Assert.Contains("id=\"productSearch\"", allHtml);
+        Assert.Contains("data-search-text=", allHtml);
+        Assert.Contains("Neon Tetra", allHtml);
+
+        var filteredResponse = await client.GetAsync("/products?q=neon");
+        Assert.Equal(HttpStatusCode.OK, filteredResponse.StatusCode);
+
+        var filteredHtml = await filteredResponse.Content.ReadAsStringAsync();
+        Assert.Contains("value=\"neon\"", filteredHtml);
+        Assert.Contains("Neon Tetra", filteredHtml);
+        Assert.DoesNotContain("LED Planted Light 60cm", filteredHtml);
+    }
+
+    [Fact]
     public async Task An_order_request_is_stored_and_confirms_with_a_reference()
     {
         var product = await CreateProductAsync(
