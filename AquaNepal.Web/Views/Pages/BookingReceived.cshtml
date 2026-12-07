@@ -2,7 +2,9 @@
 @inject IOptions<SiteInfo> Site
 @{
     ViewData["Title"] = "Booking received";
+    ViewData["ConversionEvent"] = "booking_request";
     var site = Site.Value;
+    var bookingMessage = $"Hi AquariaNepal, my booking reference is {Model.ReferenceNumber} ({Model.ServiceName}). Could we agree a date and time?";
 }
 
 <partial name="_PageHeader" model="@(new PageHeaderViewModel(
@@ -52,7 +54,14 @@
                     </p>
 
                     <div class="d-flex flex-wrap gap-3 justify-content-center">
-                        <a class="btn-aqua" asp-controller="Home" asp-action="Index">
+                        @if (site.HasWhatsApp())
+                        {
+                            <a class="btn-aqua" href="@site.WhatsAppUrl(bookingMessage)"
+                               target="_blank" rel="noopener noreferrer">
+                                <i class="bi bi-whatsapp" aria-hidden="true"></i> Arrange the visit on WhatsApp
+                            </a>
+                        }
+                        <a class="btn-aqua-outline" asp-controller="Home" asp-action="Index">
                             <i class="bi bi-house" aria-hidden="true"></i> Back to home
                         </a>
                         <a class="btn-aqua-outline" href="tel:@site.Mobile.Replace(" ", string.Empty)">

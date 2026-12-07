@@ -244,6 +244,11 @@ public class OrderFormViewModel
     [Display(Name = "Phone number")]
     public string PhoneNumber { get; set; } = string.Empty;
 
+    [EmailAddress(ErrorMessage = "Enter a valid email address.")]
+    [StringLength(256)]
+    [Display(Name = "Email (for the confirmation)")]
+    public string? Email { get; set; }
+
     [Required(ErrorMessage = "Enter your city.")]
     [StringLength(80)]
     [Display(Name = "City")]

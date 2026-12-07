@@ -1,0 +1,16 @@
+@model AquaNepal.Web.Models.OrderSettings
+@{
+    var cities = Model.DeliveryCityList();
+}
+<p class="form-hint">
+    Delivery adds @ProductDisplay.Money(Model.DeliveryFee)@(Model.FreeDeliveryThreshold > 0 ? $" and is free on orders over {ProductDisplay.Money(Model.FreeDeliveryThreshold)}" : string.Empty).
+    Showroom pickup is always free.
+    @if (cities.Count > 0)
+    {
+        <span class="d-block">
+            <i class="bi bi-info-circle" aria-hidden="true"></i>
+            Delivery is currently available in @string.Join(", ", cities) only.
+            Choose showroom pickup if you are outside that area.
+        </span>
+    }
+</p>

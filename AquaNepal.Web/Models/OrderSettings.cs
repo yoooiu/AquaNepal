@@ -6,6 +6,48 @@ public class OrderSettings
 
     /// <summary>Flat delivery charge added to delivery orders, in NPR.</summary>
     public decimal DeliveryFee { get; set; } = 200m;
+
+    /// <summary>
+    /// Order value from which delivery is free, in NPR. Configured as
+    /// Orders:FreeDeliveryThreshold; 0 turns the offer off, so the flat fee
+    /// always applies.
+    /// </summary>
+    public decimal FreeDeliveryThreshold { get; set; } = 0m;
+
+    /// <summary>
+    /// Opt-in delivery area, as comma-separated city names in
+    /// Orders:DeliveryCities. Empty (the default) means delivery is offered to
+    /// every address, so leaving it unset never refuses an order. Delivery is
+    /// restricted only when the business fills this in.
+    /// </summary>
+    public string DeliveryCities { get; set; } = string.Empty;
+
+    public decimal DeliveryFeeFor(decimal subtotal) =>
+        FreeDeliveryThreshold > 0m && subtotal >= FreeDeliveryThreshold ? 0m : DeliveryFee;
+
+    public IReadOnlyList<string> DeliveryCityList() =>
+        DeliveryCities
+            .Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .ToList();
+
+    /// <summary>True when the address is inside the configured delivery area (or none is configured).</summary>
+    public bool DeliversTo(string? city)
+    {
+        var allowed = DeliveryCityList();
+
+        if (allowed.Count == 0)
+        {
+            return true;
+        }
+
+        if (string.IsNullOrWhiteSpace(city))
+        {
+            return false;
+        }
+
+        return allowed.Any(entry =>
+            string.Equals(entry, city.Trim(), StringComparison.OrdinalIgnoreCase));
+    }
 }
 
 public class EmailSettings

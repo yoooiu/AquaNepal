@@ -1,10 +1,57 @@
 @model ProductPageViewModel
 @inject IOptions<SiteInfo> Site
 @inject IOptions<AquaNepal.Web.Models.OrderSettings> OrderConfig
+@using System.Text.Json
 @{
     ViewData["Title"] = Model.Name;
     var site = Site.Value;
+    var orders = OrderConfig.Value;
+    var baseUrl = $"{Context.Request.Scheme}://{Context.Request.Host}";
+    if (!string.IsNullOrWhiteSpace(Model.ImagePath))
+    {
+        ViewData["OgImage"] = Model.ImagePath;
+    }
+
+    var productData = new Dictionary<string, object?>
+    {
+        ["@context"] = "https://schema.org",
+        ["@type"] = "Product",
+        ["name"] = Model.Name,
+        ["description"] = Model.Description,
+        ["sku"] = Model.Sku,
+        ["category"] = Model.CategoryName,
+        ["url"] = $"{baseUrl}/products/{Model.Slug}",
+        ["offers"] = new Dictionary<string, object?>
+        {
+            ["@type"] = "Offer",
+            ["price"] = Model.Price,
+            ["priceCurrency"] = "NPR",
+            ["availability"] = Model.InStock
+                ? "https://schema.org/InStock"
+                : "https://schema.org/OutOfStock",
+            ["url"] = $"{baseUrl}/products/{Model.Slug}"
+        }
+    };
+
+    if (!string.IsNullOrWhiteSpace(Model.ImagePath))
+    {
+        productData["image"] = baseUrl + Model.ImagePath;
+    }
+
+    if (Model.Reviews.Count > 0)
+    {
+        productData["aggregateRating"] = new Dictionary<string, object?>
+        {
+            ["@type"] = "AggregateRating",
+            ["ratingValue"] = Model.AverageRating,
+            ["reviewCount"] = Model.Reviews.Count
+        };
+    }
+
+    var productJson = JsonSerializer.Serialize(productData);
 }
+
+<script type="application/ld+json">@Html.Raw(productJson)</script>
 
 <partial name="_PageHeader" model="@(new PageHeaderViewModel(
     Model.Name,
@@ -124,6 +171,12 @@
                                 <input asp-for="Order.City" class="form-control" />
                                 <span asp-validation-for="Order.City" class="text-danger small"></span>
                             </div>
+                            <div class="col-12">
+                                <label asp-for="Order.Email" class="form-label"></label>
+                                <input asp-for="Order.Email" class="form-control" type="email"
+                                       placeholder="Optional — we email the written confirmation" />
+                                <span asp-validation-for="Order.Email" class="text-danger small"></span>
+                            </div>
                             <div class="col-md-6">
                                 <label asp-for="Order.Quantity" class="form-label"></label>
                                 <input asp-for="Order.Quantity" class="form-control" inputmode="numeric" min="1" max="@Math.Max(1, Model.StockQuantity)" />
@@ -142,7 +195,7 @@
                                 <label asp-for="Order.Address" class="form-label"></label>
                                 <input asp-for="Order.Address" class="form-control" placeholder="Only needed for delivery" />
                                 <span asp-validation-for="Order.Address" class="text-danger small"></span>
-                                <p class="form-hint">Delivery adds @ProductDisplay.Money(OrderConfig.Value.DeliveryFee); pickup is free.</p>
+                                <partial name="_DeliveryHint" model="orders" />
                             </div>
                             <div class="col-12">
                                 <label asp-for="Order.PaymentMethod" class="form-label"></label>

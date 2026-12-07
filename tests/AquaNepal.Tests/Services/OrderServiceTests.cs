@@ -18,7 +18,8 @@ namespace AquaNepal.Tests.Services;
 public class OrderServiceTests
 {
     private static async Task<(ApplicationDbContext Db, OrderService Service, Product Product)> CreateAsync(
-        int stock = 5)
+        int stock = 5,
+        OrderSettings? settings = null)
     {
         var connection = new SqliteConnection("Filename=:memory:");
         connection.Open();
@@ -57,7 +58,7 @@ public class OrderServiceTests
         db.Products.Add(product);
         await db.SaveChangesAsync();
 
-        return (db, new OrderService(db, Options.Create(new OrderSettings())), product);
+        return (db, new OrderService(db, Options.Create(settings ?? new OrderSettings())), product);
     }
 
     private static OrderFormViewModel NewForm(int quantity = 2) => new()
@@ -68,6 +69,15 @@ public class OrderServiceTests
         Fulfilment = FulfilmentMethod.Pickup,
         Quantity = quantity
     };
+
+    private static OrderFormViewModel DeliveryForm(string city, int quantity = 1)
+    {
+        var form = NewForm(quantity);
+        form.Fulfilment = FulfilmentMethod.Delivery;
+        form.Address = "Jhamsikhel, Lalitpur";
+        form.City = city;
+        return form;
+    }
 
     [Fact]
     public async Task Placing_an_order_stores_a_pending_request_without_moving_stock()
@@ -296,5 +306,133 @@ public class OrderServiceTests
         Assert.Equal(2, (await db.Products.SingleAsync()).StockQuantity);
         Assert.Equal(1, await db.StockMovements.CountAsync());
         Assert.True(OrderStatusRules.HoldsStock(OrderStatus.Completed));
+    }
+
+    // -----------------------------------------------------------------------
+    // Delivery rules: the free-delivery threshold and the optional area
+    // -----------------------------------------------------------------------
+
+    [Fact]
+    public async Task Delivery_is_charged_below_the_free_delivery_threshold()
+    {
+        // The test product costs 7,500, so one unit is below the 15,000 threshold.
+        var (db, service, product) = await CreateAsync(settings: new OrderSettings
+        {
+            DeliveryFee = 200m,
+            FreeDeliveryThreshold = 15000m
+        });
+        using var _ = db;
+
+        var result = await service.PlaceOrderAsync(product.Slug, DeliveryForm("Kathmandu"));
+
+        Assert.True(result.Succeeded, string.Join("; ", result.Errors));
+        Assert.Equal(200m, result.Order!.DeliveryFee);
+        Assert.Equal(7700m, result.Order.Total);
+
+        var stored = await db.Orders.SingleAsync();
+        Assert.Equal(200m, stored.DeliveryFee);
+    }
+
+    [Fact]
+    public async Task Delivery_is_free_exactly_at_the_free_delivery_threshold()
+    {
+        // Two units cost 15,000, the same as the threshold.
+        var (db, service, product) = await CreateAsync(settings: new OrderSettings
+        {
+            DeliveryFee = 200m,
+            FreeDeliveryThreshold = 15000m
+        });
+        using var _ = db;
+
+        var result = await service.PlaceOrderAsync(product.Slug, DeliveryForm("Kathmandu", quantity: 2));
+
+        Assert.True(result.Succeeded, string.Join("; ", result.Errors));
+        Assert.Equal(0m, result.Order!.DeliveryFee);
+        Assert.Equal(15000m, result.Order.Total);
+        Assert.Equal(0m, (await db.Orders.SingleAsync()).DeliveryFee);
+    }
+
+    [Fact]
+    public async Task Delivery_is_free_above_the_free_delivery_threshold()
+    {
+        // Three units cost 22,500, which is over the threshold.
+        var (db, service, product) = await CreateAsync(settings: new OrderSettings
+        {
+            DeliveryFee = 200m,
+            FreeDeliveryThreshold = 15000m
+        });
+        using var _ = db;
+
+        var result = await service.PlaceOrderAsync(product.Slug, DeliveryForm("Kathmandu", quantity: 3));
+
+        Assert.True(result.Succeeded, string.Join("; ", result.Errors));
+        Assert.Equal(0m, result.Order!.DeliveryFee);
+        Assert.Equal(22500m, result.Order.Total);
+    }
+
+    [Fact]
+    public async Task A_cart_order_uses_the_same_free_delivery_threshold()
+    {
+        var (db, service, product) = await CreateAsync(settings: new OrderSettings
+        {
+            DeliveryFee = 200m,
+            FreeDeliveryThreshold = 15000m
+        });
+        using var _ = db;
+
+        var result = await service.PlaceOrderFromCartAsync(
+            DeliveryForm("Kathmandu", quantity: 2),
+            new[] { new CartLine { ProductId = product.Id, Quantity = 2 } });
+
+        Assert.True(result.Succeeded, string.Join("; ", result.Errors));
+        Assert.Equal(0m, result.Order!.DeliveryFee);
+        Assert.Equal(0m, (await db.Orders.SingleAsync()).DeliveryFee);
+    }
+
+    [Fact]
+    public async Task An_empty_delivery_area_accepts_delivery_anywhere()
+    {
+        // DeliveryCities is empty by default, so an address far outside the
+        // valley is still accepted.
+        var (db, service, product) = await CreateAsync();
+        using var _ = db;
+
+        var result = await service.PlaceOrderAsync(product.Slug, DeliveryForm("Pokhara"));
+
+        Assert.True(result.Succeeded, string.Join("; ", result.Errors));
+        Assert.Equal("Pokhara", (await db.Customers.SingleAsync()).City);
+        Assert.Equal(1, await db.Orders.CountAsync());
+    }
+
+    [Fact]
+    public async Task A_configured_delivery_area_rejects_a_city_outside_it()
+    {
+        var (db, service, product) = await CreateAsync(settings: new OrderSettings
+        {
+            DeliveryCities = "Kathmandu, Lalitpur"
+        });
+        using var _ = db;
+
+        var result = await service.PlaceOrderAsync(product.Slug, DeliveryForm("Pokhara"));
+
+        Assert.False(result.Succeeded);
+        Assert.Contains("Kathmandu", string.Join(" ", result.Errors));
+        Assert.Empty(await db.Orders.ToListAsync());
+    }
+
+    [Fact]
+    public async Task A_configured_delivery_area_still_accepts_a_listed_city()
+    {
+        var (db, service, product) = await CreateAsync(settings: new OrderSettings
+        {
+            DeliveryCities = "Kathmandu, Lalitpur",
+            DeliveryFee = 200m
+        });
+        using var _ = db;
+
+        var result = await service.PlaceOrderAsync(product.Slug, DeliveryForm("lalitpur"));
+
+        Assert.True(result.Succeeded, string.Join("; ", result.Errors));
+        Assert.Equal(200m, result.Order!.DeliveryFee);
     }
 }

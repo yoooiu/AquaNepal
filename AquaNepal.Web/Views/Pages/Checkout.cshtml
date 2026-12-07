@@ -49,6 +49,12 @@
                                 <span asp-validation-for="Order.City" class="text-danger small"></span>
                             </div>
                             <div class="col-12">
+                                <label asp-for="Order.Email" class="form-label"></label>
+                                <input asp-for="Order.Email" class="form-control" type="email"
+                                       placeholder="Optional — we email the written confirmation" />
+                                <span asp-validation-for="Order.Email" class="text-danger small"></span>
+                            </div>
+                            <div class="col-12">
                                 <label asp-for="Order.Fulfilment" class="form-label"></label>
                                 <select asp-for="Order.Fulfilment" class="form-select">
                                     @foreach (var method in Enum.GetValues<FulfilmentMethod>())
@@ -61,7 +67,7 @@
                                 <label asp-for="Order.Address" class="form-label"></label>
                                 <input asp-for="Order.Address" class="form-control" placeholder="Only needed for delivery" />
                                 <span asp-validation-for="Order.Address" class="text-danger small"></span>
-                                <p class="form-hint">Delivery adds @ProductDisplay.Money(OrderConfig.Value.DeliveryFee); pickup is free.</p>
+                                <partial name="_DeliveryHint" model="OrderConfig.Value" />
                             </div>
                             <div class="col-12">
                                 <label asp-for="Order.PaymentMethod" class="form-label"></label>
@@ -105,15 +111,22 @@
                         <strong>Subtotal</strong>
                         <strong>@ProductDisplay.Money(Model.Cart.Subtotal)</strong>
                     </div>
+                    @{
+                        var summaryDeliveryFee = OrderConfig.Value.DeliveryFeeFor(Model.Cart.Subtotal);
+                    }
                     <div class="d-flex justify-content-between mt-2">
                         <span>Delivery fee (if chosen)</span>
-                        <span>@ProductDisplay.Money(OrderConfig.Value.DeliveryFee)</span>
+                        <span>@(summaryDeliveryFee == 0m ? "Free" : ProductDisplay.Money(summaryDeliveryFee))</span>
                     </div>
                     <div class="d-flex justify-content-between mt-2">
                         <strong>Items total</strong>
                         <strong>@ProductDisplay.Money(Model.Cart.Total)</strong>
                     </div>
-                    <p class="form-hint mt-2 mb-0">The delivery fee is added when you choose delivery; pickup is free.</p>
+                    <p class="form-hint mt-2 mb-0">
+                        @(summaryDeliveryFee == 0m
+                            ? "Delivery is free on this order; pickup is always free."
+                            : "The delivery fee is added when you choose delivery; pickup is free.")
+                    </p>
                 </div>
             </div>
         </div>

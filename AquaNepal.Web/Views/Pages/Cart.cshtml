@@ -1,4 +1,5 @@
 @model CartViewModel
+@inject IOptions<AquaNepal.Web.Models.OrderSettings> OrderConfig
 @{
     ViewData["Title"] = "Your cart";
 }
@@ -36,6 +37,20 @@
         }
         else
         {
+            var freeDeliveryThreshold = OrderConfig.Value.FreeDeliveryThreshold;
+            var remainingForFreeDelivery = freeDeliveryThreshold - Model.Subtotal;
+
+            if (freeDeliveryThreshold > 0 && remainingForFreeDelivery > 0)
+            {
+                <div class="alert-aqua mb-3 d-flex align-items-center gap-2" role="status">
+                    <i class="bi bi-truck" aria-hidden="true"></i>
+                    <span>
+                        Add <strong>@ProductDisplay.Money(remainingForFreeDelivery)</strong> more to your cart
+                        to get free delivery.
+                    </span>
+                </div>
+            }
+
             <div class="table-responsive">
                 <table class="admin-table">
                     <thead>

@@ -270,8 +270,69 @@ dotnet test AquaNepal.slnx
 | `Services/ServiceCatalogueServiceTests` | Catalogue rules: trimmed values, unique slugs, updating a service, pausing removes it from booking options, search |
 | `Services/AppointmentServiceTests` | Booking rules: end time from duration, overlapping technician slots rejected, back-to-back and other-technician slots allowed, cancelled slots reusable, past dates and paused services rejected, status life cycle, completed bookings locked, filtering, public booking customer reuse |
 | `Integration/AppointmentBookingTests` | Appointment HTTP flows: anonymous redirect, book + confirm, conflict error, public request and confirmation page, invalid public form, technician may open appointments but not the service catalogue |
+| `Integration/PublicFormProtectionTests` | Public write forms: every form renders its honeypot, honeypot-filled order/checkout/booking/quote/feedback/review posts are dropped before storage, and the shared per-IP limit answers `429` after ten submissions a minute |
 
 Integration tests host the real pipeline (routing, Identity, authorization, antiforgery, Razor views)
 through `WebApplicationFactory<Program>` with the EF Core provider swapped to an in-memory SQLite
 database, so `dotnet test` never touches the SQL Server development database. The switch is controlled
 by `Database:ApplyMigrationsOnStartup`, which the test host sets to `false`.
+
+---
+
+## 8. Order and delivery settings
+
+The shop's delivery rules live in the `Orders` section of
+`AquaNepal.Web/appsettings.json`. That file is kept as **strict JSON — no comments** — so
+editors, `jq` and deployment tooling can always parse it; the explanation lives here
+instead.
+
+| Key | Default | What it does |
+| --- | --- | --- |
+| `Orders:DeliveryFee` | `200` | Flat charge, in NPR, added to delivery orders. Pickup always costs nothing. |
+| `Orders:FreeDeliveryThreshold` | `5000` | Delivery is free from this order value upward. |
+| `Orders:DeliveryCities` | `""` (empty) | Opt-in delivery area. Empty means delivery is offered everywhere. |
+
+### Changing the free-delivery threshold
+
+`FreeDeliveryThreshold` is compared against the item subtotal (before the delivery fee), so
+a subtotal **greater than or equal to** the threshold is delivered free. Set it to `0` to
+switch the offer off, in which case `DeliveryFee` is always charged. Values are read at
+startup, so recycle the app after editing.
+
+One setting drives three places, which all read the same value:
+
+- the product and checkout pages, which show "Delivery adds NPR 200 and is free on orders
+  over NPR 5,000" (`Views/Shared/_DeliveryHint.cshtml`);
+- the cart page, which nudges "Add NPR X more to your cart to get free delivery" and hides
+  that line when the threshold is `0` or already met;
+- the checkout summary, which shows `Free` instead of the fee once the cart qualifies.
+
+Orders keep the fee they were quoted at checkout, so changing the threshold only affects
+new orders.
+
+### Configuring the delivery area (optional)
+
+`DeliveryCities` takes comma-separated city names. It is **empty by default, which means
+delivery is offered everywhere** — leaving it unset never refuses an order. Fill it in only
+when the business actually restricts delivery:
+
+```json
+"DeliveryCities": "Kathmandu, Lalitpur"
+```
+
+A filled-in list makes both order paths (single product and cart checkout) refuse a
+delivery order whose `City` is not on it, and the product and checkout pages then list the
+covered cities under the address field. Matching is case-insensitive and exact after
+trimming, so "kathmandu" matches "Kathmandu" but an abbreviation such as "KTM" does not.
+Pickup orders are never affected. Set the value back to `""` to accept every address
+again.
+
+Environment variables override the file, so a rule can be tried without editing JSON:
+
+```bash
+Orders__DeliveryCities="Kathmandu, Lalitpur" dotnet run --project AquaNepal.Web
+```
+
+Order and delivery rules are covered by `Services/OrderServiceTests` (threshold at, above
+and below the boundary; empty area accepts any city; a filled-in area rejects and accepts
+accordingly).

@@ -28,6 +28,15 @@ public interface IAppointmentService
     Task<BookingConfirmationViewModel?> GetConfirmationAsync(string referenceNumber);
 
     /// <summary>
+    /// A booking looked up by the reference and the phone number on it, so a
+    /// visitor can check or cancel their own visit without an account.
+    /// </summary>
+    Task<PublicBookingViewModel?> GetPublicBookingAsync(string referenceNumber, string phoneNumber);
+
+    /// <summary>Cancels a booking the customer owns, while it can still be cancelled.</summary>
+    Task<ServiceResult> CancelPublicBookingAsync(string referenceNumber, string phoneNumber);
+
+    /// <summary>
     /// An empty public booking form. Passing a catalogue slug preselects that
     /// service, which is how a services page card pre-fills the booking page.
     /// </summary>

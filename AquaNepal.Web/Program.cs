@@ -81,13 +81,16 @@ builder.Services.AddScoped<IQuoteService, QuoteService>();
 builder.Services.AddScoped<IStockAlertService, StockAlertService>();
 builder.Services.AddScoped<IInventoryCsvService, InventoryCsvService>();
 builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.Configure<SiteInfo>(builder.Configuration.GetSection(SiteInfo.SectionName));
 builder.Services.Configure<OrderSettings>(builder.Configuration.GetSection(OrderSettings.SectionName));
 builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection(EmailSettings.SectionName));
+builder.Services.Configure<AnalyticsSettings>(builder.Configuration.GetSection(AnalyticsSettings.SectionName));
 
 // Public forms are throttled per address so a bot cannot hammer login or the
-// order/booking endpoints. The limits are deliberately generous for real users.
+// order/booking endpoints. All public write forms (order, checkout, booking,
+// quote, feedback, review, stock alert) share the "public-forms" policy.
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -100,11 +103,14 @@ builder.Services.AddRateLimiter(options =>
             Window = TimeSpan.FromMinutes(1)
         }));
 
+    // Ten submissions a minute from one address is far more than any real
+    // visitor needs, yet it keeps a script to a trickle rather than letting it
+    // fill the order, booking and quote queues.
     options.AddPolicy("public-forms", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions
         {
-            PermitLimit = 40,
+            PermitLimit = 10,
             Window = TimeSpan.FromMinutes(1)
         }));
 });

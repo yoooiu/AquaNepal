@@ -1,17 +1,65 @@
 @inject IOptions<SiteInfo> Site
+@inject IOptions<AnalyticsSettings> Analytics
+@using System.Text.Json
 @{
     var site = Site.Value;
+    var analytics = Analytics.Value;
     var pageTitle = ViewData["Title"] as string;
     var description = ViewData["Description"] as string ?? site.Tagline;
     var whatsAppUrl = site.WhatsAppUrl("Hi AquariaNepal, I would like to know more about your aquariums and services.");
+    var baseUrl = $"{Context.Request.Scheme}://{Context.Request.Host}";
+    var canonical = baseUrl + Context.Request.Path;
+    var socialImage = baseUrl + ViewData["OgImage"]?.ToString();
+    if (ViewData["OgImage"] is null)
+    {
+        socialImage = baseUrl + "/images/showroom.jpg";
+    }
+    var fullTitle = string.IsNullOrWhiteSpace(pageTitle) ? $"{site.Name} — {site.Tagline}" : $"{pageTitle} | {site.Name}";
+
+    var localBusiness = JsonSerializer.Serialize(new Dictionary<string, object?>
+    {
+        ["@context"] = "https://schema.org",
+        ["@type"] = "PetStore",
+        ["name"] = site.Name,
+        ["description"] = site.Tagline,
+        ["url"] = baseUrl + "/",
+        ["telephone"] = site.Mobile,
+        ["email"] = site.Email,
+        ["image"] = socialImage,
+        ["priceRange"] = "NPR",
+        ["address"] = new Dictionary<string, object?>
+        {
+            ["@type"] = "PostalAddress",
+            ["streetAddress"] = site.Address,
+            ["addressLocality"] = "Kathmandu",
+            ["addressCountry"] = "NP"
+        },
+        ["areaServed"] = site.ServiceArea,
+        ["sameAs"] = site.SocialLinks().Select(link => link.Url).ToArray()
+    });
 }
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>@(string.IsNullOrWhiteSpace(pageTitle) ? $"{site.Name} — {site.Tagline}" : $"{pageTitle} | {site.Name}")</title>
+    <title>@fullTitle</title>
     <meta name="description" content="@description" />
+    <link rel="canonical" href="@canonical" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="@site.Name" />
+    <meta property="og:title" content="@fullTitle" />
+    <meta property="og:description" content="@description" />
+    <meta property="og:url" content="@canonical" />
+    <meta property="og:image" content="@socialImage" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="@fullTitle" />
+    <meta name="twitter:description" content="@description" />
+    <meta name="twitter:image" content="@socialImage" />
+
+    <script type="application/ld+json">@Html.Raw(localBusiness)</script>
+
     <link rel="icon" href="~/favicon.ico" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.css" />
@@ -36,6 +84,30 @@
             <i class="bi bi-whatsapp" aria-hidden="true"></i>
             <span class="whatsapp-fab-label">WhatsApp us</span>
         </a>
+    }
+
+    @if (analytics.HasGoogleTag())
+    {
+        <script async src="https://www.googletagmanager.com/gtag/js?id=@analytics.GoogleTagId"></script>
+        <script>
+            window.dataLayer = window.dataLayer || [];
+            function gtag() { dataLayer.push(arguments); }
+            gtag('js', new Date());
+            gtag('config', '@analytics.GoogleTagId');
+            @if (ViewData["ConversionEvent"] is string conversion)
+            {
+                @:gtag('event', '@conversion');
+            }
+        </script>
+    }
+    else if (analytics.HasPlausible())
+    {
+        <script defer data-domain="@analytics.PlausibleDomain"
+                src="https://plausible.io/js/script.js"></script>
+        @if (ViewData["ConversionEvent"] is string plausibleEvent)
+        {
+            <script>window.plausible = window.plausible || function () { (window.plausible.q = window.plausible.q || []).push(arguments) }; plausible('@plausibleEvent');</script>
+        }
     }
 
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>

@@ -28,6 +28,7 @@ public class PagesController : Controller
     private readonly IContentService _managedContent;
     private readonly IStockAlertService _stockAlerts;
     private readonly IQuoteService _quotes;
+    private readonly INotificationService _notifications;
 
     public PagesController(
         IPublicContentService content,
@@ -39,7 +40,8 @@ public class PagesController : Controller
         ICartService cart,
         IContentService managedContent,
         IStockAlertService stockAlerts,
-        IQuoteService quotes)
+        IQuoteService quotes,
+        INotificationService notifications)
     {
         _content = content;
         _appointments = appointments;
@@ -51,6 +53,7 @@ public class PagesController : Controller
         _managedContent = managedContent;
         _stockAlerts = stockAlerts;
         _quotes = quotes;
+        _notifications = notifications;
     }
 
     public IActionResult About() => View();
@@ -169,6 +172,8 @@ public class PagesController : Controller
 
             return await RedisplayProductAsync(slug, form);
         }
+
+        await _notifications.SendOrderConfirmationAsync(result.Order!, form.Email);
 
         return RedirectToAction(nameof(OrderReceived),
             new { reference = result.Order!.ReferenceNumber });
@@ -373,6 +378,9 @@ public class PagesController : Controller
         }
 
         await _cart.ClearAsync();
+
+        await _notifications.SendOrderConfirmationAsync(result.Order!, model.Order.Email);
+
         return RedirectToAction(nameof(OrderReceived),
             new { reference = result.Order!.ReferenceNumber });
     }
@@ -421,6 +429,8 @@ public class PagesController : Controller
             model.MaintenancePlanTitle = fresh.MaintenancePlanTitle;
             return View(model);
         }
+
+        await _notifications.SendBookingConfirmationAsync(result.Confirmation!, model.Email);
 
         return RedirectToAction(nameof(BookingReceived),
             new { reference = result.Confirmation!.ReferenceNumber });
@@ -475,6 +485,109 @@ public class PagesController : Controller
 
         TempData["Success"] = result.Message;
         return RedirectToAction(nameof(Feedback));
+    }
+
+    /// <summary>
+    /// Every approved product review and every published piece of feedback in
+    /// one place, so the marketing pages point at a real record of work.
+    /// </summary>
+    [HttpGet("reviews")]
+    public async Task<IActionResult> Reviews()
+    {
+        var reviews = await _managedContent.GetReviewsForAdminAsync(true);
+        var testimonials = await _feedback.GetPublishedTestimonialsAsync(24);
+
+        return View(new ReviewsPageViewModel
+        {
+            ProductReviews = reviews.Select(review => new PublicReviewViewModel
+            {
+                Name = review.Name,
+                Rating = review.Rating,
+                Comment = review.Comment,
+                CreatedAt = review.CreatedAt,
+                ProductName = review.ProductName,
+                ProductSlug = review.ProductSlug
+            }).ToList(),
+            Testimonials = testimonials
+        });
+    }
+
+    [HttpGet("manage-booking")]
+    public async Task<IActionResult> ManageBooking(string? reference, string? phoneNumber)
+    {
+        var model = new ManageBookingViewModel
+        {
+            Reference = reference?.Trim() ?? string.Empty,
+            PhoneNumber = phoneNumber?.Trim() ?? string.Empty
+        };
+
+        if (!string.IsNullOrWhiteSpace(model.Reference) &&
+            !string.IsNullOrWhiteSpace(model.PhoneNumber))
+        {
+            model.Searched = true;
+            model.Booking = await _appointments.GetPublicBookingAsync(
+                model.Reference, model.PhoneNumber);
+        }
+
+        return View(model);
+    }
+
+    [HttpPost("manage-booking/cancel")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CancelBooking(string reference, string phoneNumber)
+    {
+        var result = await _appointments.CancelPublicBookingAsync(reference, phoneNumber);
+        TempData[result.Succeeded ? "Success" : "Error"] = result.Message;
+
+        return RedirectToAction(nameof(ManageBooking), new { reference, phoneNumber });
+    }
+
+    /// <summary>
+    /// A calendar file for a scheduled visit, so the customer can add it to
+    /// their own calendar without copying the details by hand.
+    /// </summary>
+    [HttpGet("manage-booking/{reference}.ics")]
+    public async Task<IActionResult> BookingCalendar(string reference, string phoneNumber)
+    {
+        var booking = await _appointments.GetPublicBookingAsync(reference, phoneNumber);
+
+        if (booking is null || booking.AppointmentDate is null || booking.StartTime is null)
+        {
+            TempData["Error"] = "That booking is not scheduled yet, so there is nothing to add to a calendar.";
+            return RedirectToAction(nameof(ManageBooking), new { reference, phoneNumber });
+        }
+
+        var start = booking.AppointmentDate.Value.ToDateTime(TimeOnly.FromTimeSpan(booking.StartTime.Value));
+        var end = booking.EndTime is { } endTime
+            ? booking.AppointmentDate.Value.ToDateTime(TimeOnly.FromTimeSpan(endTime))
+            : start.AddHours(1);
+
+        string Stamp(DateTime value) => value.ToString("yyyyMMdd'T'HHmmss");
+
+        var lines = new[]
+        {
+            "BEGIN:VCALENDAR",
+            "VERSION:2.0",
+            "PRODID:-//AquariaNepal//Booking//EN",
+            "CALSCALE:GREGORIAN",
+            "METHOD:PUBLISH",
+            "BEGIN:VEVENT",
+            $"UID:{booking.ReferenceNumber}@aquanepal.com",
+            $"DTSTAMP:{Stamp(DateTime.Now)}Z",
+            $"DTSTART:{Stamp(start)}",
+            $"DTEND:{Stamp(end)}",
+            $"SUMMARY:{booking.ServiceName} — AquariaNepal",
+            $"DESCRIPTION:Booking {booking.ReferenceNumber} for {booking.CustomerName}. " +
+            "Call +977 9701222668 if anything changes.",
+            "LOCATION:AquariaNepal showroom or your address, as agreed",
+            "END:VEVENT",
+            "END:VCALENDAR"
+        };
+
+        var content = string.Join("\r\n", lines) + "\r\n";
+
+        return File(System.Text.Encoding.UTF8.GetBytes(content),
+            "text/calendar", $"aquarianepal-{booking.ReferenceNumber}.ics");
     }
 
     public IActionResult Contact() => View();

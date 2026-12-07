@@ -1,0 +1,105 @@
+@model ReviewsPageViewModel
+@inject IOptions<SiteInfo> Site
+@{
+    ViewData["Title"] = "Customer reviews";
+    ViewData["Description"] = "Approved reviews and feedback from AquariaNepal customers across the Kathmandu Valley.";
+    var site = Site.Value;
+}
+
+<partial name="_PageHeader" model="@(new PageHeaderViewModel(
+    "What our customers say",
+    "Every review below was left by a customer and approved by our team before it went up.",
+    "Reviews"))" />
+
+<section class="section">
+    <div class="container">
+        @if (Model.TotalCount == 0)
+        {
+            <div class="empty-state">
+                <i class="bi bi-chat-square-quote" aria-hidden="true"></i>
+                <h3>No reviews published yet</h3>
+                <p>Worked with us? Your feedback helps the next aquarium owner decide.</p>
+                <a class="btn-aqua" asp-controller="Pages" asp-action="Feedback">
+                    <i class="bi bi-chat-square-heart" aria-hidden="true"></i> Leave feedback
+                </a>
+            </div>
+        }
+        else
+        {
+            <div class="section-head section-head--center">
+                <span class="eyebrow">@Model.TotalCount review(s)</span>
+                <h2 class="section-title">@Model.AverageRating out of 5 on average</h2>
+                <div class="stars mb-3" aria-label="@Model.AverageRating out of 5 stars">
+                    @for (var star = 1; star <= 5; star++)
+                    {
+                        <i class="bi @(star <= Math.Round(Model.AverageRating) ? "bi-star-fill" : "bi-star")" aria-hidden="true"></i>
+                    }
+                </div>
+            </div>
+
+            @if (Model.ProductReviews.Count > 0)
+            {
+                <div class="row g-4">
+                    @foreach (var review in Model.ProductReviews)
+                    {
+                        <div class="col-md-6 col-lg-4">
+                            <div class="aqua-card h-100">
+                                <div class="stars mb-2" aria-label="@review.Rating out of 5 stars">
+                                    @for (var star = 0; star < review.Rating; star++)
+                                    {
+                                        <i class="bi bi-star-fill" aria-hidden="true"></i>
+                                    }
+                                </div>
+                                <p class="mb-3">@review.Comment</p>
+                                <p class="muted mb-1" style="font-size:.85rem;">
+                                    @review.Name &middot; @review.CreatedAt.ToLocalTime().ToString("d MMM yyyy")
+                                </p>
+                                <a class="link-arrow" style="font-size:.85rem;"
+                                   asp-controller="Pages" asp-action="Product" asp-route-slug="@review.ProductSlug">
+                                    @review.ProductName <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                                </a>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+
+            @if (Model.Testimonials.Count > 0)
+            {
+                <div class="row g-4 mt-2">
+                    @foreach (var testimonial in Model.Testimonials)
+                    {
+                        <div class="col-md-6 col-lg-4">
+                            <article class="testimonial-card h-100">
+                                <div class="stars" aria-label="@testimonial.Rating out of 5 stars">
+                                    @for (var star = 0; star < testimonial.Rating; star++)
+                                    {
+                                        <i class="bi bi-star-fill" aria-hidden="true"></i>
+                                    }
+                                </div>
+                                <p class="testimonial-quote">&ldquo;@testimonial.Quote&rdquo;</p>
+                                <div class="testimonial-person">
+                                    <strong>@testimonial.CustomerName</strong>
+                                    <span>@testimonial.Location</span>
+                                </div>
+                            </article>
+                        </div>
+                    }
+                </div>
+            }
+
+            <div class="aqua-card mt-5 text-center">
+                <h3 class="mb-2">Bought something from us?</h3>
+                <p class="muted mb-3">Leave a review and we will publish it after a quick check.</p>
+                <div class="d-flex flex-wrap gap-3 justify-content-center">
+                    <a class="btn-aqua" asp-controller="Pages" asp-action="Products">
+                        <i class="bi bi-box-seam" aria-hidden="true"></i> Leave a product review
+                    </a>
+                    <a class="btn-aqua-outline" asp-controller="Pages" asp-action="Feedback">
+                        <i class="bi bi-chat-square-heart" aria-hidden="true"></i> Leave feedback
+                    </a>
+                </div>
+            </div>
+        }
+    </div>
+</section>

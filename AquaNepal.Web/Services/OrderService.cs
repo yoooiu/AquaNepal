@@ -54,10 +54,7 @@ public class OrderService : IOrderService
                 : $"Only {product.StockQuantity} unit(s) of {product.Name} are available.");
         }
 
-        if (form.Fulfilment == FulfilmentMethod.Delivery && string.IsNullOrWhiteSpace(form.Address))
-        {
-            errors.Add("Enter the delivery address, or choose showroom pickup.");
-        }
+        AddDeliveryErrors(errors, form);
 
         if (errors.Count > 0)
         {
@@ -67,7 +64,9 @@ public class OrderService : IOrderService
         var customer = await GetOrCreateCustomerAsync(phone.Comparison, phone.Display, form);
 
         var subtotal = product.Price * form.Quantity;
-        var deliveryFee = form.Fulfilment == FulfilmentMethod.Delivery ? _settings.DeliveryFee : 0m;
+        var deliveryFee = form.Fulfilment == FulfilmentMethod.Delivery
+            ? _settings.DeliveryFeeFor(subtotal)
+            : 0m;
         var total = subtotal + deliveryFee;
         var createdAt = DateTime.UtcNow;
 
@@ -153,10 +152,7 @@ public class OrderService : IOrderService
             errors.Add(phoneError);
         }
 
-        if (form.Fulfilment == FulfilmentMethod.Delivery && string.IsNullOrWhiteSpace(form.Address))
-        {
-            errors.Add("Enter the delivery address, or choose showroom pickup.");
-        }
+        AddDeliveryErrors(errors, form);
 
         var orderItems = new List<OrderItem>();
         decimal total = 0m;
@@ -203,8 +199,10 @@ public class OrderService : IOrderService
 
         var customer = await GetOrCreateCustomerAsync(phone.Comparison, phone.Display, form);
 
-        var deliveryFee = form.Fulfilment == FulfilmentMethod.Delivery ? _settings.DeliveryFee : 0m;
         var subtotal = total;
+        var deliveryFee = form.Fulfilment == FulfilmentMethod.Delivery
+            ? _settings.DeliveryFeeFor(subtotal)
+            : 0m;
         total += deliveryFee;
         var createdAt = DateTime.UtcNow;
 
@@ -617,12 +615,19 @@ public class OrderService : IOrderService
                 FullName = form.FullName.Trim(),
                 PhoneNumber = display,
                 PhoneNormalized = comparison,
+                Email = Trimmed(form.Email),
                 City = form.City.Trim(),
                 IsActive = true,
                 CreatedAt = DateTime.UtcNow
             };
 
             _db.Customers.Add(customer);
+        }
+        else if (string.IsNullOrWhiteSpace(customer.Email) && Trimmed(form.Email) is { } email)
+        {
+            // A returning customer who has never given an email gets one now, so
+            // later confirmations can reach them.
+            customer.Email = email;
         }
 
         return customer;
@@ -645,6 +650,35 @@ public class OrderService : IOrderService
         }
 
         return $"OR-{date:yyyyMMdd}-{Guid.NewGuid().ToString("N")[..10].ToUpperInvariant()}";
+    }
+
+    /// <summary>
+    /// The address and area checks shared by the single-product and cart
+    /// checkout paths, so both accept and refuse the same addresses.
+    /// </summary>
+    private void AddDeliveryErrors(List<string> errors, OrderFormViewModel form)
+    {
+        if (form.Fulfilment != FulfilmentMethod.Delivery)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(form.Address))
+        {
+            errors.Add("Enter the delivery address, or choose showroom pickup.");
+        }
+
+        if (_settings.DeliversTo(form.City))
+        {
+            return;
+        }
+
+        var area = string.Join(", ", _settings.DeliveryCityList());
+
+        errors.Add(string.IsNullOrWhiteSpace(form.City)
+            ? $"Delivery is only available in {area}. Choose showroom pickup, or call us and we will arrange something else."
+            : $"Delivery is only available in {area}, so we cannot deliver to {form.City.Trim()}. " +
+              "Choose showroom pickup, or call us and we will arrange something else.");
     }
 
     private static string? Trimmed(string? value) =>

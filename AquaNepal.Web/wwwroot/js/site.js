@@ -8,9 +8,14 @@
     var navToggle = document.getElementById("navToggle");
     var navLinks = document.getElementById("navLinks");
 
+    // The see-through navbar carries white text, so it only works over a dark
+    // banner (the home hero or a page header). Any page that opens on a light
+    // body gets the solid navbar from the start, not just after scrolling.
+    var navStartsSolid = !document.querySelector(".hero, .page-header");
+
     function updateNavOnScroll() {
         if (!nav) return;
-        nav.classList.toggle("is-scrolled", window.scrollY > 24);
+        nav.classList.toggle("is-scrolled", navStartsSolid || window.scrollY > 24);
     }
 
     function closeMenu() {

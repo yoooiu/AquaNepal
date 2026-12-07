@@ -2,7 +2,9 @@
 @inject IOptions<SiteInfo> Site
 @{
     ViewData["Title"] = "Order received";
+    ViewData["ConversionEvent"] = "purchase_request";
     var site = Site.Value;
+    var orderMessage = $"Hi AquariaNepal, my order reference is {Model.ReferenceNumber} ({Model.ProductName}). I would like to confirm it.";
 }
 
 <partial name="_PageHeader" model="@(new PageHeaderViewModel(
@@ -74,7 +76,14 @@
                     </p>
 
                     <div class="d-flex flex-wrap gap-3 justify-content-center">
-                        <a class="btn-aqua" asp-controller="Pages" asp-action="TrackOrder"
+                        @if (site.HasWhatsApp())
+                        {
+                            <a class="btn-aqua" href="@site.WhatsAppUrl(orderMessage)"
+                               target="_blank" rel="noopener noreferrer">
+                                <i class="bi bi-whatsapp" aria-hidden="true"></i> Confirm this order on WhatsApp
+                            </a>
+                        }
+                        <a class="btn-aqua-outline" asp-controller="Pages" asp-action="TrackOrder"
                            asp-route-reference="@Model.ReferenceNumber">
                             <i class="bi bi-geo-alt" aria-hidden="true"></i> Track this order
                         </a>

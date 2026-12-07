@@ -1,0 +1,123 @@
+@model ManageBookingViewModel
+@inject IOptions<SiteInfo> Site
+@{
+    ViewData["Title"] = "Manage your booking";
+    var site = Site.Value;
+}
+
+<partial name="_PageHeader" model="@(new PageHeaderViewModel(
+    "Manage your booking",
+    "Look up a visit with the reference and phone number you booked with, then cancel it or add it to your calendar.",
+    "Manage Booking"))" />
+
+<section class="section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="aqua-card">
+                    <form asp-controller="Pages" asp-action="ManageBooking" method="get" novalidate>
+                        <div class="row g-3 align-items-end">
+                            <div class="col-md-5">
+                                <label asp-for="Reference" class="form-label"></label>
+                                <input asp-for="Reference" class="form-control" placeholder="AN-20261201-7K4QP" />
+                                <span asp-validation-for="Reference" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-5">
+                                <label asp-for="PhoneNumber" class="form-label"></label>
+                                <input asp-for="PhoneNumber" class="form-control" inputmode="tel" placeholder="98XXXXXXXX" />
+                                <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-2">
+                                <button type="submit" class="btn-aqua w-100">
+                                    <i class="bi bi-search" aria-hidden="true"></i> Find
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                @if (Model.Searched && Model.Booking is null)
+                {
+                    <div class="empty-state mt-4">
+                        <i class="bi bi-search" aria-hidden="true"></i>
+                        <h3>No booking found</h3>
+                        <p>Check the reference and use the same phone number you gave when booking.</p>
+                        <a class="btn-aqua-outline" href="tel:@site.Mobile.Replace(" ", string.Empty)">
+                            <i class="bi bi-telephone" aria-hidden="true"></i> Call @site.Mobile
+                        </a>
+                    </div>
+                }
+
+                @if (Model.Booking is { } booking)
+                {
+                    <div class="aqua-card mt-4">
+                        <div class="d-flex flex-wrap justify-content-between gap-3 align-items-start">
+                            <div>
+                                <span class="eyebrow">Booking @booking.ReferenceNumber</span>
+                                <h2 class="section-title mb-1" style="font-size:1.5rem;">@booking.CustomerName</h2>
+                                <p class="muted mb-0">@booking.ServiceName</p>
+                            </div>
+                            <span class="status-pill @AppointmentStatusRules.CssClass(booking.Status)">
+                                @AppointmentStatusRules.Label(booking.Status)
+                            </span>
+                        </div>
+
+                        <div class="divider"></div>
+
+                        <dl class="booking-summary">
+                            <div>
+                                <dt>When</dt>
+                                <dd>@booking.When</dd>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(booking.MaintenancePlanTitle))
+                            {
+                                <div>
+                                    <dt>Plan</dt>
+                                    <dd>@booking.MaintenancePlanTitle</dd>
+                                </div>
+                            }
+                            <div>
+                                <dt>Starting price</dt>
+                                <dd>@AppointmentDisplay.Money(booking.EstimatedCost)</dd>
+                            </div>
+                            <div>
+                                <dt>Phone on the booking</dt>
+                                <dd>@booking.PhoneNumber</dd>
+                            </div>
+                        </dl>
+
+                        <div class="d-flex flex-wrap gap-3">
+                            @if (booking.IsScheduled)
+                            {
+                                <a class="btn-aqua-outline"
+                                   asp-controller="Pages" asp-action="BookingCalendar"
+                                   asp-route-reference="@booking.ReferenceNumber"
+                                   asp-route-phoneNumber="@Model.PhoneNumber">
+                                    <i class="bi bi-calendar-plus" aria-hidden="true"></i> Add to calendar
+                                </a>
+                            }
+
+                            @if (booking.CanCancel)
+                            {
+                                <form asp-controller="Pages" asp-action="CancelBooking" method="post"
+                                      onsubmit="return confirm('Cancel this booking?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="reference" value="@booking.ReferenceNumber" />
+                                    <input type="hidden" name="phoneNumber" value="@Model.PhoneNumber" />
+                                    <button type="submit" class="btn-aqua-outline">
+                                        <i class="bi bi-x-circle" aria-hidden="true"></i> Cancel this booking
+                                    </button>
+                                </form>
+                            }
+                        </div>
+
+                        <p class="muted mt-3 mb-0" style="font-size:.9rem;">
+                            Need a different date? Cancel here and book again, or call
+                            <a href="tel:@site.Mobile.Replace(" ", string.Empty)">@site.Mobile</a> and we will move it for you.
+                        </p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>

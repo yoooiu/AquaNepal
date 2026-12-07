@@ -498,6 +498,76 @@ public class AppointmentService : IAppointmentService
             })
             .FirstOrDefaultAsync();
 
+    public async Task<PublicBookingViewModel?> GetPublicBookingAsync(
+        string referenceNumber,
+        string phoneNumber)
+    {
+        if (!PhoneNumberNormalizer.TryNormalize(phoneNumber, out var phone, out _))
+        {
+            return null;
+        }
+
+        var reference = referenceNumber?.Trim() ?? string.Empty;
+
+        return await _db.Appointments
+            .AsNoTracking()
+            .Where(appointment => appointment.ReferenceNumber == reference &&
+                                  appointment.Customer!.PhoneNormalized == phone.Comparison)
+            .Select(appointment => new PublicBookingViewModel
+            {
+                ReferenceNumber = appointment.ReferenceNumber,
+                CustomerName = appointment.Customer!.FullName,
+                PhoneNumber = appointment.Customer.PhoneNumber,
+                ServiceName = appointment.Service!.Name,
+                MaintenancePlanTitle = appointment.MaintenancePlan != null
+                    ? appointment.MaintenancePlan.Title
+                    : null,
+                Status = appointment.Status,
+                AppointmentDate = appointment.AppointmentDate,
+                StartTime = appointment.StartTime,
+                EndTime = appointment.EndTime,
+                EstimatedCost = appointment.EstimatedCost
+            })
+            .FirstOrDefaultAsync();
+    }
+
+    public async Task<ServiceResult> CancelPublicBookingAsync(
+        string referenceNumber,
+        string phoneNumber)
+    {
+        if (!PhoneNumberNormalizer.TryNormalize(phoneNumber, out var phone, out _))
+        {
+            return ServiceResult.Fail("That reference and phone number do not match a booking.");
+        }
+
+        var reference = referenceNumber?.Trim() ?? string.Empty;
+
+        var appointment = await _db.Appointments
+            .Include(entry => entry.Customer)
+            .FirstOrDefaultAsync(entry => entry.ReferenceNumber == reference &&
+                                          entry.Customer!.PhoneNormalized == phone.Comparison);
+
+        if (appointment is null)
+        {
+            return ServiceResult.Fail("That reference and phone number do not match a booking.");
+        }
+
+        if (!AppointmentStatusRules.CanTransition(appointment.Status, AppointmentStatus.Cancelled))
+        {
+            return ServiceResult.Fail(
+                $"This booking is {AppointmentStatusRules.Label(appointment.Status).ToLowerInvariant()} " +
+                "and can no longer be cancelled here. Please call us and we will sort it out.");
+        }
+
+        appointment.Status = AppointmentStatus.Cancelled;
+        appointment.UpdatedAt = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync();
+
+        return ServiceResult.Ok(
+            $"Booking {appointment.ReferenceNumber} is cancelled. Thank you for letting us know.");
+    }
+
     // -----------------------------------------------------------------------
     // Shared rules
     // -----------------------------------------------------------------------
