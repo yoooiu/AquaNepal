@@ -52,6 +52,14 @@ public class OrderItemViewModel
     public decimal LineTotal { get; init; }
 }
 
+public class OrderStatusHistoryViewModel
+{
+    public OrderStatus Status { get; init; }
+    public string? Note { get; init; }
+    public DateTime ChangedAt { get; init; }
+    public string? ChangedByName { get; init; }
+}
+
 public class OrderDetailsViewModel
 {
     public int Id { get; init; }
@@ -76,6 +84,9 @@ public class OrderDetailsViewModel
 
     public IReadOnlyList<OrderItemViewModel> Items { get; init; } =
         Array.Empty<OrderItemViewModel>();
+
+    public IReadOnlyList<OrderStatusHistoryViewModel> History { get; init; } =
+        Array.Empty<OrderStatusHistoryViewModel>();
 
     public IReadOnlyList<OrderStatus> NextStatuses => OrderStatusRules.NextStatuses(Status);
 }

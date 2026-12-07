@@ -80,38 +80,79 @@
             }
             else
             {
-                <div class="d-flex flex-wrap gap-2">
-                    @foreach (var status in Model.NextStatuses)
-                    {
-                        <form asp-area="Admin" asp-controller="Orders" asp-action="SetStatus" method="post">
-                            @Html.AntiForgeryToken()
-                            <input type="hidden" name="id" value="@Model.Id" />
-                            <input type="hidden" name="status" value="@status" />
-                            <button type="submit" class="btn-aqua-outline btn-sm-aqua">
-                                @switch (status)
+                <form asp-area="Admin" asp-controller="Orders" asp-action="SetStatus" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="orderStatus">New status</label>
+                            <select class="form-select" id="orderStatus" name="status" required>
+                                @foreach (var status in Model.NextStatuses)
                                 {
-                                    case OrderStatus.Confirmed:
-                                        <i class="bi bi-check2-circle" aria-hidden="true"></i>
-                                        break;
-                                    case OrderStatus.Processing:
-                                        <i class="bi bi-gear" aria-hidden="true"></i>
-                                        break;
-                                    case OrderStatus.Delivered:
-                                        <i class="bi bi-bag-check" aria-hidden="true"></i>
-                                        break;
-                                    case OrderStatus.Cancelled:
-                                        <i class="bi bi-x-circle" aria-hidden="true"></i>
-                                        break;
+                                    <option value="@status">@OrderStatusRules.Label(status)</option>
                                 }
-                                Mark @OrderStatusRules.Label(status).ToLowerInvariant()
-                            </button>
-                        </form>
-                    }
-                </div>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="orderStatusNote">
+                                Note <span class="muted">(optional)</span>
+                            </label>
+                            <textarea class="form-control" id="orderStatusNote" name="note" rows="2"
+                                      maxlength="500"
+                                      placeholder="For example: Packed and waiting for the delivery rider."></textarea>
+                            <p class="form-hint mb-0">This note is saved with the status change in the history below.</p>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-aqua-outline btn-sm-aqua mt-3">
+                        <i class="bi bi-arrow-repeat" aria-hidden="true"></i> Save status
+                    </button>
+                </form>
+
                 <p class="form-hint mt-3 mb-0">
                     Confirming reserves the units and records a sale. Cancelling a confirmed order
                     returns them to stock. Payment is taken on pickup or delivery.
                 </p>
+            }
+        </section>
+
+        <section class="admin-card mt-4">
+            <h2 class="admin-card-title">Status history</h2>
+
+            @if (Model.History.Count == 0)
+            {
+                <p class="module-note mb-0">No status history has been recorded for this order.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Status</th>
+                                <th scope="col">When</th>
+                                <th scope="col">Changed by</th>
+                                <th scope="col">Note</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var entry in Model.History)
+                            {
+                                <tr>
+                                    <td>
+                                        <span class="status-pill @OrderStatusRules.CssClass(entry.Status)">
+                                            @OrderStatusRules.Label(entry.Status)
+                                        </span>
+                                    </td>
+                                    <td class="text-nowrap">@entry.ChangedAt.ToLocalTime().ToString("d MMM yyyy, h:mm tt")</td>
+                                    <td>@(string.IsNullOrWhiteSpace(entry.ChangedByName) ? "System" : entry.ChangedByName)</td>
+                                    <td>@(string.IsNullOrWhiteSpace(entry.Note) ? "—" : entry.Note)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
             }
         </section>
     </div>

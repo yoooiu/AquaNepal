@@ -41,6 +41,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
 
+    public DbSet<OrderStatusHistory> OrderStatusHistoryEntries => Set<OrderStatusHistory>();
+
     public DbSet<MaintenancePlan> MaintenancePlans => Set<MaintenancePlan>();
 
     public DbSet<ContentEntry> ContentEntries => Set<ContentEntry>();
@@ -327,6 +329,21 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         {
             entity.Property(order => order.DeliveryFee).HasPrecision(18, 2);
             entity.HasIndex(order => new { order.IsPaid, order.CreatedAt });
+        });
+
+        builder.Entity<OrderStatusHistory>(entity =>
+        {
+            entity.ToTable("OrderStatusHistory");
+            entity.Property(history => history.Note).HasMaxLength(500);
+            entity.Property(history => history.ChangedByUserId).HasMaxLength(450);
+            entity.Property(history => history.ChangedByName).HasMaxLength(150);
+
+            entity.HasIndex(history => new { history.OrderId, history.ChangedAt });
+
+            entity.HasOne(history => history.Order)
+                .WithMany(order => order.StatusHistory)
+                .HasForeignKey(history => history.OrderId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<ContentEntry>(entity =>

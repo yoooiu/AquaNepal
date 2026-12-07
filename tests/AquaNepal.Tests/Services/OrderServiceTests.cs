@@ -1,6 +1,7 @@
 using AquaNepal.Web.Data;
 using AquaNepal.Web.Models;
 using AquaNepal.Web.Models.Entities;
+using AquaNepal.Web.Models.ViewModels.Cart;
 using AquaNepal.Web.Models.ViewModels.Orders;
 using AquaNepal.Web.Models.ViewModels.Products;
 using AquaNepal.Web.Services;
@@ -86,6 +87,33 @@ public class OrderServiceTests
         Assert.Equal(2, order.Items.Single().Quantity);
         Assert.Equal(5, (await db.Products.SingleAsync()).StockQuantity);
         Assert.Empty(await db.StockMovements.ToListAsync());
+
+        var history = await db.OrderStatusHistoryEntries.SingleAsync();
+        Assert.Equal(OrderStatus.Pending, history.Status);
+        Assert.Equal("Order placed.", history.Note);
+        Assert.Equal(order.CreatedAt, history.ChangedAt);
+    }
+
+    [Fact]
+    public async Task A_cart_order_also_starts_with_a_pending_history_row()
+    {
+        var (db, service, product) = await CreateAsync();
+        using var _ = db;
+
+        var result = await service.PlaceOrderFromCartAsync(NewForm(), new[]
+        {
+            new CartLine { ProductId = product.Id, Quantity = 2 }
+        });
+
+        Assert.True(result.Succeeded, string.Join("; ", result.Errors));
+
+        var order = await db.Orders.SingleAsync();
+        var history = await db.OrderStatusHistoryEntries.SingleAsync();
+
+        Assert.Equal(OrderStatus.Pending, order.Status);
+        Assert.Equal(OrderStatus.Pending, history.Status);
+        Assert.Equal("Order placed.", history.Note);
+        Assert.Equal(order.CreatedAt, history.ChangedAt);
     }
 
     [Fact]
@@ -140,6 +168,64 @@ public class OrderServiceTests
         Assert.Equal(5, (await db.Products.SingleAsync()).StockQuantity);
         Assert.Equal(OrderStatus.Cancelled, (await db.Orders.SingleAsync()).Status);
         Assert.Equal(2, await db.StockMovements.CountAsync());
+
+        var history = await db.OrderStatusHistoryEntries
+            .OrderBy(entry => entry.Id)
+            .ToListAsync();
+
+        Assert.Equal(3, history.Count);
+        Assert.Equal(OrderStatus.Pending, history[0].Status);
+        Assert.Equal(OrderStatus.Confirmed, history[1].Status);
+        Assert.Equal(OrderStatus.Cancelled, history[2].Status);
+    }
+
+    [Fact]
+    public async Task A_status_change_records_the_note_and_admin_name()
+    {
+        var (db, service, product) = await CreateAsync();
+        using var _ = db;
+
+        await service.PlaceOrderAsync(product.Slug, NewForm());
+        var order = await db.Orders.SingleAsync();
+
+        var result = await service.ChangeStatusAsync(
+            order.Id,
+            OrderStatus.Confirmed,
+            "user-1",
+            "  Paid in the showroom.  ",
+            "  Admin User  ");
+
+        Assert.True(result.Succeeded, result.Message);
+
+        var history = await db.OrderStatusHistoryEntries
+            .OrderBy(entry => entry.Id)
+            .LastAsync();
+
+        Assert.Equal(OrderStatus.Confirmed, history.Status);
+        Assert.Equal("Paid in the showroom.", history.Note);
+        Assert.Equal("user-1", history.ChangedByUserId);
+        Assert.Equal("Admin User", history.ChangedByName);
+    }
+
+    [Fact]
+    public async Task A_status_note_longer_than_500_characters_is_rejected()
+    {
+        var (db, service, product) = await CreateAsync();
+        using var _ = db;
+
+        await service.PlaceOrderAsync(product.Slug, NewForm());
+        var order = await db.Orders.SingleAsync();
+
+        var result = await service.ChangeStatusAsync(
+            order.Id,
+            OrderStatus.Confirmed,
+            "user-1",
+            new string('x', 501));
+
+        Assert.False(result.Succeeded);
+        Assert.Contains("500", result.Message);
+        Assert.Equal(OrderStatus.Pending, (await db.Orders.SingleAsync()).Status);
+        Assert.Single(await db.OrderStatusHistoryEntries.ToListAsync());
     }
 
     [Fact]

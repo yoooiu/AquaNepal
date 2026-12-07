@@ -532,6 +532,42 @@ namespace AquaNepal.Web.Migrations
                     b.ToTable("OrderItems");
                 });
 
+            modelBuilder.Entity("AquaNepal.Web.Models.Entities.OrderStatusHistory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ChangedByName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("ChangedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderId", "ChangedAt");
+
+                    b.ToTable("OrderStatusHistory", (string)null);
+                });
+
             modelBuilder.Entity("AquaNepal.Web.Models.Entities.Product", b =>
                 {
                     b.Property<int>("Id")
@@ -1089,6 +1125,17 @@ namespace AquaNepal.Web.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("AquaNepal.Web.Models.Entities.OrderStatusHistory", b =>
+                {
+                    b.HasOne("AquaNepal.Web.Models.Entities.Order", "Order")
+                        .WithMany("StatusHistory")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Order");
+                });
+
             modelBuilder.Entity("AquaNepal.Web.Models.Entities.Product", b =>
                 {
                     b.HasOne("AquaNepal.Web.Models.Entities.ProductCategory", "Category")
@@ -1187,6 +1234,8 @@ namespace AquaNepal.Web.Migrations
             modelBuilder.Entity("AquaNepal.Web.Models.Entities.Order", b =>
                 {
                     b.Navigation("Items");
+
+                    b.Navigation("StatusHistory");
                 });
 
             modelBuilder.Entity("AquaNepal.Web.Models.Entities.Product", b =>

@@ -14,6 +14,10 @@ public class SiteInfo
     public string Mobile { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public string Address { get; set; } = string.Empty;
+    public string MapQuery { get; set; } = string.Empty;
+
+    /// <summary>A ready-made Maps link (for example a maps.app.goo.gl share link).</summary>
+    public string MapLink { get; set; } = string.Empty;
     public string OpeningHours { get; set; } = string.Empty;
     public string ClosedNote { get; set; } = string.Empty;
     public string ServiceArea { get; set; } = string.Empty;
@@ -50,15 +54,25 @@ public class SiteInfo
     }
 
     /// <summary>
-    /// Google Maps link for the showroom address, so the footer can open the
-    /// real business location in a new tab instead of printing an unlinked
-    /// address. The address itself is the search query; nothing is guessed.
+    /// Google Maps link for the showroom, so the footer can open the real
+    /// business location in a new tab instead of printing an unlinked address.
+    /// A configured MapLink wins; otherwise the address itself is the search
+    /// query, so nothing is guessed.
     /// </summary>
-    public string MapUrl() =>
-        string.IsNullOrWhiteSpace(Address)
-            ? string.Empty
-            : $"https://www.google.com/maps/search/?api=1&query={Uri.EscapeDataString(Address)}";
+    public string MapUrl()
+    {
+        if (!string.IsNullOrWhiteSpace(MapLink))
+        {
+            return MapLink.Trim();
+        }
 
+        var query = string.IsNullOrWhiteSpace(MapQuery) ? Address : MapQuery;
+
+        return string.IsNullOrWhiteSpace(query)
+            ? string.Empty
+            : $"https://www.google.com/maps/search/?api=1&query={Uri.EscapeDataString(query)}";
+    }
+   
     /// <summary>Social profiles that are configured, in display order.</summary>
     public IReadOnlyList<SocialLink> SocialLinks() => new[]
     {

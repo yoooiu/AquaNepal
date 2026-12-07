@@ -1,9 +1,9 @@
-using System.Security.Claims;
 using AquaNepal.Web.Models.Entities;
 using AquaNepal.Web.Models.ViewModels.Orders;
 using AquaNepal.Web.Security;
 using AquaNepal.Web.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AquaNepal.Web.Areas.Admin.Controllers;
@@ -17,10 +17,12 @@ namespace AquaNepal.Web.Areas.Admin.Controllers;
 public class OrdersController : Controller
 {
     private readonly IOrderService _orders;
+    private readonly UserManager<ApplicationUser> _users;
 
-    public OrdersController(IOrderService orders)
+    public OrdersController(IOrderService orders, UserManager<ApplicationUser> users)
     {
         _orders = orders;
+        _users = users;
     }
 
     public async Task<IActionResult> Index(
@@ -63,10 +65,12 @@ public class OrdersController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SetStatus(int id, OrderStatus status)
+    public async Task<IActionResult> SetStatus(int id, OrderStatus status, string? note)
     {
+        var user = await _users.GetUserAsync(User);
+
         var result = await _orders.ChangeStatusAsync(
-            id, status, User.FindFirst(ClaimTypes.NameIdentifier)?.Value);
+            id, status, user?.Id, note, user?.FullName);
 
         if (result.Succeeded)
         {

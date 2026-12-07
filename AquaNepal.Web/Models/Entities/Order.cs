@@ -12,7 +12,11 @@ public enum OrderStatus
     Delivered = 3,
     Cancelled = 4,
     // Backwards-compatible alias for the earlier "Completed" status.
-    Completed = Delivered
+    Completed = Delivered,
+
+    // Appended so existing stored values keep their meaning.
+    ReadyForDelivery = 5,
+    OutForDelivery = 6
 }
 
 /// <summary>How the customer wants to receive the order.</summary>
@@ -49,12 +53,25 @@ public static class PaymentMethodRules
 /// </summary>
 public static class OrderStatusRules
 {
+    /// <summary>The normal customer-facing progress order.</summary>
+    public static readonly IReadOnlyList<OrderStatus> ProgressStages = new[]
+    {
+        OrderStatus.Pending,
+        OrderStatus.Confirmed,
+        OrderStatus.Processing,
+        OrderStatus.ReadyForDelivery,
+        OrderStatus.OutForDelivery,
+        OrderStatus.Delivered
+    };
+
     private static readonly IReadOnlyDictionary<OrderStatus, OrderStatus[]> AllowedTransitions =
         new Dictionary<OrderStatus, OrderStatus[]>
         {
             [OrderStatus.Pending] = new[] { OrderStatus.Confirmed, OrderStatus.Cancelled },
             [OrderStatus.Confirmed] = new[] { OrderStatus.Processing, OrderStatus.Delivered, OrderStatus.Cancelled },
-            [OrderStatus.Processing] = new[] { OrderStatus.Delivered, OrderStatus.Cancelled },
+            [OrderStatus.Processing] = new[] { OrderStatus.ReadyForDelivery, OrderStatus.Delivered, OrderStatus.Cancelled },
+            [OrderStatus.ReadyForDelivery] = new[] { OrderStatus.OutForDelivery, OrderStatus.Delivered, OrderStatus.Cancelled },
+            [OrderStatus.OutForDelivery] = new[] { OrderStatus.Delivered, OrderStatus.Cancelled },
             [OrderStatus.Delivered] = Array.Empty<OrderStatus>(),
             [OrderStatus.Cancelled] = Array.Empty<OrderStatus>()
         };
@@ -72,6 +89,8 @@ public static class OrderStatusRules
         OrderStatus.Pending => "Pending",
         OrderStatus.Confirmed => "Confirmed",
         OrderStatus.Processing => "Processing",
+        OrderStatus.ReadyForDelivery => "Ready for Delivery",
+        OrderStatus.OutForDelivery => "Out for Delivery",
         OrderStatus.Delivered => "Delivered",
         OrderStatus.Cancelled => "Cancelled",
         _ => status.ToString()
@@ -81,8 +100,10 @@ public static class OrderStatusRules
     {
         OrderStatus.Pending => "is-pending",
         OrderStatus.Confirmed => "is-confirmed",
-        OrderStatus.Processing => "is-processing",
-        OrderStatus.Delivered => "is-delivered",
+        OrderStatus.Processing => "is-inprogress",
+        OrderStatus.ReadyForDelivery => "is-inprogress",
+        OrderStatus.OutForDelivery => "is-inprogress",
+        OrderStatus.Delivered => "is-completed",
         OrderStatus.Cancelled => "is-cancelled",
         _ => "is-pending"
     };
@@ -92,7 +113,8 @@ public static class OrderStatusRules
     /// must put them back; a pending order has not moved any stock.
     /// </summary>
     public static bool HoldsStock(OrderStatus status) =>
-        status is OrderStatus.Confirmed or OrderStatus.Processing or OrderStatus.Delivered;
+        status is OrderStatus.Confirmed or OrderStatus.Processing or
+            OrderStatus.ReadyForDelivery or OrderStatus.OutForDelivery or OrderStatus.Delivered;
 }
 
 public static class FulfilmentRules
@@ -151,6 +173,8 @@ public class Order
     public DateTime? UpdatedAt { get; set; }
 
     public ICollection<OrderItem> Items { get; set; } = new List<OrderItem>();
+
+    public ICollection<OrderStatusHistory> StatusHistory { get; set; } = new List<OrderStatusHistory>();
 }
 
 /// <summary>

@@ -69,6 +69,7 @@ public class OrderService : IOrderService
         var subtotal = product.Price * form.Quantity;
         var deliveryFee = form.Fulfilment == FulfilmentMethod.Delivery ? _settings.DeliveryFee : 0m;
         var total = subtotal + deliveryFee;
+        var createdAt = DateTime.UtcNow;
 
         var order = new Order
         {
@@ -81,7 +82,7 @@ public class OrderService : IOrderService
             Total = subtotal,
             DeliveryFee = deliveryFee,
             PaymentMethod = form.PaymentMethod,
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = createdAt,
             Items =
             {
                 new OrderItem
@@ -91,6 +92,15 @@ public class OrderService : IOrderService
                     UnitPrice = product.Price,
                     Quantity = form.Quantity,
                     LineTotal = subtotal
+                }
+            },
+            StatusHistory =
+            {
+                new OrderStatusHistory
+                {
+                    Status = OrderStatus.Pending,
+                    Note = "Order placed.",
+                    ChangedAt = createdAt
                 }
             }
         };
@@ -196,6 +206,7 @@ public class OrderService : IOrderService
         var deliveryFee = form.Fulfilment == FulfilmentMethod.Delivery ? _settings.DeliveryFee : 0m;
         var subtotal = total;
         total += deliveryFee;
+        var createdAt = DateTime.UtcNow;
 
         var order = new Order
         {
@@ -208,8 +219,17 @@ public class OrderService : IOrderService
             Total = subtotal,
             DeliveryFee = deliveryFee,
             PaymentMethod = form.PaymentMethod,
-            CreatedAt = DateTime.UtcNow,
-            Items = orderItems
+            CreatedAt = createdAt,
+            Items = orderItems,
+            StatusHistory =
+            {
+                new OrderStatusHistory
+                {
+                    Status = OrderStatus.Pending,
+                    Note = "Order placed.",
+                    ChangedAt = createdAt
+                }
+            }
         };
 
         _db.Orders.Add(order);
@@ -441,6 +461,17 @@ public class OrderService : IOrderService
                         UnitPrice = item.UnitPrice,
                         LineTotal = item.LineTotal
                     })
+                    .ToList(),
+                History = entry.StatusHistory
+                    .OrderBy(history => history.ChangedAt)
+                    .ThenBy(history => history.Id)
+                    .Select(history => new OrderStatusHistoryViewModel
+                    {
+                        Status = history.Status,
+                        Note = history.Note,
+                        ChangedAt = history.ChangedAt,
+                        ChangedByName = history.ChangedByName
+                    })
                     .ToList()
             })
             .FirstOrDefaultAsync();
@@ -448,8 +479,20 @@ public class OrderService : IOrderService
         return order;
     }
 
-    public async Task<ServiceResult> ChangeStatusAsync(int id, OrderStatus status, string? userId)
+    public async Task<ServiceResult> ChangeStatusAsync(
+        int id,
+        OrderStatus status,
+        string? userId,
+        string? note = null,
+        string? changedByName = null)
     {
+        var statusNote = Trimmed(note);
+
+        if (statusNote?.Length > 500)
+        {
+            return ServiceResult.Fail("The status note must be 500 characters or fewer.");
+        }
+
         var order = await _db.Orders
             .Include(entry => entry.Items)
             .FirstOrDefaultAsync(entry => entry.Id == id);
@@ -541,8 +584,19 @@ public class OrderService : IOrderService
             }
         }
 
+        var changedAt = DateTime.UtcNow;
         order.Status = status;
-        order.UpdatedAt = DateTime.UtcNow;
+        order.UpdatedAt = changedAt;
+
+        _db.OrderStatusHistoryEntries.Add(new OrderStatusHistory
+        {
+            OrderId = order.Id,
+            Status = status,
+            Note = statusNote,
+            ChangedAt = changedAt,
+            ChangedByUserId = userId,
+            ChangedByName = Trimmed(changedByName)
+        });
 
         await _db.SaveChangesAsync();
 
