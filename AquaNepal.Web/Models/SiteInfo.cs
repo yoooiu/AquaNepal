@@ -16,8 +16,12 @@ public class SiteInfo
     public string Address { get; set; } = string.Empty;
     public string MapQuery { get; set; } = string.Empty;
 
-    /// <summary>A ready-made Maps link (for example a maps.app.goo.gl share link).</summary>
-    public string MapLink { get; set; } = string.Empty;
+    /// <summary>
+    /// Embeddable Maps URL for the showroom (Google Maps → Share → Embed a map).
+    /// A share link such as maps.app.goo.gl cannot be shown in a frame, so the
+    /// inline map needs the embeddable pin URL of the same place.
+    /// </summary>
+    public string MapEmbedUrl { get; set; } = string.Empty;
     public string OpeningHours { get; set; } = string.Empty;
     public string ClosedNote { get; set; } = string.Empty;
     public string ServiceArea { get; set; } = string.Empty;
@@ -56,14 +60,14 @@ public class SiteInfo
     /// <summary>
     /// Google Maps link for the showroom, so the footer can open the real
     /// business location in a new tab instead of printing an unlinked address.
-    /// A configured MapLink wins; otherwise the address itself is the search
-    /// query, so nothing is guessed.
+    /// A MapQuery that is already a URL (a share link) is used as it stands;
+    /// otherwise it, or the address, becomes the search query.
     /// </summary>
     public string MapUrl()
     {
-        if (!string.IsNullOrWhiteSpace(MapLink))
+        if (MapQuery.StartsWith("http", StringComparison.OrdinalIgnoreCase))
         {
-            return MapLink.Trim();
+            return MapQuery.Trim();
         }
 
         var query = string.IsNullOrWhiteSpace(MapQuery) ? Address : MapQuery;
@@ -72,6 +76,12 @@ public class SiteInfo
             ? string.Empty
             : $"https://www.google.com/maps/search/?api=1&query={Uri.EscapeDataString(query)}";
     }
+
+    /// <summary>Source for the Contact page map frame; empty when not configured.</summary>
+    public string MapFrameUrl() => MapEmbedUrl.Trim();
+
+    public bool HasMap() => MapFrameUrl().Length > 0;
+    
    
     /// <summary>Social profiles that are configured, in display order.</summary>
     public IReadOnlyList<SocialLink> SocialLinks() => new[]

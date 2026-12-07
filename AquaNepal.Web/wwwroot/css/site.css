@@ -1333,6 +1333,20 @@ img {
     transform: scale(1.03);
 }
 
+.map-frame {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-lg);
+}
+
+.map-frame iframe {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border: 0;
+}
+
 .media-badge {
     position: absolute;
     right: 20px;
