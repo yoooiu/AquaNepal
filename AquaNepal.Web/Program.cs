@@ -1,8 +1,12 @@
-﻿using System.Threading.RateLimiting;
+﻿using System.Net;
+using System.Threading.RateLimiting;
 using AquaNepal.Web.Data;
+using AquaNepal.Web.Infrastructure;
 using AquaNepal.Web.Models;
 using AquaNepal.Web.Models.Entities;
 using AquaNepal.Web.Services;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -80,20 +84,60 @@ builder.Services.AddScoped<IContentService, ContentService>();
 builder.Services.AddScoped<IQuoteService, QuoteService>();
 builder.Services.AddScoped<IStockAlertService, StockAlertService>();
 builder.Services.AddScoped<IInventoryCsvService, InventoryCsvService>();
-builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
+builder.Services.AddScoped<IEmailSender, EmailSender>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddScoped<IDailyDigestService, DailyDigestService>();
+builder.Services.AddHostedService<DigestBackgroundService>();
+builder.Services.AddHttpClient(EmailSender.HttpClientName, client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(15);
+});
 builder.Services.AddHttpContextAccessor();
 builder.Services.Configure<SiteInfo>(builder.Configuration.GetSection(SiteInfo.SectionName));
 builder.Services.Configure<OrderSettings>(builder.Configuration.GetSection(OrderSettings.SectionName));
-builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection(EmailSettings.SectionName));
+// Fails at startup, loudly, when email is switched on but half configured,
+// instead of silently dropping every confirmation.
+builder.Services.AddOptions<EmailSettings>()
+    .Bind(builder.Configuration.GetSection(EmailSettings.SectionName))
+    .Validate(
+        EmailSettingsAreComplete,
+        "Email is enabled but incomplete: set FromAddress and either Host (smtp) or ApiKey (resend/brevo).")
+    .ValidateOnStart();
 builder.Services.Configure<AnalyticsSettings>(builder.Configuration.GetSection(AnalyticsSettings.SectionName));
+builder.Services.Configure<AntiSpamSettings>(builder.Configuration.GetSection(AntiSpamSettings.SectionName));
+builder.Services.Configure<DigestSettings>(builder.Configuration.GetSection(DigestSettings.SectionName));
+
+// The timing guard on public forms, and the token it writes into every form.
+builder.Services.AddScoped<IFormGuard, FormGuard>();
+
+// Health probes. "Live" proves the process is up; "ready" proves the database
+// answers, which is the one thing an order form cannot do without.
+builder.Services.AddHealthChecks()
+    .AddCheck<DatabaseHealthCheck>("database", tags: new[] { "ready" });
 
 // Public forms are throttled per address so a bot cannot hammer login or the
 // order/booking endpoints. All public write forms (order, checkout, booking,
 // quote, feedback, review, stock alert) share the "public-forms" policy.
+var siteInfo = new SiteInfo();
+builder.Configuration.GetSection(SiteInfo.SectionName).Bind(siteInfo);
+
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    // A plain 429 leaves a visitor staring at a blank page, so explain the wait
+    // and send Retry-After, which browsers, proxies and crawlers all honour.
+    options.OnRejected = async (context, token) =>
+    {
+        var retryAfter = TimeSpan.FromSeconds(30);
+
+        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var suggested))
+        {
+            retryAfter = suggested;
+        }
+
+        await RateLimitedPage.WriteAsync(context.HttpContext, siteInfo, retryAfter, token);
+    };
 
     options.AddPolicy("login", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
@@ -115,11 +159,40 @@ builder.Services.AddRateLimiter(options =>
         }));
 });
 
+// Behind a reverse proxy the caller's address arrives in X-Forwarded-For and
+// the scheme in X-Forwarded-Proto. Only proxies listed in Proxy:KnownProxies
+// are trusted; leaving the list empty keeps the default (loopback only), so a
+// visitor cannot spoof an address and escape the per-IP rate limit.
+var knownProxies = builder.Configuration.GetSection("Proxy:KnownProxies").Get<string[]>()
+    ?? Array.Empty<string>();
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.ForwardLimit = 1;
+
+    if (knownProxies.Length > 0)
+    {
+        options.KnownProxies.Clear();
+        options.KnownIPNetworks.Clear();
+
+        foreach (var proxy in knownProxies)
+        {
+            if (IPAddress.TryParse(proxy, out var address))
+            {
+                options.KnownProxies.Add(address);
+            }
+        }
+    }
+});
+
 var app = builder.Build();
 
 // ---------------------------------------------------------------------------
 // HTTP request pipeline
 // ---------------------------------------------------------------------------
+app.UseForwardedHeaders();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseDeveloperExceptionPage();
@@ -142,6 +215,10 @@ app.Use(async (context, next) =>
     await next();
 });
 
+// The request id and the 500 log both come from here, below the exception
+// handler so the original exception is still logged with its stack trace.
+app.UseMiddleware<RequestTraceMiddleware>();
+
 app.UseStaticFiles();
 app.UseRouting();
 app.UseRateLimiter();
@@ -149,6 +226,18 @@ app.UseRateLimiter();
 app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Anonymous, unauthenticated probes for a load balancer or uptime monitor.
+// "live" never touches the database; "ready" does.
+app.MapHealthChecks("/health/live", new HealthCheckOptions
+{
+    Predicate = _ => false
+}).AllowAnonymous();
+
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready")
+}).AllowAnonymous();
 
 app.MapStaticAssets();
 
@@ -167,6 +256,25 @@ app.MapControllerRoute(
 await DatabaseInitializer.InitialiseAsync(app.Services, app.Environment, app.Configuration, app.Logger);
 
 app.Run();
+
+static bool EmailSettingsAreComplete(EmailSettings settings)
+{
+    if (!settings.Enabled)
+    {
+        return true;
+    }
+
+    if (string.IsNullOrWhiteSpace(settings.FromAddress))
+    {
+        return false;
+    }
+
+    return (settings.Provider ?? "smtp").Trim().ToLowerInvariant() switch
+    {
+        "resend" or "brevo" => !string.IsNullOrWhiteSpace(settings.ApiKey),
+        _ => !string.IsNullOrWhiteSpace(settings.Host)
+    };
+}
 
 /// <summary>Exposed so the integration tests can host the real application.</summary>
 public partial class Program

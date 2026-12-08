@@ -88,6 +88,7 @@ public class ProductPageTests : IClassFixture<AquaNepalWebAppFactory>
         using var client = _factory.CreateTestClient();
         var phone = UniquePhone();
         var token = await client.GetAntiforgeryTokenAsync($"/products/{product.Slug}");
+        var guard = await client.GetFormGuardTokenAsync($"/products/{product.Slug}");
 
         var response = await client.PostAsync($"/products/{product.Slug}/order",
             new FormUrlEncodedContent(new Dictionary<string, string>
@@ -98,6 +99,7 @@ public class ProductPageTests : IClassFixture<AquaNepalWebAppFactory>
                 ["Order.Quantity"] = "3",
                 ["Order.Fulfilment"] = nameof(FulfilmentMethod.Pickup),
                 ["Order.Notes"] = "Call after 5 pm.",
+                ["__formGuard"] = guard,
                 ["__RequestVerificationToken"] = token
             }));
 
@@ -151,6 +153,7 @@ public class ProductPageTests : IClassFixture<AquaNepalWebAppFactory>
         using var client = _factory.CreateTestClient();
         var phone = UniquePhone();
         var token = await client.GetAntiforgeryTokenAsync($"/products/{product.Slug}");
+        var guard = await client.GetFormGuardTokenAsync($"/products/{product.Slug}");
 
         var response = await client.PostAsync($"/products/{product.Slug}/order",
             new FormUrlEncodedContent(new Dictionary<string, string>
@@ -160,6 +163,7 @@ public class ProductPageTests : IClassFixture<AquaNepalWebAppFactory>
                 ["Order.City"] = "",
                 ["Order.Quantity"] = "1",
                 ["Order.Fulfilment"] = nameof(FulfilmentMethod.Pickup),
+                ["__formGuard"] = guard,
                 ["__RequestVerificationToken"] = token
             }));
 
@@ -183,6 +187,7 @@ public class ProductPageTests : IClassFixture<AquaNepalWebAppFactory>
         using var client = _factory.CreateTestClient();
         var phone = UniquePhone();
         var token = await client.GetAntiforgeryTokenAsync($"/products/{product.Slug}");
+        var guard = await client.GetFormGuardTokenAsync($"/products/{product.Slug}");
 
         var response = await client.PostAsync($"/products/{product.Slug}/order",
             new FormUrlEncodedContent(new Dictionary<string, string>
@@ -192,6 +197,7 @@ public class ProductPageTests : IClassFixture<AquaNepalWebAppFactory>
                 ["Order.City"] = "Lalitpur",
                 ["Order.Quantity"] = "5",
                 ["Order.Fulfilment"] = nameof(FulfilmentMethod.Pickup),
+                ["__formGuard"] = guard,
                 ["__RequestVerificationToken"] = token
             }));
 
@@ -210,6 +216,7 @@ public class ProductPageTests : IClassFixture<AquaNepalWebAppFactory>
 
         using var client = _factory.CreateTestClient();
         var token = await client.GetAntiforgeryTokenAsync($"/products/{product.Slug}");
+        var guard = await client.GetFormGuardTokenAsync($"/products/{product.Slug}");
 
         var page = await client.GetAsync($"/products/{product.Slug}");
         Assert.Equal(HttpStatusCode.OK, page.StatusCode);
@@ -226,6 +233,7 @@ public class ProductPageTests : IClassFixture<AquaNepalWebAppFactory>
                 ["Order.City"] = "Kathmandu",
                 ["Order.Quantity"] = "1",
                 ["Order.Fulfilment"] = nameof(FulfilmentMethod.Pickup),
+                ["__formGuard"] = guard,
                 ["__RequestVerificationToken"] = token
             }));
 

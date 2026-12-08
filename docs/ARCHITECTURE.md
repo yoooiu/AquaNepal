@@ -270,7 +270,9 @@ dotnet test AquaNepal.slnx
 | `Services/ServiceCatalogueServiceTests` | Catalogue rules: trimmed values, unique slugs, updating a service, pausing removes it from booking options, search |
 | `Services/AppointmentServiceTests` | Booking rules: end time from duration, overlapping technician slots rejected, back-to-back and other-technician slots allowed, cancelled slots reusable, past dates and paused services rejected, status life cycle, completed bookings locked, filtering, public booking customer reuse |
 | `Integration/AppointmentBookingTests` | Appointment HTTP flows: anonymous redirect, book + confirm, conflict error, public request and confirmation page, invalid public form, technician may open appointments but not the service catalogue |
-| `Integration/PublicFormProtectionTests` | Public write forms: every form renders its honeypot, honeypot-filled order/checkout/booking/quote/feedback/review posts are dropped before storage, and the shared per-IP limit answers `429` after ten submissions a minute |
+| `Integration/PublicFormProtectionTests` | Public write forms: every form renders its honeypot and timing token, honeypot-filled or token-less order/checkout/booking/quote/feedback/review posts are dropped before storage, and the shared per-IP limit answers `429` with `Retry-After` and an explanation page after ten submissions a minute |
+| `Services/FormGuardTests` | Timing guard rules: missing, tampered, foreign-key, too-quick and stale tokens rejected; a normal token accepted; the guard can be switched off |
+| `Integration/OperationsTests` | Health probes (`/health/live` without the database, `/health/ready` with it), the request-id header, and the daily digest email content |
 
 Integration tests host the real pipeline (routing, Identity, authorization, antiforgery, Razor views)
 through `WebApplicationFactory<Program>` with the EF Core provider swapped to an in-memory SQLite
@@ -336,3 +338,94 @@ Orders__DeliveryCities="Kathmandu, Lalitpur" dotnet run --project AquaNepal.Web
 Order and delivery rules are covered by `Services/OrderServiceTests` (threshold at, above
 and below the boundary; empty area accepts any city; a filled-in area rejects and accepts
 accordingly).
+
+---
+
+## 9. Email and customer confirmations
+
+Every public write form answers with a reference, and that reference is now also emailed:
+placing an order, booking a visit or requesting a quote sends the customer a confirmation
+and copies the business. A new feedback entry or product review sends the business a short
+notice, because those wait for approval before they appear on the site.
+
+`Services/IEmailSender.cs` implements three providers behind one interface:
+
+| `Email:Provider` | What it needs | When to use it |
+| --- | --- | --- |
+| `smtp` (default) | `Host`, `Port`, `UserName`, `Password`, `EnableSsl` | Any mailbox that offers SMTP, including cPanel and Google Workspace. |
+| `resend` | `ApiKey` | Hosts that block outbound SMTP ports. |
+| `brevo` | `ApiKey` | Same, with Brevo's transactional plan. |
+
+All three need `FromAddress` (and use `FromName`), and every message carries a plain-text and
+an HTML body built by `Services/EmailTemplates.cs`.
+
+Email stays **off** until it is configured. `Email:Enabled` is `false` in `appsettings.json`,
+and the app validates the section at startup: if it is enabled while `FromAddress` or the
+provider's credentials are missing, the process refuses to start with a message naming the
+missing key rather than silently dropping confirmations. Credentials belong in user-secrets
+or environment variables, never in `appsettings.json`:
+
+```bash
+dotnet user-secrets set "Email:Enabled" "true" --project AquaNepal.Web
+dotnet user-secrets set "Email:FromAddress" "orders@aquanepal.com" --project AquaNepal.Web
+dotnet user-secrets set "Email:Host" "smtp.example.com" --project AquaNepal.Web
+dotnet user-secrets set "Email:UserName" "orders@aquanepal.com" --project AquaNepal.Web
+dotnet user-secrets set "Email:Password" "<password>" --project AquaNepal.Web
+```
+
+`Email:AdminAddress` receives the business copy, stock-restock mail, the low-stock digest
+and the daily digest. It falls back to `SiteInfo:Email` when empty. Sending is best effort:
+a failure is logged with the provider's response body and the customer still sees their
+confirmation page, so a mail outage never loses an order.
+
+## 10. Monitoring, health probes and request ids
+
+| Endpoint | Answers | Use |
+| --- | --- | --- |
+| `/health/live` | `Healthy` unconditionally | Load balancers and uptime checks that must not query the database. |
+| `/health/ready` | `Healthy` only when `DatabaseHealthCheck` can open a connection (5s limit) | Readiness gating; stop sending traffic when the database is down. |
+
+Both are anonymous. Every response carries `X-Request-Id` (`TraceIdentifier`), and the error
+page shows the same value, so a customer can quote it and the matching `Unhandled exception
+for {Method} {Path} (request …)` log line can be found. Responses that take over two seconds
+or return 5xx are logged as warnings.
+
+`appsettings.Production.json` switches the console logger to structured JSON with UTC
+timestamps, which is what container log collectors expect. If the app runs behind a proxy,
+list that proxy's address in `Proxy:KnownProxies` so `X-Forwarded-For` and
+`X-Forwarded-Proto` are honoured; with the list empty only loopback is trusted, which stops
+a visitor spoofing their address and escaping the per-IP rate limit.
+
+## 11. Public form protection
+
+Three layers guard the order, checkout, booking, quote, feedback, review and stock-alert
+forms, and all are covered by `Integration/PublicFormProtectionTests`:
+
+1. **Honeypot** — the `Website` field is invisible to people; a filled-in one is silently
+   accepted and dropped.
+2. **Timing guard** — `FormGuardTagHelper` writes a data-protected timestamp into every
+   posting form; `[ValidateFormGuard]` rejects a post that is missing it, is under
+   `AntiSpam:MinSubmitSeconds` old (3 by default) or older than
+   `AntiSpam:MaxAgeMinutes` (120). Tokens survive a restart because they use the app's
+   data-protection keys. Switch the guard off with `AntiSpam:Enabled=false`.
+3. **Rate limit** — ten submissions a minute per address. The refusal is a branded page
+   that says how long to wait, with a `Retry-After` header, instead of a bare `429`.
+
+## 12. Daily staff digest
+
+`DigestBackgroundService` runs inside the web process and sends one summary each morning at
+`Digest:Hour`/`Digest:Minute` in `Digest:TimeZoneId` (07:00 `Asia/Kathmandu` by default):
+today's confirmed visits, bookings and orders waiting for a call, new quote requests,
+feedback and reviews awaiting approval, and products at or below their low-stock threshold.
+It goes to `Email:AdminAddress` through the same sender, so it needs email configured to
+arrive.
+
+| Key | Default | What it does |
+| --- | --- | --- |
+| `Digest:Enabled` | `true` | Turns the scheduled send on or off. |
+| `Digest:Hour` / `Minute` | `7` / `0` | Local send time. |
+| `Digest:TimeZoneId` | `Asia/Kathmandu` | Time zone for the send time and the "today" in the email. |
+
+The last-sent date is held in memory, so a restart after 07:00 can send the digest a second
+time that day. That is a deliberate trade for not adding a scheduler table; the digest is a
+summary, not an alert, so a duplicate is harmless.

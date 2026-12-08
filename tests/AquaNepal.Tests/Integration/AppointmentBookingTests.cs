@@ -148,6 +148,7 @@ public class AppointmentBookingTests : IClassFixture<AquaNepalWebAppFactory>
 
         var phone = UniquePhone();
         var token = await client.GetAntiforgeryTokenAsync("/Pages/BookAppointment");
+        var guard = await client.GetFormGuardTokenAsync("/Pages/BookAppointment");
         var response = await client.PostAsync("/Pages/BookAppointment", new FormUrlEncodedContent(
             new Dictionary<string, string>
             {
@@ -158,6 +159,7 @@ public class AppointmentBookingTests : IClassFixture<AquaNepalWebAppFactory>
                 ["ServiceId"] = (await FirstServiceIdAsync()).ToString(),
                 ["AquariumType"] = "60 L nano",
                 ["Requirements"] = "Algae on the glass.",
+                ["__formGuard"] = guard,
                 ["__RequestVerificationToken"] = token
             }));
 
@@ -196,6 +198,7 @@ public class AppointmentBookingTests : IClassFixture<AquaNepalWebAppFactory>
         using var client = _factory.CreateTestClient();
 
         var token = await client.GetAntiforgeryTokenAsync("/Pages/BookAppointment");
+        var guard = await client.GetFormGuardTokenAsync("/Pages/BookAppointment");
         var response = await client.PostAsync("/Pages/BookAppointment", new FormUrlEncodedContent(
             new Dictionary<string, string>
             {
@@ -203,6 +206,7 @@ public class AppointmentBookingTests : IClassFixture<AquaNepalWebAppFactory>
                 ["PhoneNumber"] = "",
                 ["City"] = "Kathmandu",
                 ["ServiceId"] = "",
+                ["__formGuard"] = guard,
                 ["__RequestVerificationToken"] = token
             }));
 

@@ -56,12 +56,24 @@ public class EmailSettings
 
     public bool Enabled { get; set; }
 
+    /// <summary>
+    /// "smtp" (default), "resend" or "brevo". The HTTP providers are there for
+    /// hosts that block outbound SMTP ports, which many do.
+    /// </summary>
+    public string Provider { get; set; } = "smtp";
+
+    /// <summary>API key for the HTTP providers; unused by SMTP.</summary>
+    public string? ApiKey { get; set; }
+
     public string? Host { get; set; }
     public int Port { get; set; } = 587;
     public string? UserName { get; set; }
     public string? Password { get; set; }
     public bool EnableSsl { get; set; } = true;
     public string? FromAddress { get; set; }
+
+    /// <summary>Display name the HTTP providers put beside the sender address.</summary>
+    public string? FromName { get; set; } = "AquariaNepal";
 
     /// <summary>Where low-stock digests are sent. Falls back to SiteInfo.Email.</summary>
     public string? AdminAddress { get; set; }

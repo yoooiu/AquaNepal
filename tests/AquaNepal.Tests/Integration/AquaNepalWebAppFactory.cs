@@ -31,6 +31,11 @@ public class AquaNepalWebAppFactory : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable("SeedAdmin__Password", AdminPassword);
         Environment.SetEnvironmentVariable("ConnectionStrings__DefaultConnection",
             "Server=unused;Database=unused;Trusted_Connection=True;");
+
+        // Tests post forms the instant they render, and must never send the
+        // daily digest from a test host.
+        Environment.SetEnvironmentVariable("AntiSpam__MinSubmitSeconds", "0");
+        Environment.SetEnvironmentVariable("Digest__Enabled", "false");
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

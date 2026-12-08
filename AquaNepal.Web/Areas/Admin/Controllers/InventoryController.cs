@@ -126,7 +126,8 @@ public class InventoryController : Controller
         body.AppendLine();
         body.AppendLine($"Sent from {_site.Value.Name}.");
 
-        var result = await _email.SendAsync(recipient, "Low-stock digest", body.ToString());
+        var result = await _email.SendAsync(
+            EmailMessage.Text(recipient, "Low-stock digest", body.ToString()));
         TempData[result.Succeeded ? "Success" : "Error"] = result.Message;
 
         return RedirectToAction(nameof(LowStock));

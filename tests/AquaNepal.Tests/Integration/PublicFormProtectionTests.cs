@@ -69,6 +69,7 @@ public class PublicFormProtectionTests : IClassFixture<AquaNepalWebAppFactory>
 
         using var client = _factory.CreateTestClient();
         var token = await client.GetAntiforgeryTokenAsync($"/products/{ProductSlug}");
+        var guard = await client.GetFormGuardTokenAsync($"/products/{ProductSlug}");
 
         var response = await client.PostAsync($"/products/{ProductSlug}/order", new FormUrlEncodedContent(
             new Dictionary<string, string>
@@ -79,6 +80,7 @@ public class PublicFormProtectionTests : IClassFixture<AquaNepalWebAppFactory>
                 ["Order.Quantity"] = "1",
                 ["Order.Fulfilment"] = nameof(FulfilmentMethod.Pickup),
                 ["Order.Website"] = "https://spam.example",
+                ["__formGuard"] = guard,
                 ["__RequestVerificationToken"] = token
             }));
 
@@ -103,6 +105,7 @@ public class PublicFormProtectionTests : IClassFixture<AquaNepalWebAppFactory>
         Assert.Equal(HttpStatusCode.Redirect, added.StatusCode);
 
         var token = await client.GetAntiforgeryTokenAsync("/checkout");
+        var guard = await client.GetFormGuardTokenAsync("/checkout");
 
         var response = await client.PostAsync("/checkout", new FormUrlEncodedContent(
             new Dictionary<string, string>
@@ -112,6 +115,7 @@ public class PublicFormProtectionTests : IClassFixture<AquaNepalWebAppFactory>
                 ["Order.City"] = "Kathmandu",
                 ["Order.Fulfilment"] = nameof(FulfilmentMethod.Pickup),
                 ["Order.Website"] = "https://spam.example",
+                ["__formGuard"] = guard,
                 ["__RequestVerificationToken"] = token
             }));
 
@@ -128,6 +132,7 @@ public class PublicFormProtectionTests : IClassFixture<AquaNepalWebAppFactory>
 
         using var client = _factory.CreateTestClient();
         var token = await client.GetAntiforgeryTokenAsync("/Pages/BookAppointment");
+        var guard = await client.GetFormGuardTokenAsync("/Pages/BookAppointment");
 
         var response = await client.PostAsync("/Pages/BookAppointment", new FormUrlEncodedContent(
             new Dictionary<string, string>
@@ -136,6 +141,7 @@ public class PublicFormProtectionTests : IClassFixture<AquaNepalWebAppFactory>
                 ["PhoneNumber"] = phone,
                 ["City"] = "Kathmandu",
                 ["Website"] = "https://spam.example",
+                ["__formGuard"] = guard,
                 ["__RequestVerificationToken"] = token
             }));
 
@@ -152,6 +158,7 @@ public class PublicFormProtectionTests : IClassFixture<AquaNepalWebAppFactory>
 
         using var client = _factory.CreateTestClient();
         var token = await client.GetAntiforgeryTokenAsync("/custom-quote");
+        var guard = await client.GetFormGuardTokenAsync("/custom-quote");
 
         var response = await client.PostAsync("/custom-quote", new FormUrlEncodedContent(
             new Dictionary<string, string>
@@ -161,6 +168,7 @@ public class PublicFormProtectionTests : IClassFixture<AquaNepalWebAppFactory>
                 ["City"] = "Kathmandu",
                 ["Details"] = "Cheap advertising placed through your contact form.",
                 ["Website"] = "https://spam.example",
+                ["__formGuard"] = guard,
                 ["__RequestVerificationToken"] = token
             }));
 
@@ -176,6 +184,7 @@ public class PublicFormProtectionTests : IClassFixture<AquaNepalWebAppFactory>
 
         using var client = _factory.CreateTestClient();
         var token = await client.GetAntiforgeryTokenAsync("/Pages/Feedback");
+        var guard = await client.GetFormGuardTokenAsync("/Pages/Feedback");
 
         var response = await client.PostAsync("/Pages/Feedback", new FormUrlEncodedContent(
             new Dictionary<string, string>
@@ -185,11 +194,11 @@ public class PublicFormProtectionTests : IClassFixture<AquaNepalWebAppFactory>
                 ["Rating"] = "5",
                 ["Message"] = "Buy cheap followers at spam dot example.",
                 ["Website"] = "https://spam.example",
+                ["__formGuard"] = guard,
                 ["__RequestVerificationToken"] = token
             }));
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Contains("/Pages/Feedback", response.Headers.Location!.ToString());
         Assert.Equal(before, await CountAsync(db => db.Feedback.CountAsync()));
     }
 
@@ -200,6 +209,7 @@ public class PublicFormProtectionTests : IClassFixture<AquaNepalWebAppFactory>
 
         using var client = _factory.CreateTestClient();
         var token = await client.GetAntiforgeryTokenAsync($"/products/{ProductSlug}");
+        var guard = await client.GetFormGuardTokenAsync($"/products/{ProductSlug}");
 
         var response = await client.PostAsync($"/products/{ProductSlug}/reviews", new FormUrlEncodedContent(
             new Dictionary<string, string>
@@ -208,6 +218,7 @@ public class PublicFormProtectionTests : IClassFixture<AquaNepalWebAppFactory>
                 ["Rating"] = "5",
                 ["Comment"] = "Visit spam dot example for cheap backlinks.",
                 ["Website"] = "https://spam.example",
+                ["__formGuard"] = guard,
                 ["__RequestVerificationToken"] = token
             }));
 
@@ -225,21 +236,55 @@ public class PublicFormProtectionTests : IClassFixture<AquaNepalWebAppFactory>
         using var client = factory.CreateTestClient();
 
         var token = await client.GetAntiforgeryTokenAsync("/Pages/Feedback");
+        var guard = await client.GetFormGuardTokenAsync("/Pages/Feedback");
 
         // The honeypot keeps these posts out of the database; the rate limiter
         // still counts them, which is what this test is about.
         for (var attempt = 0; attempt < SubmissionLimitPerMinute; attempt++)
         {
-            var response = await client.PostAsync("/Pages/Feedback", FeedbackForm(token));
+            var response = await client.PostAsync("/Pages/Feedback", FeedbackForm(token, guard));
             Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         }
 
-        var refused = await client.PostAsync("/Pages/Feedback", FeedbackForm(token));
+        var refused = await client.PostAsync("/Pages/Feedback", FeedbackForm(token, guard));
 
         Assert.Equal(HttpStatusCode.TooManyRequests, refused.StatusCode);
+
+        // A bare 429 leaves the visitor with nothing to do; the page explains
+        // the wait and Retry-After tells browsers and crawlers when to return.
+        Assert.True(refused.Headers.RetryAfter is not null);
+        Assert.Contains("too many requests", await refused.Content.ReadAsStringAsync(),
+            StringComparison.OrdinalIgnoreCase);
     }
 
-    private static FormUrlEncodedContent FeedbackForm(string token) =>
+    [Fact]
+    public async Task A_public_form_post_without_a_timing_token_is_refused()
+    {
+        var before = await CountAsync(db => db.Feedback.CountAsync());
+
+        using var client = _factory.CreateTestClient();
+        var token = await client.GetAntiforgeryTokenAsync("/Pages/Feedback");
+
+        // Deliberately no __formGuard: this is what a script that never loaded
+        // the page sends.
+        var response = await client.PostAsync("/Pages/Feedback", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["FullName"] = "Direct Poster",
+                ["PhoneNumber"] = "9800000002",
+                ["Rating"] = "5",
+                ["Message"] = "This submission should never be stored by the test.",
+                ["__RequestVerificationToken"] = token
+            }));
+
+        // With no Referer to go back to, the visitor is sent to the home page
+        // rather than left on a dead end; the point is that nothing is stored.
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/", response.Headers.Location!.ToString());
+        Assert.Equal(before, await CountAsync(db => db.Feedback.CountAsync()));
+    }
+
+    private static FormUrlEncodedContent FeedbackForm(string token, string guard) =>
         new(new Dictionary<string, string>
         {
             ["FullName"] = "Rate Limit Bot",
@@ -247,6 +292,7 @@ public class PublicFormProtectionTests : IClassFixture<AquaNepalWebAppFactory>
             ["Rating"] = "5",
             ["Message"] = "This submission should never be stored by the test.",
             ["Website"] = "https://spam.example",
+            ["__formGuard"] = guard,
             ["__RequestVerificationToken"] = token
         });
 

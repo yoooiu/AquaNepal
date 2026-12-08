@@ -1258,9 +1258,8 @@ img {
 /* 9. Inner page header --------------------------------------------------- */
 .page-header {
     position: relative;
-    padding: 168px 0 76px;
+    padding: 100px 0 40px;
     overflow: hidden;
-    color: rgba(255, 255, 255, .8);
     background: linear-gradient(130deg, var(--navy-950), var(--navy-800) 60%, var(--teal-700));
 }
 
@@ -1281,15 +1280,16 @@ img {
 
 .page-header h1 {
     max-width: 760px;
-    margin-bottom: 14px;
-    font-size: clamp(2rem, 4vw, 3rem);
+    margin-bottom: 8px;
+    font-size: clamp(1.7rem, 2.8vw, 2.15rem);
     color: #fff;
     letter-spacing: -.03em;
 }
 
 .page-header p {
     max-width: 620px;
-    font-size: 1.02rem;
+    margin-bottom: 0;
+    font-size: .95rem;
     color: rgba(255, 255, 255, .76);
 }
 
@@ -1297,8 +1297,8 @@ img {
     display: inline-flex;
     gap: .55rem;
     align-items: center;
-    margin-bottom: 20px;
-    font-size: .82rem;
+    margin-bottom: 12px;
+    font-size: .8rem;
     color: rgba(255, 255, 255, .6);
 }
 
@@ -1963,7 +1963,7 @@ img {
     }
 
     .page-header {
-        padding: 140px 0 64px;
+        padding: 90px 0 32px;
     }
 
     .section {

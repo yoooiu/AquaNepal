@@ -27,6 +27,7 @@ public class FollowUpFeaturesTests : IClassFixture<AquaNepalWebAppFactory>
         using var client = _factory.CreateTestClient();
 
         var token = await client.GetAntiforgeryTokenAsync("/custom-quote");
+        var guard = await client.GetFormGuardTokenAsync("/custom-quote");
         using var form = new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["FullName"] = "Integration Quote",
@@ -38,6 +39,7 @@ public class FollowUpFeaturesTests : IClassFixture<AquaNepalWebAppFactory>
             ["BudgetRange"] = "NPR 100,000 – 250,000",
             ["SiteVisit"] = "true",
             ["Details"] = "A display tank behind the bar with a sump room.",
+            ["__formGuard"] = guard,
             ["__RequestVerificationToken"] = token
         });
 

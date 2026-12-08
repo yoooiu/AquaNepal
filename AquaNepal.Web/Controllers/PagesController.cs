@@ -9,6 +9,7 @@ using AquaNepal.Web.Models.ViewModels.Quotes;
 using AquaNepal.Web.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using AquaNepal.Web.Security;
 
 namespace AquaNepal.Web.Controllers;
 
@@ -103,6 +104,7 @@ public class PagesController : Controller
     [HttpPost("products/{slug}/reviews")]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("public-forms")]
+    [ValidateFormGuard]
     public async Task<IActionResult> Review(string slug, ProductReviewFormViewModel model)
     {
         if (!string.IsNullOrWhiteSpace(model.Website))
@@ -118,6 +120,22 @@ public class PagesController : Controller
         }
 
         var result = await _managedContent.SubmitReviewAsync(slug, model);
+
+        if (result.Succeeded)
+        {
+            await _notifications.SendStaffNoticeAsync(
+                $"New product review from {model.Name}",
+                "New product review waiting",
+                new[]
+                {
+                    $"{model.Name} · {model.Rating} of 5 stars · /products/{slug}",
+                    string.Empty,
+                    model.Comment,
+                    string.Empty,
+                    "Approve it in Admin → Content to show it on the product page."
+                });
+        }
+
         TempData[result.Succeeded ? "Success" : "Error"] = result.Message;
 
         return RedirectToAction(nameof(Product), "Pages", new { slug }, "reviews");
@@ -126,6 +144,7 @@ public class PagesController : Controller
     [HttpPost("products/{slug}/stock-alert")]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("public-forms")]
+    [ValidateFormGuard]
     public async Task<IActionResult> StockAlert(string slug, StockAlertFormViewModel model)
     {
         if (!string.IsNullOrWhiteSpace(model.Website))
@@ -147,6 +166,7 @@ public class PagesController : Controller
     [HttpPost("products/{slug}/order")]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("public-forms")]
+    [ValidateFormGuard]
     public async Task<IActionResult> Order(
         string slug,
         [Bind(Prefix = nameof(ProductPageViewModel.Order))] OrderFormViewModel form)
@@ -204,6 +224,7 @@ public class PagesController : Controller
     [HttpPost("custom-quote")]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("public-forms")]
+    [ValidateFormGuard]
     public async Task<IActionResult> CustomQuote(QuoteFormViewModel model)
     {
         if (!string.IsNullOrWhiteSpace(model.Website))
@@ -218,6 +239,8 @@ public class PagesController : Controller
         }
 
         var confirmation = await _quotes.SubmitAsync(model);
+
+        await _notifications.SendQuoteConfirmationAsync(confirmation, model.Email);
 
         return RedirectToAction(nameof(QuoteReceived),
             new { reference = confirmation.ReferenceNumber });
@@ -343,6 +366,7 @@ public class PagesController : Controller
     [HttpPost("checkout")]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("public-forms")]
+    [ValidateFormGuard]
     public async Task<IActionResult> Checkout(CheckoutViewModel model)
     {
         var cart = await _cart.GetCartAsync();
@@ -399,6 +423,7 @@ public class PagesController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("public-forms")]
+    [ValidateFormGuard]
     public async Task<IActionResult> BookAppointment(PublicBookingFormViewModel model)
     {
         if (!string.IsNullOrWhiteSpace(model.Website))
@@ -458,6 +483,7 @@ public class PagesController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("public-forms")]
+    [ValidateFormGuard]
     public async Task<IActionResult> Feedback(FeedbackFormViewModel model)
     {
         if (!string.IsNullOrWhiteSpace(model.Website))
@@ -482,6 +508,19 @@ public class PagesController : Controller
 
             return View(model);
         }
+
+        await _notifications.SendStaffNoticeAsync(
+            $"New feedback from {model.FullName}",
+            "New feedback waiting",
+            new[]
+            {
+                $"{model.FullName} · {model.PhoneNumber} · {model.Rating} of 5 stars",
+                string.IsNullOrWhiteSpace(model.Email) ? string.Empty : model.Email!,
+                string.Empty,
+                model.Message,
+                string.Empty,
+                "Approve it in Admin → Feedback to show it on the site."
+            });
 
         TempData["Success"] = result.Message;
         return RedirectToAction(nameof(Feedback));

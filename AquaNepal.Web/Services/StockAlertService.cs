@@ -111,12 +111,12 @@ public class StockAlertService : IStockAlertService
 
         foreach (var alert in pending.Where(entry => !string.IsNullOrWhiteSpace(entry.Email)))
         {
-            var result = await _email.SendAsync(
+            var result = await _email.SendAsync(EmailMessage.Text(
                 alert.Email!,
                 $"{product.Name} is back in stock",
                 $"Hello,\n\n{product.Name} is back in stock at AquariaNepal. " +
                 "Stock is limited, so call or message us if you would like us to hold one for you.\n\n" +
-                "AquariaNepal");
+                "AquariaNepal"));
 
             if (result.Succeeded)
             {
