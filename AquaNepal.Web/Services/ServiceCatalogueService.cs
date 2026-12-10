@@ -64,7 +64,7 @@ public class ServiceCatalogueService : IServiceCatalogueService
             .Where(service => service.IsActive)
             .OrderBy(service => service.Name)
             .Select(service => new ServiceOptionViewModel(
-                service.Id, service.Name, service.DurationMinutes, service.BasePrice))
+                service.Id, service.Name, service.DurationMinutes, service.BasePrice, service.BookingPrompt))
             .ToListAsync();
 
     public async Task<ServiceFormViewModel?> GetForEditAsync(int id) =>
@@ -77,6 +77,7 @@ public class ServiceCatalogueService : IServiceCatalogueService
                 Name = service.Name,
                 Slug = service.Slug,
                 Description = service.Description,
+                BookingPrompt = service.BookingPrompt,
                 BasePrice = service.BasePrice,
                 DurationMinutes = service.DurationMinutes,
                 Icon = service.Icon,
@@ -98,6 +99,7 @@ public class ServiceCatalogueService : IServiceCatalogueService
             Name = model.Name.Trim(),
             Slug = slug,
             Description = model.Description.Trim(),
+            BookingPrompt = Clean(model.BookingPrompt),
             BasePrice = model.BasePrice,
             DurationMinutes = model.DurationMinutes,
             Icon = string.IsNullOrWhiteSpace(model.Icon) ? "bi-droplet" : model.Icon.Trim(),
@@ -135,6 +137,7 @@ public class ServiceCatalogueService : IServiceCatalogueService
         service.Name = model.Name.Trim();
         service.Slug = slug;
         service.Description = model.Description.Trim();
+        service.BookingPrompt = Clean(model.BookingPrompt);
         service.BasePrice = model.BasePrice;
         service.DurationMinutes = model.DurationMinutes;
         service.Icon = string.IsNullOrWhiteSpace(model.Icon) ? "bi-droplet" : model.Icon.Trim();
@@ -168,4 +171,8 @@ public class ServiceCatalogueService : IServiceCatalogueService
             ? $"{service.Name} can be booked again."
             : $"{service.Name} was paused and no longer takes new bookings.");
     }
+
+    /// <summary>Empty prompts fall back to the general sentence on the booking page.</summary>
+    private static string? Clean(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

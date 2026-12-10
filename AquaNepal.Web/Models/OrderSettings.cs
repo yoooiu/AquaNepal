@@ -70,6 +70,14 @@ public class EmailSettings
     public string? UserName { get; set; }
     public string? Password { get; set; }
     public bool EnableSsl { get; set; } = true;
+
+    /// <summary>
+    /// How long the SMTP client waits before it gives up, in seconds. The send runs
+    /// after the visitor's response, so this only bounds how long one queued message
+    /// can block the next; a hung server must never hold the queue open for long.
+    /// </summary>
+    public int TimeoutSeconds { get; set; } = 10;
+
     public string? FromAddress { get; set; }
 
     /// <summary>Display name the HTTP providers put beside the sender address.</summary>

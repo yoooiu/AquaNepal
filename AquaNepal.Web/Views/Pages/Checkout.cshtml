@@ -4,6 +4,30 @@
 @{
     ViewData["Title"] = "Checkout";
     var site = Site.Value;
+    var orders = OrderConfig.Value;
+
+    var deliveryCities = orders.DeliveryCityList();
+
+    var itemsTotal = Model.Cart.Subtotal;
+    var deliveryFee = orders.DeliveryFeeFor(itemsTotal);
+    var freeThreshold = orders.FreeDeliveryThreshold;
+    var remainingForFreeDelivery = freeThreshold - itemsTotal;
+
+    var deliveryFeeText = deliveryFee == 0m ? "Free" : ProductDisplay.Money(deliveryFee);
+    var itemsTotalText = ProductDisplay.Money(itemsTotal);
+    var deliveryTotalText = ProductDisplay.Money(itemsTotal + deliveryFee);
+
+    var paymentOptions = new (PaymentMethod Value, string Title, string Body)[]
+    {
+        (PaymentMethod.Cash, "Cash on delivery or pickup",
+            "Pay the rider when the order arrives, or pay at the counter when you collect it."),
+        (PaymentMethod.BankTransfer, "Bank transfer on delivery",
+            "Pay from your bank when the order arrives. We send the account details when we call."),
+        (PaymentMethod.ESewa, "eSewa on delivery",
+            "Pay by eSewa when the order arrives. We send the payment request when we call."),
+        (PaymentMethod.Khalti, "Khalti on delivery",
+            "Pay by Khalti when the order arrives. We send the payment request when we call.")
+    };
 }
 
 <section class="section">
@@ -14,121 +38,246 @@
             </a>
         </div>
 
-        <div class="row g-5">
+        <div class="row g-4 g-lg-5">
             <div class="col-lg-7">
-                <div class="aqua-card">
-                    <span class="eyebrow">Checkout</span>
-                    <h2 class="section-title mb-2" style="font-size:1.5rem;">Customer details</h2>
-                    <p class="muted mb-4">Cash on delivery or pickup — nothing is charged online.</p>
+                <form class="checkout-form" asp-controller="Pages" asp-action="Checkout" method="post" novalidate>
+                    @Html.AntiForgeryToken()
 
-                    @if (!ViewData.ModelState.IsValid)
-                    {
-                        <div class="alert-aqua is-error" role="alert">
-                            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-                            <div asp-validation-summary="ModelOnly"></div>
-                        </div>
-                    }
+                    <div class="checkout-panel">
+                        @if (!ViewData.ModelState.IsValid)
+                        {
+                            <div class="alert-aqua is-error mb-4" role="alert">
+                                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                                <div asp-validation-summary="All"></div>
+                            </div>
+                        }
 
-                    <form asp-controller="Pages" asp-action="Checkout" method="post" novalidate>
-                        @Html.AntiForgeryToken()
+                        <section class="checkout-block">
+                            <h2>Contact</h2>
+                            <div class="checkout-grid">
+                                <div class="checkout-field checkout-field--wide">
+                                    <label asp-for="Order.Email" class="form-label">Email</label>
+                                    <input asp-for="Order.Email" class="form-control" type="email"
+                                           autocomplete="email" placeholder="you@example.com" />
+                                    <span asp-validation-for="Order.Email" class="text-danger small"></span>
+                                    <p class="form-hint mb-0">Optional — we send the written confirmation here.</p>
+                                </div>
+                                <div class="checkout-field">
+                                    <label asp-for="Order.FullName" class="form-label">Full name</label>
+                                    <input asp-for="Order.FullName" class="form-control" autocomplete="name" />
+                                    <span asp-validation-for="Order.FullName" class="text-danger small"></span>
+                                </div>
+                                <div class="checkout-field">
+                                    <label asp-for="Order.PhoneNumber" class="form-label">Phone</label>
+                                    <input asp-for="Order.PhoneNumber" class="form-control" inputmode="tel"
+                                           autocomplete="tel" placeholder="98XXXXXXXX" />
+                                    <span asp-validation-for="Order.PhoneNumber" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </section>
 
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label asp-for="Order.FullName" class="form-label"></label>
-                                <input asp-for="Order.FullName" class="form-control" />
-                                <span asp-validation-for="Order.FullName" class="text-danger small"></span>
+                        <section class="checkout-block">
+                            <h2>Delivery</h2>
+                            <fieldset class="choice-group">
+                                <legend class="visually-hidden">Choose a delivery method</legend>
+                                <div class="choice-list">
+                                    <label class="choice">
+                                        <input asp-for="Order.Fulfilment" type="radio" value="Delivery" />
+                                        <span class="choice-body">
+                                            <span class="choice-title">Ship</span>
+                                            <span class="choice-meta">
+                                                @deliveryFeeText delivery@(freeThreshold > 0m
+                                                    ? $" · free over {ProductDisplay.Money(freeThreshold)}"
+                                                    : string.Empty)
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <label class="choice">
+                                        <input asp-for="Order.Fulfilment" type="radio" value="Pickup" />
+                                        <span class="choice-body">
+                                            <span class="choice-title">Pickup</span>
+                                            <span class="choice-meta">Free · collect from our showroom</span>
+                                        </span>
+                                    </label>
+                                </div>
+                            </fieldset>
+
+                            @if (deliveryCities.Count > 0)
+                            {
+                                <p class="delivery-notice">
+                                    <i class="bi bi-info-circle" aria-hidden="true"></i>
+                                    <span>
+                                        We deliver to @string.Join(", ", deliveryCities) only.
+                                        Choose pickup if you are outside that area.
+                                    </span>
+                                </p>
+                            }
+
+                            <div class="checkout-grid mt-3">
+                                <div class="checkout-field checkout-field--wide">
+                                    <label class="form-label">Country/Region</label>
+                                    <p class="form-control-static mb-0">Nepal</p>
+                                </div>
+                                <div class="checkout-field checkout-field--wide" data-delivery-only>
+                                    <label asp-for="Order.Address" class="form-label">Address</label>
+                                    <input asp-for="Order.Address" class="form-control"
+                                           autocomplete="street-address" placeholder="Street, house number, area" />
+                                    <span asp-validation-for="Order.Address" class="text-danger small"></span>
+                                </div>
+                                <div class="checkout-field checkout-field--wide">
+                                    <label asp-for="Order.City" class="form-label">City</label>
+                                    <input asp-for="Order.City" class="form-control" autocomplete="address-level2" />
+                                    <span asp-validation-for="Order.City" class="text-danger small"></span>
+                                </div>
                             </div>
-                            <div class="col-md-6">
-                                <label asp-for="Order.PhoneNumber" class="form-label"></label>
-                                <input asp-for="Order.PhoneNumber" class="form-control" inputmode="tel" />
-                                <span asp-validation-for="Order.PhoneNumber" class="text-danger small"></span>
-                            </div>
-                            <div class="col-md-6">
-                                <label asp-for="Order.City" class="form-label"></label>
-                                <input asp-for="Order.City" class="form-control" />
-                                <span asp-validation-for="Order.City" class="text-danger small"></span>
-                            </div>
-                            <div class="col-12">
-                                <label asp-for="Order.Email" class="form-label"></label>
-                                <input asp-for="Order.Email" class="form-control" type="email"
-                                       placeholder="Optional — we email the written confirmation" />
-                                <span asp-validation-for="Order.Email" class="text-danger small"></span>
-                            </div>
-                            <div class="col-12">
-                                <label asp-for="Order.Fulfilment" class="form-label"></label>
-                                <select asp-for="Order.Fulfilment" class="form-select">
-                                    @foreach (var method in Enum.GetValues<FulfilmentMethod>())
+
+                            <p class="form-hint" data-pickup-only hidden>
+                                <i class="bi bi-shop" aria-hidden="true"></i>
+                                We call you when the order is ready to collect. Pay at the counter when you pick it up.
+                            </p>
+                            <p class="form-hint" data-delivery-only>
+                                <i class="bi bi-truck" aria-hidden="true"></i>
+                                We call to confirm the address before the rider leaves.
+                            </p>
+                        </section>
+
+                        <section class="checkout-block">
+                            <h2>Payment</h2>
+                            <p class="form-hint mt-0 mb-3">
+                                You pay when the order arrives, at the counter, or by the wallet or bank you pick here.
+                                No card details are taken on this page.
+                            </p>
+                            <fieldset class="choice-group">
+                                <legend class="visually-hidden">Choose a payment method</legend>
+                                <div class="choice-list">
+                                    @foreach (var option in paymentOptions)
                                     {
-                                        <option value="@method">@FulfilmentRules.Label(method)</option>
+                                        <label class="choice">
+                                            <input asp-for="Order.PaymentMethod" type="radio" value="@option.Value" />
+                                            <span class="choice-body">
+                                                <span class="choice-title">@option.Title</span>
+                                                <span class="choice-meta">@option.Body</span>
+                                            </span>
+                                        </label>
                                     }
-                                </select>
+                                </div>
+                            </fieldset>
+                        </section>
+
+                        <section class="checkout-block">
+                            <h2>Order notes</h2>
+                            <div class="checkout-field">
+                                <label asp-for="Order.Notes" class="form-label">Anything we should know?</label>
+                                <textarea asp-for="Order.Notes" class="form-control" rows="3"
+                                          placeholder="Gate code, best time to call, plant choice…"></textarea>
                             </div>
-                            <div class="col-12">
-                                <label asp-for="Order.Address" class="form-label"></label>
-                                <input asp-for="Order.Address" class="form-control" placeholder="Only needed for delivery" />
-                                <span asp-validation-for="Order.Address" class="text-danger small"></span>
-                                <partial name="_DeliveryHint" model="OrderConfig.Value" />
-                            </div>
-                            <div class="col-12">
-                                <label asp-for="Order.PaymentMethod" class="form-label"></label>
-                                <select asp-for="Order.PaymentMethod" class="form-select">
-                                    @foreach (var method in Enum.GetValues<PaymentMethod>())
-                                    {
-                                        <option value="@method">@PaymentMethodRules.Label(method)</option>
-                                    }
-                                </select>
-                            </div>
-                            <div class="d-none" aria-hidden="true">
-                                <input asp-for="Order.Website" tabindex="-1" autocomplete="off" />
-                            </div>
-                            <div class="col-12">
-                                <label asp-for="Order.Notes" class="form-label"></label>
-                                <textarea asp-for="Order.Notes" class="form-control" rows="3"></textarea>
-                            </div>
+                        </section>
+
+                        <div class="d-none" aria-hidden="true">
+                            <input asp-for="Order.Website" tabindex="-1" autocomplete="off" />
                         </div>
 
-                        <button type="submit" class="btn-aqua mt-4">
-                            <i class="bi bi-bag-check" aria-hidden="true"></i> Place order
+                        <button type="submit" class="btn-aqua checkout-submit">
+                            <span>Place order</span>
+                            <span data-order-total>@itemsTotalText</span>
                         </button>
-                    </form>
-                </div>
+                    </div>
+                </form>
             </div>
 
             <div class="col-lg-5">
-                <div class="aqua-card">
-                    <h3 class="mb-3">Order summary</h3>
-                    <ul class="list-unstyled mb-3">
-                        @foreach (var item in Model.Cart.Items)
+                <aside class="checkout-summary">
+                    <div class="checkout-panel">
+                        <h2 class="checkout-summary-title">Order summary</h2>
+
+                        <ul class="summary-items">
+                            @foreach (var item in Model.Cart.Items)
+                            {
+                                <li class="summary-item">
+                                    <span class="summary-item-name">
+                                        @item.Name
+                                        <span class="summary-item-qty">× @item.Quantity</span>
+                                    </span>
+                                    <span class="summary-item-price">@ProductDisplay.Money(item.LineTotal)</span>
+                                </li>
+                            }
+                        </ul>
+
+                        <div class="summary-row">
+                            <span>Items</span>
+                            <span>@itemsTotalText</span>
+                        </div>
+                        <div class="summary-row">
+                            <span>Delivery</span>
+                            <span data-shipping-value>Free</span>
+                        </div>
+                        <div class="summary-row is-total">
+                            <span>Total</span>
+                            <span data-order-total>@itemsTotalText</span>
+                        </div>
+
+                        @if (freeThreshold > 0m && remainingForFreeDelivery > 0m)
                         {
-                            <li class="d-flex justify-content-between mb-2">
-                                <span>@item.Name × @item.Quantity</span>
-                                <span>@ProductDisplay.Money(item.LineTotal)</span>
-                            </li>
+                            <p class="form-hint mb-0" data-delivery-only>
+                                <i class="bi bi-truck" aria-hidden="true"></i>
+                                Add <strong>@ProductDisplay.Money(remainingForFreeDelivery)</strong> more to get
+                                free delivery. Pickup is always free.
+                            </p>
                         }
-                    </ul>
-                    <div class="divider"></div>
-                    <div class="d-flex justify-content-between">
-                        <strong>Subtotal</strong>
-                        <strong>@ProductDisplay.Money(Model.Cart.Subtotal)</strong>
+                        else
+                        {
+                            <p class="form-hint mb-0">
+                                @(deliveryFee == 0m
+                                    ? "Delivery is free on this order. Pickup is always free."
+                                    : "Choose pickup to skip the delivery fee.")
+                            </p>
+                        }
                     </div>
-                    @{
-                        var summaryDeliveryFee = OrderConfig.Value.DeliveryFeeFor(Model.Cart.Subtotal);
-                    }
-                    <div class="d-flex justify-content-between mt-2">
-                        <span>Delivery fee (if chosen)</span>
-                        <span>@(summaryDeliveryFee == 0m ? "Free" : ProductDisplay.Money(summaryDeliveryFee))</span>
-                    </div>
-                    <div class="d-flex justify-content-between mt-2">
-                        <strong>Items total</strong>
-                        <strong>@ProductDisplay.Money(Model.Cart.Total)</strong>
-                    </div>
-                    <p class="form-hint mt-2 mb-0">
-                        @(summaryDeliveryFee == 0m
-                            ? "Delivery is free on this order; pickup is always free."
-                            : "The delivery fee is added when you choose delivery; pickup is free.")
-                    </p>
-                </div>
+                </aside>
             </div>
         </div>
     </div>
 </section>
+
+@section Scripts {
+    <script>
+        (function () {
+            var form = document.querySelector('.checkout-form');
+            if (!form) {
+                return;
+            }
+
+            var radios = form.querySelectorAll('input[name="Order.Fulfilment"]');
+            var deliveryOnly = document.querySelectorAll('[data-delivery-only]');
+            var pickupOnly = document.querySelectorAll('[data-pickup-only]');
+            var shippingValues = document.querySelectorAll('[data-shipping-value]');
+            var orderTotals = document.querySelectorAll('[data-order-total]');
+
+            var deliveryFeeText = '@deliveryFeeText';
+            var pickupFeeText = 'Free';
+            var deliveryTotalText = '@deliveryTotalText';
+            var pickupTotalText = '@itemsTotalText';
+
+            function isDelivery() {
+                var picked = form.querySelector('input[name="Order.Fulfilment"]:checked');
+                return picked !== null && picked.value === 'Delivery';
+            }
+
+            function sync() {
+                var delivery = isDelivery();
+
+                deliveryOnly.forEach(function (el) { el.hidden = !delivery; });
+                pickupOnly.forEach(function (el) { el.hidden = delivery; });
+                shippingValues.forEach(function (el) {
+                    el.textContent = delivery ? deliveryFeeText : pickupFeeText;
+                });
+                orderTotals.forEach(function (el) {
+                    el.textContent = delivery ? deliveryTotalText : pickupTotalText;
+                });
+            }
+
+            radios.forEach(function (radio) { radio.addEventListener('change', sync); });
+            sync();
+        })();
+    </script>
+}

@@ -49,6 +49,10 @@ public class ServiceFormViewModel
     [Display(Name = "Description")]
     public string Description { get; set; } = string.Empty;
 
+    [StringLength(200)]
+    [Display(Name = "Booking page prompt")]
+    public string? BookingPrompt { get; set; }
+
     [Range(0, 1_000_000, ErrorMessage = "Enter a price between 0 and 1,000,000 NPR.")]
     [Display(Name = "Base price (NPR)")]
     public decimal BasePrice { get; set; }
@@ -66,4 +70,10 @@ public class ServiceFormViewModel
 }
 
 /// <summary>A service in a dropdown, used by appointment and public booking forms.</summary>
-public sealed record ServiceOptionViewModel(int Id, string Name, int DurationMinutes, decimal BasePrice);
+/// <remarks><paramref name="BookingPrompt"/> is only used by the public booking page.</remarks>
+public sealed record ServiceOptionViewModel(
+    int Id,
+    string Name,
+    int DurationMinutes,
+    decimal BasePrice,
+    string? BookingPrompt = null);

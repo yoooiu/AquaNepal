@@ -26,18 +26,18 @@ public interface INotificationService
 
 public class NotificationService : INotificationService
 {
-    private readonly IEmailSender _email;
+    private readonly IEmailQueue _queue;
     private readonly SiteInfo _site;
     private readonly EmailSettings _emailSettings;
     private readonly ILogger<NotificationService> _logger;
 
     public NotificationService(
-        IEmailSender email,
+        IEmailQueue queue,
         IOptions<SiteInfo> site,
         IOptions<EmailSettings> emailSettings,
         ILogger<NotificationService> logger)
     {
-        _email = email;
+        _queue = queue;
         _site = site.Value;
         _emailSettings = emailSettings.Value;
         _logger = logger;
@@ -47,13 +47,13 @@ public class NotificationService : INotificationService
         ? _site.Email
         : _emailSettings.AdminAddress!;
 
-    public async Task SendOrderConfirmationAsync(OrderReceivedViewModel order, string? customerEmail)
+    public Task SendOrderConfirmationAsync(OrderReceivedViewModel order, string? customerEmail)
     {
         var lines = new[]
         {
             $"Hello {order.CustomerName},",
             string.Empty,
-            "Thank you for your order request. Here is what we have:",
+            "Thank you for your order. Here is what we have:",
             string.Empty,
             $"Reference: {order.ReferenceNumber}",
             $"Product: {order.ProductName}",
@@ -62,25 +62,27 @@ public class NotificationService : INotificationService
             order.DeliveryFee > 0 ? $"Delivery: NPR {order.DeliveryFee:N0}" : null,
             $"Total: NPR {order.Total:N0}",
             $"Fulfilment: {FulfilmentRules.Label(order.Fulfilment)}",
-            $"Payment: {PaymentMethodRules.Label(order.PaymentMethod)} (pay on handover)",
+            $"Payment: {PaymentMethodRules.Label(order.PaymentMethod)}",
             string.IsNullOrWhiteSpace(order.Address) ? null : $"Address: {order.Address}",
             string.Empty,
             "Our team will call you to confirm stock and the pickup or delivery slot.",
-            "Nothing has been charged online.",
+            "Nothing has been charged online. Pay when the order arrives or when you collect it.",
             string.Empty,
             $"Keep this reference to track the order: {order.ReferenceNumber}"
         };
 
-        await DeliverAsync(
+        Deliver(
             customerEmail,
             $"Order {order.ReferenceNumber} received — {_site.Name}",
             $"Order {order.ReferenceNumber} received",
             lines,
             $"New order {order.ReferenceNumber} from {order.CustomerName} ({order.ProductName})",
             lines);
+
+        return Task.CompletedTask;
     }
 
-    public async Task SendBookingConfirmationAsync(BookingConfirmationViewModel booking, string? customerEmail)
+    public Task SendBookingConfirmationAsync(BookingConfirmationViewModel booking, string? customerEmail)
     {
         var lines = new[]
         {
@@ -98,16 +100,18 @@ public class NotificationService : INotificationService
             "We will call you to agree the date and the technician. No payment is taken online."
         };
 
-        await DeliverAsync(
+        Deliver(
             customerEmail,
             $"Booking {booking.ReferenceNumber} received — {_site.Name}",
             $"Booking {booking.ReferenceNumber} received",
             lines,
             $"New booking {booking.ReferenceNumber} from {booking.CustomerName} ({booking.ServiceName})",
             lines);
+
+        return Task.CompletedTask;
     }
 
-    public async Task SendQuoteConfirmationAsync(QuoteConfirmationViewModel quote, string? customerEmail)
+    public Task SendQuoteConfirmationAsync(QuoteConfirmationViewModel quote, string? customerEmail)
     {
         var lines = new[]
         {
@@ -123,34 +127,31 @@ public class NotificationService : INotificationService
             "No payment is taken at this stage."
         };
 
-        await DeliverAsync(
+        Deliver(
             customerEmail,
             $"Quote request {quote.ReferenceNumber} received — {_site.Name}",
             $"Quote request {quote.ReferenceNumber} received",
             lines,
             $"New quote request {quote.ReferenceNumber} from {quote.FullName} ({quote.City})",
             lines);
+
+        return Task.CompletedTask;
     }
 
-    public async Task SendStaffNoticeAsync(string subject, string heading, IEnumerable<string?> lines)
+    public Task SendStaffNoticeAsync(string subject, string heading, IEnumerable<string?> lines)
     {
         if (string.IsNullOrWhiteSpace(AdminAddress))
         {
-            return;
+            return Task.CompletedTask;
         }
 
-        var sent = await _email.SendAsync(
-            EmailTemplates.Build(_site, AdminAddress, subject, heading, lines));
+        _logger.LogInformation("Queued staff notice '{Subject}' for {Email}.", subject, AdminAddress);
+        _queue.Enqueue(EmailTemplates.Build(_site, AdminAddress, subject, heading, lines));
 
-        if (!sent.Succeeded)
-        {
-            _logger.LogInformation(
-                "Staff notice '{Subject}' to {Email} was not sent: {Reason}",
-                subject, AdminAddress, sent.Message);
-        }
+        return Task.CompletedTask;
     }
 
-    private async Task DeliverAsync(
+    private void Deliver(
         string? customerEmail,
         string customerSubject,
         string customerHeading,
@@ -160,17 +161,15 @@ public class NotificationService : INotificationService
     {
         if (!string.IsNullOrWhiteSpace(customerEmail))
         {
-            var sent = await _email.SendAsync(
-                EmailTemplates.Build(_site, customerEmail, customerSubject, customerHeading, customerLines));
-
-            if (!sent.Succeeded)
-            {
-                _logger.LogInformation(
-                    "Confirmation '{Subject}' to {Email} was not sent: {Reason}",
-                    customerSubject, customerEmail, sent.Message);
-            }
+            _logger.LogInformation("Queued confirmation '{Subject}' for {Email}.", customerSubject, customerEmail);
+            _queue.Enqueue(EmailTemplates.Build(_site, customerEmail, customerSubject, customerHeading, customerLines));
         }
 
-        await SendStaffNoticeAsync(adminSubject, customerHeading, adminLines);
+        if (string.IsNullOrWhiteSpace(AdminAddress))
+        {
+            return;
+        }
+
+        _queue.Enqueue(EmailTemplates.Build(_site, AdminAddress, adminSubject, customerHeading, adminLines));
     }
 }

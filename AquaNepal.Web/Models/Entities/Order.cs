@@ -39,10 +39,10 @@ public static class PaymentMethodRules
 {
     public static string Label(PaymentMethod method) => method switch
     {
-        PaymentMethod.Cash => "Cash on pickup or delivery",
-        PaymentMethod.BankTransfer => "Bank transfer",
-        PaymentMethod.ESewa => "eSewa",
-        PaymentMethod.Khalti => "Khalti",
+                    PaymentMethod.Cash => "Cash on delivery or pickup",
+            PaymentMethod.BankTransfer => "Bank transfer on delivery",
+            PaymentMethod.ESewa => "eSewa on delivery",
+            PaymentMethod.Khalti => "Khalti on delivery",
         _ => method.ToString()
     };
 }

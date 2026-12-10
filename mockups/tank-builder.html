@@ -1,0 +1,1954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tank Builder — visual mockup</title>
+<style>
+  :root{
+    --navy-950:#031a28; --navy-900:#052b3d; --navy-800:#073d52;
+    --teal-700:#0b6479; --teal-600:#0e8ba0; --aqua-500:#14b1c4;
+    --aqua-400:#3ccfdd; --aqua-300:#8ce8f0; --aqua-100:#d9f6fa; --aqua-50:#f0fbfd;
+    --ink-900:#0a1f29; --ink-700:#2f4d5b; --ink-500:#5d7a86;
+    --line:#e2eef2; --white:#fff; --sand:#f7fbfc;
+    --radius:16px; --shadow:0 18px 40px -24px rgba(4,42,56,.35);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink-900); background:var(--sand); line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--teal-700); text-decoration:none}
+  .mock-note{
+    background:var(--navy-900); color:#dff6fa; font-size:12.5px; letter-spacing:.02em;
+    text-align:center; padding:8px 14px;
+  }
+  .mock-note strong{color:#fff}
+  header.top{
+    position:relative; z-index:20; background:rgba(255,255,255,.96);
+    border-bottom:1px solid var(--line);
+  }
+  .top-inner{
+    max-width:1180px; margin:0 auto; padding:14px 24px;
+    display:flex; align-items:center; justify-content:space-between; gap:20px;
+  }
+  .brand{display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:-.01em}
+  .brand .mark{
+    width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--teal-600),var(--aqua-400)); color:#fff; font-size:18px;
+  }
+  .brand small{display:block; font-size:10px; letter-spacing:.22em; color:var(--ink-500); font-weight:700}
+  nav.mini{display:flex; gap:22px; font-size:14px; color:var(--ink-700)}
+  nav.mini a{color:inherit}
+  .shell{max-width:1180px; margin:0 auto; padding:34px 24px 70px}
+  .hero{max-width:720px; margin-bottom:26px}
+  .eyebrow{
+    display:inline-block; font-size:11px; font-weight:800; letter-spacing:.2em;
+    text-transform:uppercase; color:var(--teal-700); margin-bottom:10px;
+  }
+  h1{font-size:clamp(1.9rem,4vw,2.7rem); line-height:1.08; letter-spacing:-.03em; margin:0 0 10px}
+  .hero p{color:var(--ink-500); margin:0; font-size:15.5px}
+
+  .builder{display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:26px; align-items:start}
+
+  /* stepper */
+  .stepper{display:flex; align-items:center; gap:6px; margin-bottom:20px; overflow-x:auto; padding-bottom:4px}
+  .step-pill{
+    display:flex; align-items:center; gap:9px; padding:8px 12px 8px 8px; border-radius:999px;
+    font-size:13px; font-weight:600; color:var(--ink-500); white-space:nowrap;
+    background:transparent; border:1px solid transparent; cursor:pointer; font-family:inherit;
+  }
+  .step-pill .n{
+    width:26px;height:26px;border-radius:50%; display:grid;place-items:center;
+    background:#e9f4f7; color:var(--teal-700); font-size:12.5px; font-weight:800;
+  }
+  .step-pill.is-current{background:var(--white); border-color:var(--line); color:var(--ink-900); box-shadow:0 6px 18px -14px rgba(4,42,56,.5)}
+  .step-pill.is-current .n{background:var(--teal-700); color:#fff}
+  .step-pill.is-done .n{background:var(--aqua-100); color:var(--teal-700)}
+  .step-line{flex:1; min-width:10px; height:2px; background:var(--line); border-radius:2px}
+
+  /* panel */
+  .panel{background:var(--white); border:1px solid var(--line); border-radius:22px; padding:26px; box-shadow:var(--shadow)}
+  .panel h2{font-size:1.3rem; letter-spacing:-.02em; margin:0 0 4px}
+  .panel .sub{color:var(--ink-500); font-size:14px; margin:0 0 22px}
+  .step{display:none}
+  .step.is-active{display:block}
+  @keyframes fade{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+
+  .cards{display:grid; gap:12px}
+  .cards.c3{grid-template-columns:repeat(3,1fr)}
+  .cards.c2{grid-template-columns:repeat(2,1fr)}
+  .cards.c5{grid-template-columns:repeat(3,1fr)}
+
+  .card{
+    position:relative; text-align:left; background:var(--white); border:1.5px solid var(--line);
+    border-radius:14px; padding:16px; cursor:pointer; font-family:inherit; color:inherit;
+    transition:.16s ease; display:flex; flex-direction:column; gap:8px; min-height:100%;
+  }
+  .card:hover{border-color:var(--aqua-300); transform:translateY(-1px)}
+  .card.is-selected{border-color:var(--teal-600); background:linear-gradient(180deg,var(--aqua-50),#fff); box-shadow:0 0 0 3px rgba(20,177,196,.12)}
+  .card .tick{
+    position:absolute; top:10px; right:10px; width:20px;height:20px;border-radius:50%;
+    background:var(--teal-700); color:#fff; display:none; place-items:center; font-size:12px; font-weight:800;
+  }
+  .card.is-selected .tick{display:grid}
+  .icon{
+    width:40px;height:40px;border-radius:12px; display:grid;place-items:center; font-size:20px;
+    background:var(--aqua-50); border:1px solid var(--aqua-100);
+  }
+  .card h3{margin:0; font-size:15px; letter-spacing:-.01em}
+  .card p{margin:0; font-size:12.5px; color:var(--ink-500); line-height:1.4}
+
+  .size-card{align-items:flex-start}
+  .size-card .cm{font-size:22px; font-weight:800; letter-spacing:-.02em}
+  .size-card .lit{font-size:12px; font-weight:700; color:var(--teal-700)}
+  .badge{
+    display:inline-block; font-size:10.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--teal-700); background:var(--aqua-100); border-radius:999px; padding:3px 8px;
+  }
+
+  .style-card{padding:0; overflow:hidden}
+  .style-thumb{height:96px; display:grid; place-items:center; font-size:34px; position:relative}
+  .style-thumb span{position:relative; z-index:2; filter:drop-shadow(0 4px 10px rgba(0,0,0,.18))}
+  .style-body{padding:12px 14px 14px}
+  .style-body h3{font-size:14px; margin:0 0 2px}
+  .style-body p{font-size:12px; margin:0}
+  .thumb-planted{background:linear-gradient(135deg,#0b6479,#3ccfdd)}
+  .thumb-iwagumi{background:linear-gradient(135deg,#5d7a86,#b8cdd3)}
+  .thumb-community{background:linear-gradient(135deg,#0e8ba0,#8ce8f0)}
+  .thumb-biotope{background:linear-gradient(135deg,#073d52,#5d7a86)}
+  .thumb-reef{background:linear-gradient(135deg,#031a28,#14b1c4)}
+
+  .group{margin-bottom:20px}
+  .group:last-child{margin-bottom:0}
+  .group-label{font-size:12px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-500); margin-bottom:9px}
+  .chips{display:flex; flex-wrap:wrap; gap:8px}
+  .chip{
+    border:1.5px solid var(--line); background:var(--white); border-radius:999px; padding:8px 14px;
+    font-size:13.5px; font-weight:600; color:var(--ink-700); cursor:pointer; font-family:inherit;
+    transition:.15s ease;
+  }
+  .chip:hover{border-color:var(--aqua-300)}
+  .chip.is-selected{background:var(--teal-700); border-color:var(--teal-700); color:#fff}
+  [hidden]{display:none!important}
+
+  .chip .price{margin-left:6px; font-size:11px; font-weight:700; opacity:.65}
+
+  .equip-head{margin:24px 0 12px}
+  .equip-head .group-label{margin-bottom:4px}
+  .equip-note{margin:0; font-size:12.5px; color:var(--ink-500)}
+  .equip-group{margin-bottom:14px}
+  .equip-group .chip{
+    display:inline-flex; flex-direction:column; align-items:flex-start; gap:2px;
+    border-radius:12px; padding:8px 12px; font-size:13px;
+  }
+  .equip-group .chip .price{margin:0; font-size:10.5px; font-weight:600; opacity:.65}
+  .equip-group .chip .rec{
+    font-size:9px; font-weight:800; letter-spacing:.06em; text-transform:uppercase;
+    color:var(--teal-700); line-height:1.2;
+  }
+  .equip-group .chip .rec:empty{display:none}
+  .equip-group .chip.is-selected .rec{color:#bff5fb}
+  .equip-group .chip.is-recommended:not(.is-selected){border-color:var(--aqua-300); background:var(--aqua-50)}
+
+  .chip.is-locked{
+    cursor:not-allowed; border-style:dashed; background:var(--aqua-50);
+    border-color:var(--aqua-300); color:var(--teal-700);
+  }
+  .chip.is-locked.is-selected{background:var(--teal-700); color:#fff; border-style:solid; border-color:var(--teal-700)}
+  .chip.is-locked::before{content:'🔒'; margin-right:5px; font-size:10px}
+
+  .co2-included{
+    display:flex; gap:11px; align-items:flex-start; border:1.5px dashed var(--aqua-300);
+    background:var(--aqua-50); border-radius:12px; padding:12px 14px; margin:16px 0 18px;
+  }
+  .co2-included .lock{font-size:16px; line-height:1.2}
+  .co2-included strong{display:block; font-size:13px; color:var(--ink-900); margin-bottom:2px}
+  .co2-included span{font-size:12px; color:var(--ink-500); line-height:1.4}
+
+  .size-custom{margin-top:10px}
+  .dims{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; max-width:620px; margin-top:8px}
+  .dims label{display:block; font-size:12px; font-weight:800; color:var(--ink-500)}
+  .dims label > span{display:flex; align-items:center; gap:7px; margin-top:5px; font-weight:700; color:var(--ink-500)}
+  .dims input{
+    width:100%; min-width:0; padding:10px 12px; border:1.5px solid var(--line); border-radius:11px;
+    font-family:inherit; font-size:14px; background:var(--white); color:var(--ink-900);
+  }
+  .dims input:focus{outline:none; border-color:var(--teal-600); box-shadow:0 0 0 3px rgba(20,177,196,.12)}
+  .litres-out{margin-top:12px; font-size:13.5px; font-weight:800; color:var(--teal-700)}
+  .dims-help{margin:6px 0 0; font-size:12px; color:var(--ink-500)}
+  @media (max-width:640px){
+    .dims{grid-template-columns:1fr}
+    .preview-media{aspect-ratio:4/3}
+    .preview-copy{left:14px; right:14px; bottom:14px}
+    .preview-copy h3{font-size:18px}
+    .preview-size{top:10px; right:10px}
+  }
+  .inside-note{
+    background:var(--aqua-50); border:1px solid var(--aqua-100); border-radius:12px;
+    padding:11px 13px; font-size:12.5px; color:var(--teal-700); margin:0 0 18px;
+  }
+  .inside-note strong{display:block; color:var(--ink-900); font-size:13px; margin-bottom:2px}
+  .inside-note.warn{background:#fff8e8; border-color:#f3d9a4; color:#8a5a00}
+  .inside-note.warn strong{color:#6b4600}
+  .team-toggle{
+    display:flex; gap:12px; align-items:flex-start; padding:14px; border-radius:14px;
+    border:1.5px dashed var(--aqua-300); background:var(--aqua-50); cursor:pointer;
+  }
+  .team-toggle input{margin-top:3px; accent-color:var(--teal-700); width:17px;height:17px}
+  .team-toggle strong{display:block; font-size:14px}
+  .team-toggle span{font-size:12.5px; color:var(--ink-500)}
+
+  .budget-other{margin-top:10px; display:flex; align-items:center; gap:10px; max-width:420px}
+  .budget-other span{font-size:13px; font-weight:800; color:var(--ink-500)}
+  .budget-other input{
+    flex:1; padding:10px 12px; border:1.5px solid var(--line); border-radius:11px;
+    font-family:inherit; font-size:14px; background:var(--white); color:var(--ink-900);
+  }
+  .budget-other input:focus{outline:none; border-color:var(--teal-600); box-shadow:0 0 0 3px rgba(20,177,196,.12)}
+
+  .bill{margin:18px 0; border:1px solid var(--line); border-radius:14px; padding:15px 17px; background:#fff}
+  .bill h3{font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-500); margin:0 0 10px}
+  .bill table{width:100%; border-collapse:collapse; font-size:13px}
+  .bill td{padding:5px 0; border-bottom:1px dashed var(--line)}
+  .bill tr:last-child td{border-bottom:0}
+  .bill td:last-child{text-align:right; font-weight:600; white-space:nowrap}
+  .bill .total td{font-weight:800; font-size:15px; border-top:2px solid var(--line); padding-top:10px}
+  .bill .deposit{margin-top:10px; font-size:11.5px; color:var(--ink-500); line-height:1.45}
+
+  .fit-badge{
+    display:inline-flex; align-items:center; gap:4px; align-self:flex-start;
+    font-size:10.5px; font-weight:800; letter-spacing:.01em;
+    border-radius:999px; padding:4px 9px; margin-top:4px;
+    background:#e7f7ee; color:#116b3d; border:1px solid #bfe8d1;
+  }
+  .fit-badge.over{background:#fff4e5; color:#8a5a00; border-color:#f0d5a8}
+  .size-card .fit-badge{margin-top:6px}
+  .style-body .fit-badge{margin-top:8px}
+
+  .fit-panel{
+    margin:0 0 18px; border:1px solid #f0d5a8; background:#fffaf1;
+    border-radius:14px; padding:15px 17px;
+  }
+  .fit-panel.is-fit{border-color:#bfe8d1; background:#f4fbf7}
+  .fit-panel.is-fit h3{color:#116b3d}
+  .fit-panel.is-fit > p{color:#2f6b4f}
+  .fit-panel h3{margin:0 0 4px; font-size:14px; letter-spacing:-.01em; color:#6b4600}
+  .fit-panel > p{margin:0 0 8px; font-size:12.5px; color:#8a5a00; line-height:1.45}
+  .fit-row{display:flex; align-items:center; gap:12px; padding:10px 0; border-top:1px dashed #ecd9b8}
+  .fit-row .txt{flex:1; font-size:12.5px; color:var(--ink-700); line-height:1.4}
+  .fit-row .txt b{display:block; font-size:13px; color:var(--ink-900); margin-bottom:1px}
+  .fit-row .new{font-size:12px; font-weight:800; color:var(--teal-700); white-space:nowrap}
+  .fit-apply{
+    font-family:inherit; font-size:12px; font-weight:800; color:var(--teal-700);
+    background:var(--white); border:1.5px solid var(--aqua-300); border-radius:9px;
+    padding:7px 11px; cursor:pointer; transition:.16s ease; white-space:nowrap;
+  }
+  .fit-apply:hover{background:var(--teal-700); border-color:var(--teal-700); color:#fff}
+
+  .starter-card{margin-top:10px; padding-top:12px; border-top:1px dashed #ecd9b8}
+  .starter-top{display:flex; align-items:baseline; justify-content:space-between; gap:12px}
+  .starter-top b{font-size:13px; color:var(--ink-900)}
+  .starter-top span{font-size:14px; font-weight:800; color:var(--teal-700); white-space:nowrap}
+  .starter-sub{margin:2px 0 9px; font-size:12px; color:var(--ink-500); line-height:1.4}
+  .starter-list{list-style:none; margin:0 0 11px; padding:0; display:grid; gap:4px}
+  .starter-list li{display:flex; justify-content:space-between; gap:14px; font-size:12.5px; color:var(--ink-500)}
+  .starter-list li b{font-weight:700; color:var(--ink-700); white-space:nowrap}
+  .starter-list li.total{margin-top:4px; padding-top:7px; border-top:1px solid #ecd9b8; color:var(--ink-900); font-weight:800}
+  .starter-list li.total b{color:var(--teal-700)}
+
+  .field{margin-bottom:14px}
+  .field label{display:block; font-size:12.5px; font-weight:700; color:var(--ink-700); margin-bottom:6px}
+  .field input,.field textarea{
+    width:100%; padding:11px 12px; border:1.5px solid var(--line); border-radius:11px;
+    font-family:inherit; font-size:14px; background:var(--white); color:var(--ink-900);
+  }
+  .field input:focus,.field textarea:focus{outline:none; border-color:var(--teal-600); box-shadow:0 0 0 3px rgba(20,177,196,.12)}
+  .two{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+
+  .co2{
+    margin:4px 0 18px; padding:14px; border-radius:14px; background:linear-gradient(180deg,var(--aqua-50),#fff);
+    border:1.5px solid var(--aqua-100);
+  }
+  .co2 .group-label{color:var(--teal-700)}
+  .co2 p{font-size:12.5px; color:var(--ink-500); margin:0 0 10px}
+
+  .nav-row{display:flex; align-items:center; justify-content:space-between; gap:14px; margin-top:24px; padding-top:18px; border-top:1px solid var(--line)}
+  .btn{
+    display:inline-flex; align-items:center; gap:8px; border-radius:999px; padding:11px 20px;
+    font-size:14px; font-weight:700; font-family:inherit; cursor:pointer; border:1.5px solid transparent;
+    transition:.15s ease;
+  }
+  .btn-primary{background:var(--teal-700); color:#fff; box-shadow:0 10px 22px -12px rgba(11,100,121,.9)}
+  .btn-primary:hover{background:var(--teal-600)}
+  .btn-primary:disabled{opacity:.45; cursor:not-allowed; box-shadow:none}
+  .btn-ghost{background:transparent; color:var(--ink-700); border-color:var(--line)}
+  .btn-ghost:hover{border-color:var(--ink-500)}
+  .skip{font-size:12.5px; color:var(--ink-500); background:none; border:none; cursor:pointer; font-family:inherit; text-decoration:underline; text-underline-offset:3px}
+
+  /* summary */
+  .summary{position:static; display:flex; flex-direction:column; gap:14px}
+  .sum-card{background:var(--white); border:1px solid var(--line); border-radius:20px; padding:20px; box-shadow:var(--shadow)}
+  .sum-card h3{margin:0 0 14px; font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-500)}
+  .sum-row{display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px dashed var(--line); font-size:13.5px}
+  .sum-row:last-child{border-bottom:0}
+  .sum-row .k{color:var(--ink-500)}
+  .sum-row .v{font-weight:700; text-align:right; max-width:60%}
+  .sum-row .v.empty{color:#b4c7ce; font-weight:500}
+  .estimate{
+    margin-top:14px; background:var(--navy-900); color:#eafcff; border-radius:14px; padding:14px 16px;
+  }
+  .estimate small{display:block; font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--aqua-300); font-weight:800; margin-bottom:4px}
+  .estimate .amount{font-size:1.12rem; font-weight:800; letter-spacing:-.02em; white-space:nowrap}
+  .estimate .note{font-size:11.5px; color:#a9d6de; margin-top:4px}
+  .help-card{background:var(--aqua-50); border:1px solid var(--aqua-100); border-radius:18px; padding:16px 18px; font-size:13px; color:var(--ink-700)}
+  .help-card strong{display:block; margin-bottom:4px; color:var(--ink-900)}
+  .help-card a{font-weight:700}
+
+  .tank-preview{
+    margin:0 0 20px; border:1px solid var(--line); border-radius:16px; overflow:hidden;
+    background:var(--white); box-shadow:0 14px 30px -24px rgba(4,42,56,.55);
+  }
+  .preview-media{position:relative; aspect-ratio:16/9; overflow:hidden; background:#082832}
+  .preview-media img{width:100%; height:100%; object-fit:cover; display:block}
+  .preview-media::after{
+    content:''; position:absolute; inset:0;
+    background:linear-gradient(180deg, rgba(4,32,42,.02) 28%, rgba(4,32,42,.58) 72%, rgba(4,32,42,.88) 100%);
+  }
+  .preview-size{
+    position:absolute; top:14px; right:14px; z-index:1;
+    font-size:11px; font-weight:800; letter-spacing:.02em; color:var(--ink-900);
+    background:rgba(255,255,255,.9); border-radius:999px; padding:6px 11px;
+    backdrop-filter:blur(8px);
+  }
+  .preview-copy{position:absolute; left:20px; right:20px; bottom:18px; z-index:1; color:#fff}
+  .preview-tag{
+    display:inline-block; font-size:9.5px; font-weight:800; letter-spacing:.1em; text-transform:uppercase;
+    color:#dffcff; background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.28);
+    border-radius:999px; padding:4px 8px; backdrop-filter:blur(6px);
+  }
+  .preview-copy h3{margin:8px 0 3px; font-size:22px; line-height:1.15; color:#fff; letter-spacing:-.02em}
+  .preview-copy p{margin:0; font-size:12.5px; line-height:1.45; color:rgba(255,255,255,.82)}
+  .preview-note{
+    margin:0; padding:10px 15px; font-size:11.5px; line-height:1.45;
+    color:var(--ink-500); background:#f7fcfd; border-top:1px solid var(--line);
+  }
+
+  .review{background:var(--aqua-50); border:1px solid var(--aqua-100); border-radius:14px; padding:14px 16px; margin-bottom:18px}
+  .review ul{margin:0; padding:0; list-style:none; display:grid; gap:6px; font-size:13px}
+  .review li{display:flex; justify-content:space-between; gap:12px}
+  .review li span:first-child{color:var(--ink-500)}
+
+  .confirm{text-align:center; padding:30px 10px 10px}
+  .confirm .big{width:64px;height:64px;border-radius:50%; display:grid;place-items:center; margin:0 auto 14px; background:var(--aqua-100); color:var(--teal-700); font-size:30px}
+  .confirm h2{margin-bottom:6px}
+  .confirm .ref{font-size:1.3rem; font-weight:800; letter-spacing:.04em; color:var(--teal-700); margin:10px 0}
+  .confirm p{color:var(--ink-500); font-size:14px; max-width:440px; margin:0 auto 18px}
+
+  @media (max-width:900px){
+    .builder{grid-template-columns:1fr}
+    .summary{position:static; order:-1}
+    .sum-card{display:none}
+    .summary .help-card{display:none}
+    .sum-mobile{
+      display:block; background:var(--white); border:1px solid var(--line); border-radius:16px;
+      padding:14px 16px; margin-bottom:16px; box-shadow:var(--shadow);
+    }
+  }
+  @media (min-width:901px){ .sum-mobile{display:none} }
+  @media (max-width:720px){
+    nav.mini{display:none}
+    .shell{padding:22px 16px 60px}
+    .panel{padding:20px 18px; border-radius:18px}
+    .cards.c3,.cards.c5{grid-template-columns:1fr 1fr}
+    .cards.c2{grid-template-columns:1fr}
+    .two{grid-template-columns:1fr}
+    .step-pill{padding:7px}
+    .step-pill span:not(.n){display:none}
+    .step-line{min-width:6px}
+  }
+  @media (max-width:430px){
+    .cards.c3,.cards.c5{grid-template-columns:1fr}
+  }
+  .sum-mobile .line{display:flex; justify-content:space-between; font-size:13px; margin:4px 0}
+  .sum-mobile .line b{font-weight:700}
+  .sum-mobile .est{color:var(--teal-700); font-weight:800}
+</style>
+</head>
+<body>
+  <div class="mock-note"><strong>Interactive mockup</strong> — this is a design preview, not connected to the AquaNepal site.</div>
+
+  <header class="top">
+    <div class="top-inner">
+      <div class="brand">
+        <span class="mark">✦</span>
+        <span>Aquaria <small>AQUARIUM STUDIO</small></span>
+      </div>
+      <nav class="mini">
+        <a href="#">Home</a><a href="#">Services</a><a href="#">Products</a><a href="#">Gallery</a><a href="#">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div class="hero">
+      <span class="eyebrow">Custom aquarium studio</span>
+      <h1>Build your tank</h1>
+      <p>Pick the space, the planting, the size and the look. We confirm the design, stock and final quote after a quick call or site visit — nothing is charged online.</p>
+    </div>
+
+    <div class="sum-mobile" id="sumMobile"></div>
+
+    <div class="builder">
+      <div>
+        <div class="stepper" id="stepper"></div>
+
+        <div class="panel">
+          <!-- STEP 1 -->
+          <section class="step is-active" data-step="0">
+            <h2>Where is the tank going?</h2>
+            <p class="sub">This changes what we recommend — an office wants a calm, low-maintenance build; a café wants a statement piece.</p>
+            <div class="cards c3">
+              <button class="card" data-pick="setting" data-value="home">
+                <span class="tick">✓</span>
+                <span class="icon">🏠</span>
+                <h3>Home or apartment</h3>
+                <p>Family living room, quiet corner, easy upkeep.</p>
+              </button>
+              <button class="card" data-pick="setting" data-value="office">
+                <span class="tick">✓</span>
+                <span class="icon">🏢</span>
+                <h3>Office or clinic</h3>
+                <p>Clean, professional, scheduled maintenance.</p>
+              </button>
+              <button class="card" data-pick="setting" data-value="hospitality">
+                <span class="tick">✓</span>
+                <span class="icon">☕</span>
+                <h3>Café, hotel or restaurant</h3>
+                <p>Visual impact, low noise, service plan.</p>
+              </button>
+            </div>
+          </section>
+
+          <!-- STEP 2: PLANTING -->
+          <section class="step" data-step="1">
+            <h2>Do you want a planted tank?</h2>
+            <p class="sub">This decides the whole build. Planted tanks need CO₂ and a style; a no-plants tank skips the style step, and you enter your own dimensions.</p>
+            <div class="cards c2">
+              <button class="card" data-pick="planting" data-value="co2">
+                <span class="tick">✓</span>
+                <span class="icon">🌿</span>
+                <h3>Planted aquascape</h3>
+                <p>Live plants, a designed style and a CO₂ system. CO₂ is required for this look.</p>
+                <span class="badge">CO₂ included</span>
+              </button>
+              <button class="card" data-pick="planting" data-value="none">
+                <span class="tick">✓</span>
+                <span class="icon">🐟</span>
+                <h3>No plants</h3>
+                <p>Fish and decorations only. No CO₂, no style step, and you enter your own tank dimensions.</p>
+                <span class="badge">Easier upkeep</span>
+              </button>
+            </div>
+            <div class="inside-note" id="plantingNote" hidden></div>
+          </section>
+
+          <!-- STEP 3: SIZE -->
+          <section class="step" data-step="2">
+            <h2>How big should it be?</h2>
+            <p class="sub" id="sizeSub">Measure the wall or counter first. Every size includes the cabinet and a lid unless you tell us otherwise.</p>
+            <div class="cards c5" id="sizePresets">
+              <button class="card size-card" data-pick="size" data-value="60">
+                <span class="tick">✓</span>
+                <span class="cm">60 cm</span>
+                <span class="lit">~60 litres</span>
+                <p>Desk or nano. Best for a first tank.</p>
+              </button>
+              <button class="card size-card" data-pick="size" data-value="90">
+                <span class="tick">✓</span>
+                <span class="cm">90 cm</span>
+                <span class="lit">~160 litres</span>
+                <p>Small living room.</p>
+              </button>
+              <button class="card size-card" data-pick="size" data-value="120">
+                <span class="tick">✓</span>
+                <span class="cm">120 cm</span>
+                <span class="lit">~240 litres</span>
+                <span class="badge">Most popular</span>
+                <p>Fits most living rooms and offices.</p>
+              </button>
+              <button class="card size-card" data-pick="size" data-value="150">
+                <span class="tick">✓</span>
+                <span class="cm">150 cm</span>
+                <span class="lit">~350 litres</span>
+                <p>Statement piece.</p>
+              </button>
+              <button class="card size-card" data-pick="size" data-value="180">
+                <span class="tick">✓</span>
+                <span class="cm">180 cm</span>
+                <span class="lit">~450 litres</span>
+                <p>Large or room divider.</p>
+              </button>
+              <button class="card size-card" data-pick="size" data-value="custom">
+                <span class="tick">✓</span>
+                <span class="cm">Custom</span>
+                <span class="lit">Tell us the space</span>
+                <p>We'll measure and quote on the visit.</p>
+              </button>
+            </div>
+
+            <div class="size-custom" id="sizeCustom" hidden>
+              <div class="group-label">Your tank dimensions</div>
+              <div class="dims">
+                <label>Length
+                  <span><input id="dimL" type="number" min="30" max="400" inputmode="numeric" placeholder="120" /> cm</span>
+                </label>
+                <label>Width
+                  <span><input id="dimW" type="number" min="20" max="200" inputmode="numeric" placeholder="45" /> cm</span>
+                </label>
+                <label>Height
+                  <span><input id="dimH" type="number" min="20" max="150" inputmode="numeric" placeholder="50" /> cm</span>
+                </label>
+              </div>
+              <div class="litres-out" id="dimLitres">Enter all three dimensions to see the volume.</div>
+              <p class="dims-help">Not sure about the height? A standard tank is 45–50 cm tall. We confirm the exact build before the quote.</p>
+            </div>
+          </section>
+
+          <!-- STEP 4: STYLE -->
+          <section class="step" data-step="3">
+            <h2>What look do you want?</h2>
+            <p class="sub">Not sure? Pick the photo you like most — the team will refine the planting and stocking with you.</p>
+            <div class="inside-note" id="styleNote">
+              <strong>CO₂ is included for freshwater planted styles</strong>
+              Pick a style and we pre-select the hardscape, plants and equipment that style needs. Required items stay locked.
+            </div>
+            <div class="cards c3">
+              <button class="card style-card" data-pick="style" data-value="planted">
+                <span class="tick">✓</span>
+                <span class="style-thumb thumb-planted"><span>🌿</span></span>
+                <span class="style-body"><h3>Planted nature</h3><p>Lush greens, wood and stone, calm and natural.</p></span>
+              </button>
+              <button class="card style-card" data-pick="style" data-value="iwagumi">
+                <span class="tick">✓</span>
+                <span class="style-thumb thumb-iwagumi"><span>🪨</span></span>
+                <span class="style-body"><h3>Iwagumi / aquascape</h3><p>Minimal stone, carpet plants, clean lines.</p></span>
+              </button>
+              <button class="card style-card" data-pick="style" data-value="community">
+                <span class="tick">✓</span>
+                <span class="style-thumb thumb-community"><span>🐠</span></span>
+                <span class="style-body"><h3>Community freshwater</h3><p>Colourful, easy fish for a family tank.</p></span>
+              </button>
+              <button class="card style-card" data-pick="style" data-value="biotope">
+                <span class="tick">✓</span>
+                <span class="style-thumb thumb-biotope"><span>🌾</span></span>
+                <span class="style-body"><h3>Biotope</h3><p>A natural river or lake scene, sand and driftwood.</p></span>
+              </button>
+              <button class="card style-card" data-pick="style" data-value="reef">
+                <span class="tick">✓</span>
+                <span class="style-thumb thumb-reef"><span>🪸</span></span>
+                <span class="style-body"><h3>Marine reef</h3><p>Saltwater, corals and reef fish. Premium setup.</p></span>
+              </button>
+            </div>
+          </section>
+
+          <!-- STEP 5: INSIDE -->
+          <section class="step" data-step="4">
+            <h2>What goes inside?</h2>
+            <p class="sub">Decorations, fish and equipment. Required items for the chosen style are locked; recommended gear is pre-selected, and you can change the rest.</p>
+            <div class="inside-note" id="insideNote" hidden></div>
+
+            <div class="group">
+              <div class="group-label">Hardscape</div>
+              <div class="chips" data-multi="hardscape">
+                <button class="chip" data-value="sand">Sand</button>
+                <button class="chip" data-value="gravel">Gravel</button>
+                <button class="chip" data-value="stone">Stone</button>
+                <button class="chip" data-value="driftwood">Driftwood</button>
+                <button class="chip" data-value="rocks">Rocks</button>
+              </div>
+            </div>
+
+            <div class="group" id="plantsGroup">
+              <div class="group-label">Plants</div>
+              <div class="chips" data-single="plants">
+                <button class="chip is-selected" data-value="none">No plants</button>
+                <button class="chip" data-value="easy">Easy / low-tech</button>
+                <button class="chip" data-value="carpet">Carpet</button>
+                <button class="chip" data-value="stems">Stems &amp; moss</button>
+              </div>
+            </div>
+
+            <div class="group">
+              <div class="group-label">Fish preference</div>
+              <div class="chips" data-single="fish">
+                <button class="chip" data-value="community">Community tropical</button>
+                <button class="chip" data-value="angelfish">Angelfish / discus</button>
+                <button class="chip" data-value="cichlids">Cichlids</button>
+                <button class="chip" data-value="bettas">Bettas</button>
+                <button class="chip" data-value="goldfish">Goldfish (cold water)</button>
+                <button class="chip" data-value="reef-fish">Marine reef fish</button>
+                <button class="chip" data-value="cleanup">Shrimp &amp; snails</button>
+                <button class="chip" data-value="team">Choose for me</button>
+              </div>
+            </div>
+
+            <div class="equip-head">
+              <div class="group-label">Equipment</div>
+              <p class="equip-note" id="equipNote">Recommended gear is marked for your tank. Pick anything else if you prefer.</p>
+            </div>
+
+            <div class="group equip-group" data-equip="filter">
+              <div class="group-label">Filter</div>
+              <div class="chips" data-single="filter">
+                <button class="chip" data-value="sponge">Sponge filter<span class="price">NPR 3,500</span><span class="rec"></span></button>
+                <button class="chip" data-value="internal">Internal filter<span class="price">NPR 6,500</span><span class="rec"></span></button>
+                <button class="chip" data-value="canister">Canister filter<span class="price">NPR 18,000</span><span class="rec"></span></button>
+                <button class="chip" data-value="sump">Sump system<span class="price">NPR 45,000</span><span class="rec"></span></button>
+                <button class="chip" data-value="own">I have one<span class="price">NPR 0</span><span class="rec"></span></button>
+              </div>
+            </div>
+
+            <div class="group equip-group" data-equip="light">
+              <div class="group-label">Light</div>
+              <div class="chips" data-single="light">
+                <button class="chip" data-value="standard">Standard LED<span class="price">NPR 5,000</span><span class="rec"></span></button>
+                <button class="chip" data-value="planted">Planted LED<span class="price">NPR 14,000</span><span class="rec"></span></button>
+                <button class="chip" data-value="reef">Reef LED<span class="price">NPR 32,000</span><span class="rec"></span></button>
+                <button class="chip" data-value="own">I have one<span class="price">NPR 0</span><span class="rec"></span></button>
+              </div>
+            </div>
+
+            <div class="group equip-group" data-equip="heater">
+              <div class="group-label">Heater</div>
+              <div class="chips" data-single="heater">
+                <button class="chip" data-value="preset">Preset heater<span class="price">NPR 3,500</span><span class="rec"></span></button>
+                <button class="chip" data-value="adjustable">Adjustable heater<span class="price">NPR 6,000</span><span class="rec"></span></button>
+                <button class="chip" data-value="own">I have one<span class="price">NPR 0</span><span class="rec"></span></button>
+              </div>
+            </div>
+
+            <div class="co2-included" id="co2Included" hidden>
+              <span class="lock">🔒</span>
+              <div>
+                <strong>CO₂ system included</strong>
+                <span id="co2Text">Required for a planted tank — regulator, cylinder and diffuser. NPR 18,000, shown in the bill.</span>
+              </div>
+            </div>
+
+            <label class="team-toggle">
+              <input type="checkbox" id="teamDesign" />
+              <span><strong>Let our team design the whole build</strong>
+              <span>Most customers choose this. We pick the planting, hardscape and stocking to suit the tank and your budget.</span></span>
+            </label>
+          </section>
+
+          <!-- STEP 6: FINISH -->
+          <section class="step" data-step="5">
+            <h2>Budget and review</h2>
+            <p class="sub">Check the build, pick a budget range and tell us where to reach you. Nothing is charged online.</p>
+
+            <div class="tank-preview" id="tankPreview" hidden>
+              <div class="preview-media">
+                <img id="previewImg" alt="Representative preview of the selected tank" />
+                <span class="preview-size" id="previewSize"></span>
+                <div class="preview-copy">
+                  <span class="preview-tag" id="previewTag">Representative photo</span>
+                  <h3 id="previewTitle"></h3>
+                  <p id="previewSpecs"></p>
+                </div>
+              </div>
+              <p class="preview-note">How your tank could look. Final hardscape, planting, fish and equipment are confirmed with you before the build.</p>
+            </div>
+
+            <div class="group">
+              <div class="group-label">Budget</div>
+              <div class="chips" data-single="budget">
+                <button class="chip" data-value="under50">Under NPR 50,000</button>
+                <button class="chip" data-value="50to150">NPR 50,000 – 150,000</button>
+                <button class="chip" data-value="150to400">NPR 150,000 – 400,000</button>
+                <button class="chip" data-value="above400">Above NPR 400,000</button>
+                <button class="chip" data-value="unsure">Not sure yet</button>
+                <button class="chip" data-value="other">Other amount</button>
+              </div>
+              <div class="budget-other" id="budgetOther" hidden>
+                <span>NPR</span>
+                <input id="budgetAmount" type="number" min="10000" step="5000" inputmode="numeric"
+                       placeholder="e.g. 200000" aria-label="Your budget in NPR" />
+              </div>
+            </div>
+
+            <div class="fit-panel" id="fitPanel" hidden></div>
+
+            <div class="review" id="review"></div>
+            <div class="bill" id="bill"></div>
+
+            <div class="two">
+              <div class="field"><label>Full name</label><input id="fName" placeholder="e.g. Ramesh Shrestha" /></div>
+              <div class="field"><label>Phone number</label><input id="fPhone" placeholder="98XXXXXXXX" inputmode="tel" /></div>
+            </div>
+            <div class="two">
+              <div class="field"><label>City</label><input id="fCity" value="Kathmandu" /></div>
+              <div class="field"><label>Email (optional)</label><input id="fEmail" placeholder="name@example.com" /></div>
+            </div>
+            <div class="two" id="billingRow" hidden>
+              <div class="field"><label>Company / billing name (optional)</label><input placeholder="e.g. Hotel Annapurna" /></div>
+              <div class="field"><label>PAN / VAT number (optional)</label><input placeholder="For the invoice" /></div>
+            </div>
+          </section>
+
+          <!-- CONFIRM -->
+          <section class="step" data-step="6">
+            <div class="confirm">
+              <div class="big">✓</div>
+              <h2>Your build request is in</h2>
+              <p>We'll call to confirm the design, stock and final quote. Keep this reference.</p>
+              <div class="ref">CQ-2026-4821</div>
+              <p style="margin-bottom:22px">A short site visit is free inside the Kathmandu Valley.</p>
+              <button class="btn btn-ghost" onclick="resetAll()">Start over</button>
+            </div>
+          </section>
+
+          <div class="nav-row" id="navRow">
+            <button class="btn btn-ghost" id="backBtn">← Back</button>
+            <div style="display:flex; align-items:center; gap:16px">
+              <button class="skip" id="skipBtn">Not sure — recommend for me</button>
+              <button class="btn btn-primary" id="nextBtn">Continue →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUMMARY -->
+      <aside class="summary">
+        <div class="sum-card">
+          <h3>Your tank so far</h3>
+          <div id="sumRows"></div>
+          <div class="estimate">
+            <small>Rough estimate</small>
+            <div class="amount" id="estAmount">After the visit</div>
+            <div class="note">Indicative only — final quote after a site visit.</div>
+            <div class="note" id="estFlag" style="display:none; color:#ffc98a; margin-top:8px;"></div>
+          </div>
+        </div>
+        <div class="help-card">
+          <strong>Not sure about a step?</strong>
+          Call <a href="#">+977 9701222668</a> or <a href="#">WhatsApp us</a>. We'd rather help you choose than sell you the wrong tank.
+        </div>
+      </aside>
+    </div>
+  </main>
+
+<script>
+  const state = {
+    step: 0,
+    setting: null,
+    planting: null,            // 'co2' = planted | 'none' = no plants
+    size: null,                // '60'..'180' | 'custom'
+    dims: { l:null, w:null, h:null },
+    style: null,
+    hardscape: [], plants: 'none', fish: null, team: false,
+    equip: { filter:null, light:null, heater:null },
+    budget: null, budgetAmount: null
+  };
+
+  const labels = {
+    setting: { home:'Home or apartment', office:'Office or clinic', hospitality:'Café / hotel / restaurant' },
+    planting: { co2:'Planted · with CO₂', none:'No plants · without CO₂' },
+    style: { planted:'Planted nature', iwagumi:'Iwagumi / aquascape', community:'Community freshwater', biotope:'Biotope', reef:'Marine reef' },
+    fish: { community:'Community tropical', angelfish:'Angelfish / discus', cichlids:'Cichlids', bettas:'Bettas', goldfish:'Goldfish', 'reef-fish':'Marine reef fish', cleanup:'Shrimp & snails', team:'Team choice' },
+    plants: { none:'No plants', easy:'Easy / low-tech', carpet:'Carpet', stems:'Stems & moss' },
+    filter: { sponge:'Sponge filter', internal:'Internal filter', canister:'Canister filter', sump:'Sump system', own:'Own filter' },
+    light: { standard:'Standard LED', planted:'Planted LED', reef:'Reef LED', own:'Own light' },
+    heater: { preset:'Preset heater', adjustable:'Adjustable heater', own:'Own heater' },
+    budget: { under50:'Under NPR 50,000', '50to150':'NPR 50,000 – 150,000', '150to400':'NPR 150,000 – 400,000', above400:'Above NPR 400,000', unsure:'Not sure yet' }
+  };
+  const shortStyleName = { planted:'Planted nature', iwagumi:'Iwagumi', community:'Community', biotope:'Biotope', reef:'Marine reef' };
+  const sizeLabel = { '60':'60 cm · ~60 L', '90':'90 cm · ~160 L', '120':'120 cm · ~240 L', '150':'150 cm · ~350 L', '180':'180 cm · ~450 L', custom:'Custom size' };
+
+  // Representative photos. Iwagumi and no-plants use drawn layout guides
+  // until dedicated photos are available.
+  const PREVIEW_PHOTOS = {
+    planted:   'previews/planted.jpg',
+    community: 'previews/community.jpg',
+    biotope:   'previews/biotope.jpg',
+    reef:      'previews/reef.jpg'
+  };
+  const PREVIEW_META = {
+    planted:     { title:'Planted nature',      tag:'Representative photo' },
+    iwagumi:     { title:'Iwagumi stone garden', tag:'Layout guide' },
+    community:   { title:'Community tank',      tag:'Representative photo' },
+    biotope:     { title:'Natural biotope',     tag:'Representative photo' },
+    reef:        { title:'Marine reef',         tag:'Representative photo' },
+    'no-plants': { title:'Clean no-plants tank', tag:'Layout guide' }
+  };
+
+  // What makes sense for each style. Anything not listed is hidden on the
+  // "What goes inside" step, and the sensible defaults are preselected.
+  const COMPAT = {
+    planted: {
+      hardscape:['sand','gravel','stone','driftwood','rocks'],
+      plants:['easy','carpet','stems'],
+      fish:['community','angelfish','bettas','cleanup'],
+      defaults:{ hardscape:['driftwood','stone'], plants:'easy', fish:'community' },
+      note:'Wood, stone and easy plants give the lush nature look.'
+    },
+    iwagumi: {
+      hardscape:['stone','rocks','sand'],
+      plants:['carpet'],
+      fish:['community','cleanup'],
+      defaults:{ hardscape:['stone'], plants:'carpet', fish:'community' },
+      note:'Stone-only layout with a carpeting plant; CO₂ is included.'
+    },
+    community: {
+      hardscape:['sand','gravel','stone','driftwood'],
+      plants:['none','easy','stems'],
+      fish:['community','angelfish','bettas','goldfish','cleanup'],
+      defaults:{ hardscape:['sand','driftwood'], plants:'easy', fish:'community' },
+      note:'Easy, colourful community tank for the family.'
+    },
+    biotope: {
+      hardscape:['sand','driftwood','rocks'],
+      plants:['none','easy','stems'],
+      fish:['community','cichlids','cleanup'],
+      defaults:{ hardscape:['sand','driftwood'], plants:'easy', fish:'community' },
+      note:'Sand, wood and leaf litter copy a natural habitat.'
+    },
+    reef: {
+      hardscape:['sand','rocks'],
+      plants:['none'],
+      fish:['reef-fish','cleanup'],
+      defaults:{ hardscape:['sand','rocks'], plants:'none', fish:'reef-fish' },
+      note:'Live rock and sand only — marine, no CO₂ or freshwater plants.'
+    }
+  };
+
+  // A tank has to be big enough for the fish. Values are the sizes that fit.
+  const FISH_SIZES = {
+    community:['60','90','120','150','180'],
+    angelfish:['120','150','180'],
+    cichlids:['120','150','180'],
+    bettas:['60','90','120'],
+    goldfish:['150','180'],
+    'reef-fish':['60','90','120','150','180'],
+    cleanup:['60','90','120','150','180']
+  };
+
+  // Freshwater groups that make sense in a no-plants tank.
+  const NO_PLANT_FISH = ['community','angelfish','cichlids','bettas','goldfish','cleanup'];
+
+  // Essentials a style cannot ship without. The visitor can add more, but
+  // these stay selected and locked.
+  const REQUIRED = {
+    planted:   { hardscape:[], plants:[] },
+    iwagumi:   { hardscape:['stone'], plants:['carpet'] },
+    community: { hardscape:[], plants:[] },
+    biotope:   { hardscape:['sand','driftwood'], plants:[] },
+    reef:      { hardscape:['sand','rocks'], plants:['none'] }
+  };
+
+  const EQUIP = {
+    filter: {
+      sponge:   { label:'Sponge filter', price:3500 },
+      internal: { label:'Internal filter', price:6500 },
+      canister: { label:'Canister filter', price:18000 },
+      sump:     { label:'Sump system', price:45000 },
+      own:      { label:'I have one', price:0 }
+    },
+    light: {
+      standard: { label:'Standard LED', price:5000 },
+      planted:  { label:'Planted LED', price:14000 },
+      reef:     { label:'Reef LED', price:32000 },
+      own:      { label:'I have one', price:0 }
+    },
+    heater: {
+      preset:     { label:'Preset heater', price:3500 },
+      adjustable: { label:'Adjustable heater', price:6000 },
+      own:        { label:'I have one', price:0 }
+    }
+  };
+
+  // Gear our team would fit for each style. Preselected, but changeable.
+  const RECOMMEND = {
+    planted:   { filter:'canister', light:'planted',  heater:'adjustable' },
+    iwagumi:   { filter:'canister', light:'planted',  heater:'adjustable' },
+    community: { filter:'internal', light:'standard', heater:'preset' },
+    biotope:   { filter:'internal', light:'standard', heater:'preset' },
+    reef:      { filter:'sump',     light:'reef',     heater:'adjustable' }
+  };
+  const RECOMMEND_GENERIC = { filter:'internal', light:'standard', heater:'preset' };
+
+  // A complete small build we can offer when the visitor's current design is
+  // over budget and no partial change gets it under. Prices come from the
+  // same bill model as everything else.
+  const STARTER_BUILD = {
+    title:'Nano freshwater starter',
+    selection:{
+      planting:'none', size:'custom', dims:{ l:40, w:25, h:30 }, style:null,
+      hardscape:['sand'], plants:'none', fish:'community',
+      equip:{ filter:'sponge', light:'standard', heater:'preset' }
+    }
+  };
+
+  function syncBudget(){
+    const box = document.getElementById('budgetOther');
+    const input = document.getElementById('budgetAmount');
+    const show = state.budget === 'other';
+    box.hidden = !show;
+    if (show) {
+      input.value = state.budgetAmount || '';
+      setTimeout(() => input.focus(), 30);
+    }
+  }
+
+  document.getElementById('budgetAmount').addEventListener('input', e => {
+    const n = Number(e.target.value);
+    state.budgetAmount = n > 0 ? n : null;
+    renderSummary();
+  });
+
+  function syncBilling(){
+    document.getElementById('billingRow').hidden =
+      !(state.setting === 'office' || state.setting === 'hospitality');
+  }
+
+  const TANK_COST = {
+    '60':  { cost:35000,  scale:0.55 },
+    '90':  { cost:55000,  scale:0.75 },
+    '120': { cost:85000,  scale:1.0 },
+    '150': { cost:125000, scale:1.25 },
+    '180': { cost:180000, scale:1.55 }
+  };
+
+  // Marine builds cost more on stock, installation and additives.
+  const STYLE_COST = {
+    planted:   { live:1.0, install:1.0 },
+    iwagumi:   { live:0.8, install:1.0 },
+    community: { live:1.0, install:1.0 },
+    biotope:   { live:0.9, install:1.0 },
+    reef:      { live:5.0, install:1.3, extraLabel:'Marine salt & additives', extra:15000 }
+  };
+
+  const money = n => 'NPR ' + Math.round(n).toLocaleString('en-IN');
+  const lowOf = total => Math.round(total * 0.9 / 5000) * 5000;
+
+  function dimsLitres(dims){
+    if (!dims) return null;
+    const { l, w, h } = dims;
+    if (!l || !w || !h) return null;
+    return Math.round(l * w * h / 1000);
+  }
+
+  function dimsLabel(dims, litres){
+    const l = litres || dimsLitres(dims);
+    if (!l) return 'Custom size';
+    return dims.l + ' × ' + dims.w + ' × ' + dims.h + ' cm · ~' + l + ' L';
+  }
+
+  function customTankCost(litres){
+    return Math.round((18000 + litres * 280) / 500) * 500;
+  }
+
+  function sizeInfo(sel){
+    const s = sel || state;
+    if (s.size === 'custom') {
+      const litres = dimsLitres(s.dims);
+      if (!litres) return null;
+      return {
+        cost: customTankCost(litres),
+        scale: Math.max(0.3, litres / 240),
+        label: dimsLabel(s.dims, litres)
+      };
+    }
+    const t = TANK_COST[s.size];
+    if (!t) return null;
+    return { cost:t.cost, scale:t.scale, label:sizeLabel[s.size] };
+  }
+
+  function sizeText(){
+    if (state.size === 'custom') {
+      const l = dimsLitres(state.dims);
+      return l ? dimsLabel(state.dims, l) : 'Custom size';
+    }
+    return state.size ? sizeLabel[state.size] : null;
+  }
+
+  function shortSize(){
+    if (state.size === 'custom') {
+      const l = dimsLitres(state.dims);
+      return l ? '~' + l + ' L' : 'Custom';
+    }
+    return state.size ? sizeLabel[state.size] : 'Size?';
+  }
+
+  function fishFits(f, size){
+    if (!size || size === 'custom') return true;
+    const arr = FISH_SIZES[f];
+    return !arr || arr.includes(size);
+  }
+
+  // Fill in the inside choices that make sense for a style and size, so we
+  // can price "what if" builds without touching the visitor's real state.
+  function normalizeSel(sel){
+    const s = {...sel};
+    if (s.planting === 'none') {
+      s.style = null;
+      s.plants = 'none';
+      const allowed = NO_PLANT_FISH.filter(f => fishFits(f, s.size));
+      if (!allowed.includes(s.fish)) s.fish = allowed.includes('community') ? 'community' : (allowed[0] || null);
+      return s;
+    }
+    if (!s.style) return s;
+    const c = COMPAT[s.style];
+    if (!c) return s;
+
+    let hard = (s.hardscape || []).filter(v => c.hardscape.includes(v));
+    REQUIRED[s.style].hardscape.forEach(v => { if (!hard.includes(v)) hard.push(v); });
+    if (!hard.length) hard = [...new Set([...REQUIRED[s.style].hardscape, ...c.defaults.hardscape])];
+
+    const isReef = s.style === 'reef';
+    const allowedPlants = isReef ? ['none'] : c.plants.filter(p => p !== 'none');
+    let plants = allowedPlants.includes(s.plants) ? s.plants : c.defaults.plants;
+    if (!allowedPlants.includes(plants)) plants = allowedPlants[0] || 'none';
+    if (REQUIRED[s.style].plants.length) plants = REQUIRED[s.style].plants[0];
+
+    const allowedFish = c.fish.filter(f => fishFits(f, s.size));
+    const fish = allowedFish.includes(s.fish)
+      ? s.fish
+      : (allowedFish.includes(c.defaults.fish) ? c.defaults.fish : (allowedFish[0] || null));
+
+    return {...s, hardscape:hard, plants, fish};
+  }
+
+  function selectionFor(overrides){
+    return normalizeSel({...state, ...overrides});
+  }
+
+  function billLines(selection){
+    const s = normalizeSel(selection || state);
+    const info = sizeInfo(s);
+    if (!info) return null;
+    const sc = STYLE_COST[s.style] || { live:1, install:1 };
+    const hs = { sand:3000, gravel:3000, stone:6000, driftwood:8000, rocks:6000 };
+    const round500 = v => Math.round(v / 500) * 500;
+    const hard = round500(s.hardscape.reduce((a,v) => a + (hs[v] || 0), 0) * info.scale);
+    const plants = s.planting === 'none' ? 0
+      : round500(({ none:0, easy:6000, carpet:10000, stems:8000 }[s.plants] || 0) * info.scale);
+
+    const eq = s.equip || state.equip;
+    const priceOf = key => (eq[key] && EQUIP[key][eq[key]]) ? EQUIP[key][eq[key]].price : 0;
+    const filter = priceOf('filter');
+    const light = priceOf('light');
+    const heater = priceOf('heater');
+
+    const co2 = s.planting === 'co2' && s.style !== 'reef' ? 18000 : 0;
+    const livestock = s.fish ? round500(8000 * info.scale * sc.live) : 0;
+    const install = Math.round(info.cost * 0.18 * sc.install);
+    const delivery = 3000;
+    const lines = [
+      ['Tank + cabinet', info.cost],
+      ['Hardscape', hard],
+      ['Plants', plants],
+      ['Filter', filter],
+      ['Light', light],
+      ['Heater', heater],
+      ['CO₂ kit', co2]
+    ];
+    if (sc.extra) lines.push([sc.extraLabel, sc.extra]);
+    lines.push(['Livestock', livestock], ['Installation', install], ['Delivery', delivery]);
+    const total = lines.reduce((a,[,v]) => a + v, 0);
+    return { lines, total };
+  }
+
+  function budgetCeiling(){
+    if (state.budget === 'other') return state.budgetAmount || null;
+    const ceilings = { under50:50000, '50to150':150000, '150to400':400000 };
+    return ceilings[state.budget] ?? null;
+  }
+
+  function renderBill(){
+    const el = document.getElementById('bill');
+    const b = billLines();
+    if (!b) {
+      el.innerHTML = '<h3>Estimated bill</h3><p style="font-size:13px;color:var(--ink-500);margin:0">Pick a size or enter your dimensions to see an estimate.</p>';
+      return;
+    }
+    const f = n => 'NPR ' + n.toLocaleString('en-IN');
+    el.innerHTML =
+      '<h3>Estimated bill</h3><table>' +
+      b.lines.filter(([,v]) => v > 0).map(([k,v]) => '<tr><td>' + k + '</td><td>' + f(v) + '</td></tr>').join('') +
+      '<tr class="total"><td>Estimated total</td><td>' + f(b.total) + '</td></tr></table>' +
+      '<div class="deposit">Rough estimate only. A 40% deposit confirms the build and the balance is due on handover. ' +
+      'No payment is taken online — we send the invoice after the site visit.</div>';
+  }
+
+  /* ---------- budget fit: badges + "ways to fit" ---------- */
+
+  function fitFor(selection){
+    const b = billLines(selection);
+    const ceiling = budgetCeiling();
+    if (!b || ceiling == null) return null;
+    return {
+      total: b.total,
+      fits: b.total <= ceiling,
+      over: Math.max(0, Math.round((b.total - ceiling) / 5000) * 5000)
+    };
+  }
+
+  function addFitBadge(card, fit){
+    const el = document.createElement('span');
+    el.className = 'fit-badge ' + (fit.fits ? 'fits' : 'over');
+    el.textContent = fit.fits ? '✓ Fits your budget' : money(fit.over) + ' over';
+    const body = card.querySelector('.style-body');
+    (body || card).appendChild(el);
+  }
+
+  function updateFitBadges(){
+    document.querySelectorAll('.fit-badge').forEach(el => el.remove());
+    if (budgetCeiling() == null) return;
+
+    document.querySelectorAll('[data-pick="size"].card').forEach(card => {
+      if (card.dataset.value === 'custom' || card.hidden) return;
+      const fit = fitFor(selectionFor({ size: card.dataset.value }));
+      if (fit) addFitBadge(card, fit);
+    });
+
+    if (state.planting !== 'co2') return;
+    document.querySelectorAll('[data-pick="style"].card').forEach(card => {
+      const fit = fitFor(selectionFor({ style: card.dataset.value }));
+      if (fit) addFitBadge(card, fit);
+    });
+  }
+
+  let fitOptions = [];
+
+  function budgetCapText(){
+    if (state.budget === 'other') return state.budgetAmount ? money(state.budgetAmount) : 'your amount';
+    return labels.budget[state.budget] || 'your budget';
+  }
+
+  function starterBuild(ceiling){
+    const bill = billLines(STARTER_BUILD.selection);
+    if (!bill || bill.total > ceiling) return null;
+    return { ...STARTER_BUILD, bill };
+  }
+
+  function starterCardHtml(starter){
+    const s = starter.selection;
+    const litres = dimsLitres(s.dims);
+    const size = s.dims.l + ' × ' + s.dims.w + ' × ' + s.dims.h + ' cm · ~' + litres + ' L';
+    const niceLabel = {
+      'Tank + cabinet': size + ' tank + cabinet',
+      'Hardscape': 'Sand',
+      'Filter': 'Sponge filter',
+      'Light': 'Standard LED',
+      'Heater': 'Preset heater',
+      'Livestock': 'Small community fish',
+      'Installation': 'Installation',
+      'Delivery': 'Delivery'
+    };
+    const rows = starter.bill.lines
+      .filter(([, v]) => v > 0)
+      .map(([k, v]) => '<li><span>' + (niceLabel[k] || k) + '</span><b>' + money(v) + '</b></li>')
+      .join('');
+    return '<div class="starter-card">' +
+      '<div class="starter-top"><b>' + starter.title + '</b><span>' + money(starter.bill.total) + '</span></div>' +
+      '<p class="starter-sub">No plants · small community fish · complete setup</p>' +
+      '<ul class="starter-list">' + rows +
+        '<li class="total"><span>Total</span><b>' + money(starter.bill.total) + '</b></li>' +
+      '</ul>' +
+      '<button class="fit-apply" data-starter="1">Use this starter build</button>' +
+    '</div>';
+  }
+
+  function renderFitPanel(){
+    const el = document.getElementById('fitPanel');
+    const ceiling = budgetCeiling();
+    const b = billLines();
+    fitOptions = [];
+    if (!ceiling || !b || !state.planting) { el.hidden = true; el.classList.remove('is-fit'); return; }
+    if (b.total <= ceiling) {
+      const room = ceiling - b.total;
+      const roomText = state.budget === 'other'
+        ? (room >= 5000 ? ' — about ' + money(room) + ' below your limit.' : ' — right at your limit.')
+        : ' — within your selected budget.';
+      el.hidden = false;
+      el.classList.add('is-fit');
+      el.innerHTML =
+        '<h3>✓ This build fits your budget</h3>' +
+        '<p>Estimated total ' + money(b.total) + roomText +
+        ' The final quote is confirmed after the site visit — nothing is charged online.</p>';
+      return;
+    }
+    el.classList.remove('is-fit');
+
+    const order = ['60','90','120','150','180'];
+    if (state.size !== 'custom') {
+      const i = order.indexOf(state.size);
+      for (let j = i - 1; j >= 0; j--) {
+        const sz = order[j];
+        const c = billLines(selectionFor({ size: sz }));
+        if (c && c.total <= ceiling) {
+          fitOptions.push({
+            title:'Downsize to ' + sz + ' cm',
+            desc:'Keeps the same look in a smaller footprint.',
+            apply:{ size: sz }, total:c.total
+          });
+          break;
+        }
+      }
+    }
+
+    const simpleEquip = {...state.equip, filter:'internal', light:'standard', heater:'preset'};
+    if (state.equip.filter !== 'internal' || state.equip.light !== 'standard' || state.equip.heater !== 'preset') {
+      const c = billLines({...state, equip:simpleEquip});
+      if (c && c.total <= ceiling) {
+        fitOptions.push({
+          title:'Fit simpler equipment',
+          desc:'Internal filter, standard LED and a preset heater still run this tank well.',
+          apply:{ equip:simpleEquip }, total:c.total
+        });
+      }
+    }
+
+    const styleMeta = state.style ? COMPAT[state.style] : null;
+    const requiredPlants = state.style ? REQUIRED[state.style].plants : [];
+    if (state.planting === 'co2' && state.plants !== 'easy' && !requiredPlants.length &&
+        styleMeta && styleMeta.plants.includes('easy')) {
+      const c = billLines({...state, plants:'easy'});
+      if (c && c.total <= ceiling) {
+        fitOptions.push({
+          title:'Use easy plants instead',
+          desc:'Lower cost and less upkeep than a carpet or stems.',
+          apply:{ plants:'easy' }, total:c.total
+        });
+      }
+    }
+
+    const requiredHard = state.style ? REQUIRED[state.style].hardscape : [];
+    if ((requiredHard.length > 0 || state.planting === 'none') &&
+        state.hardscape.some(v => !requiredHard.includes(v))) {
+      const c = billLines({...state, hardscape:[...requiredHard]});
+      if (c && c.total <= ceiling) {
+        fitOptions.push({
+          title:'Trim the hardscape',
+          desc:'Keep the essentials and add the optional pieces later.',
+          apply:{ hardscape:[...requiredHard] }, total:c.total
+        });
+      }
+    }
+
+    fitOptions = fitOptions.slice(0, 3);
+
+    if (!fitOptions.length) {
+      const starter = starterBuild(ceiling);
+      if (starter) {
+        el.hidden = false;
+        el.innerHTML =
+          '<h3>A complete build within ' + money(ceiling) + '</h3>' +
+          '<p>Your current design is above this budget. This smaller complete build fits — use it as-is, or keep your design and add the extras later.</p>' +
+          starterCardHtml(starter);
+        return;
+      }
+
+      const min = billLines({ planting:'none', size:'60', style:null, hardscape:[], plants:'none',
+        equip:{ filter:'sponge', light:'standard', heater:'own' }, fish:null });
+      const minText = min ? money(min.total) : null;
+      el.hidden = false;
+      el.innerHTML =
+        '<h3>This budget needs a smaller starting point</h3>' +
+        '<p>Every build at this spec is above ' + money(ceiling) + '. ' +
+        (minText ? 'The simplest 60 cm start is around ' + minText + '. ' : '') +
+        'We can phase it — start with the tank and add equipment, plants and stock over time.</p>';
+      return;
+    }
+
+    el.hidden = false;
+    el.innerHTML =
+      '<h3>Ways to fit your budget</h3>' +
+      '<p>You picked ' + budgetCapText() + '. These changes keep a build you will still like:</p>' +
+      fitOptions.map((o, idx) =>
+        '<div class="fit-row">' +
+          '<div class="txt"><b>' + o.title + '</b>' + o.desc + '</div>' +
+          '<span class="new">new total ' + money(o.total) + '</span>' +
+          '<button class="fit-apply" data-fit="' + idx + '">Use this</button>' +
+        '</div>'
+      ).join('');
+  }
+
+  function applyFit(i){
+    const o = fitOptions[i];
+    if (!o) return;
+    Object.entries(o.apply).forEach(([key, value]) => {
+      if (key === 'equip') state.equip = {...state.equip, ...value};
+      else if (key === 'hardscape') state.hardscape = [...value];
+      else state[key] = value;
+    });
+    if (state.style) syncInsideUI(false);
+    syncSizeUI();
+    syncPicks();
+    renderSummary();
+  }
+
+  function applyStarter(){
+    const s = STARTER_BUILD.selection;
+    state.planting = s.planting;
+    state.size = s.size;
+    state.dims = { ...s.dims };
+    state.style = s.style;
+    state.hardscape = [...s.hardscape];
+    state.plants = s.plants;
+    state.fish = s.fish;
+    state.equip = { ...s.equip };
+    syncSizeUI();
+    syncInsideUI(false);
+    updatePlantingNote();
+    syncPicks();
+    renderSummary();
+  }
+
+  document.getElementById('fitPanel').addEventListener('click', e => {
+    const btn = e.target.closest('[data-fit]');
+    if (btn) { applyFit(Number(btn.dataset.fit)); return; }
+    if (e.target.closest('[data-starter]')) applyStarter();
+  });
+
+  function setChips(selector, allowed, selected, required){
+    const locked = required || [];
+    document.querySelectorAll(selector).forEach(chip => {
+      const v = chip.dataset.value;
+      const on = allowed.includes(v);
+      chip.hidden = !on;
+      chip.classList.toggle('is-locked', on && locked.includes(v));
+      chip.classList.toggle('is-selected', on && selected.includes(v));
+    });
+  }
+
+  function applyEquipRecommendations(style, reset){
+    const rec = (style && RECOMMEND[style]) || RECOMMEND_GENERIC;
+    Object.keys(EQUIP).forEach(key => {
+      if ((reset || !state.equip[key]) && (style || state.planting)) state.equip[key] = rec[key];
+      const group = document.querySelector('[data-equip="' + key + '"]');
+      group.querySelectorAll('.chip').forEach(chip => {
+        const v = chip.dataset.value;
+        const isRec = v === rec[key];
+        chip.classList.toggle('is-recommended', isRec);
+        const recEl = chip.querySelector('.rec');
+        if (recEl) recEl.textContent = isRec ? (style ? 'Best for this style' : 'Recommended') : '';
+        chip.classList.toggle('is-selected', v === state.equip[key]);
+      });
+    });
+    document.getElementById('equipNote').textContent = style
+      ? 'Recommended for ' + labels.style[style] + '. Pre-selected — change anything you like.'
+      : (state.planting === 'none'
+        ? 'Recommended for a no-plants tank. Pre-selected — change anything you like.'
+        : 'Recommended gear is marked for your tank. Pick anything else if you prefer.');
+  }
+
+  function syncInsideUI(applyDefaults){
+    const noPlants = state.planting === 'none';
+    const style = state.style;
+    const note = document.getElementById('insideNote');
+    const plantsGroup = document.getElementById('plantsGroup');
+    const co2Box = document.getElementById('co2Included');
+
+    // No-plants path: everything is optional, no CO2, no style rules.
+    if (noPlants) {
+      const allHard = ['sand','gravel','stone','driftwood','rocks'];
+      state.plants = 'none';
+      state.hardscape = state.hardscape.filter(v => allHard.includes(v));
+      if (applyDefaults && !state.hardscape.length) state.hardscape = ['sand'];
+      const allowedFish = NO_PLANT_FISH.filter(f => fishFits(f, state.size));
+      if (!allowedFish.includes(state.fish)) state.fish = allowedFish.includes('community') ? 'community' : (allowedFish[0] || null);
+
+      setChips('[data-multi="hardscape"] .chip', allHard, state.hardscape, []);
+      setChips('[data-single="plants"] .chip', ['none'], ['none'], []);
+      setChips('[data-single="fish"] .chip', allowedFish, [state.fish]);
+      plantsGroup.hidden = true;
+      co2Box.hidden = true;
+
+      applyEquipRecommendations(null, applyDefaults);
+
+      note.hidden = false;
+      note.classList.remove('warn');
+      note.innerHTML =
+        '<strong>No-plants build' + (state.size === 'custom' && dimsLitres(state.dims) ? ' · ' + sizeText() : '') + '</strong>' +
+        'No CO₂ and no plants. Pick the fish and decorations you like — we check the tank is big enough.';
+      return;
+    }
+
+    if (!style) {
+      note.hidden = true;
+      plantsGroup.hidden = false;
+      co2Box.hidden = true;
+      applyEquipRecommendations(null, false);
+      return;
+    }
+
+    const c = COMPAT[style];
+    const allowedFish = c.fish.filter(f => fishFits(f, state.size));
+    const required = REQUIRED[style];
+
+    if (applyDefaults) {
+      state.hardscape = [...new Set([...c.defaults.hardscape, ...required.hardscape])];
+      state.plants = c.defaults.plants;
+      state.fish = allowedFish.includes(c.defaults.fish) ? c.defaults.fish : (allowedFish[0] || null);
+    } else {
+      state.hardscape = state.hardscape.filter(v => c.hardscape.includes(v));
+      required.hardscape.forEach(v => { if (!state.hardscape.includes(v)) state.hardscape.push(v); });
+      if (!c.plants.includes(state.plants)) state.plants = c.plants[0];
+      if (!allowedFish.includes(state.fish)) state.fish = allowedFish[0] || null;
+    }
+    if (required.plants.length) state.plants = required.plants[0];
+
+    setChips('[data-multi="hardscape"] .chip', c.hardscape, state.hardscape, required.hardscape);
+    setChips('[data-single="plants"] .chip', c.plants, [state.plants], required.plants);
+    setChips('[data-single="fish"] .chip', allowedFish, [state.fish]);
+
+    plantsGroup.hidden = false;
+    co2Box.hidden = style === 'reef';
+    if (style === 'reef') {
+      co2Box.querySelector('strong').textContent = 'Marine system included';
+      document.getElementById('co2Text').textContent = 'Saltwater reef — marine salt and additives replace CO₂. Shown in the bill.';
+    } else {
+      co2Box.querySelector('strong').textContent = 'CO₂ system included';
+      document.getElementById('co2Text').textContent = 'Required for a planted tank — regulator, cylinder and diffuser. NPR 18,000, shown in the bill.';
+    }
+
+    applyEquipRecommendations(style, applyDefaults);
+
+    const sizeSuffix = state.size ? ' · ' + sizeText() : '';
+    const warn = (style === 'reef' && state.size === '60')
+      ? 'A 60 cm marine tank is possible but limits fish choice — we will advise on stocking.'
+      : '';
+    note.hidden = false;
+    note.classList.toggle('warn', !!warn);
+    note.innerHTML =
+      '<strong>Showing options for ' + labels.style[style] + sizeSuffix + '</strong>' +
+      c.note +
+      (warn ? '<br><span style="color:#8a5a00">' + warn + '</span>' : '') +
+      '<br><span style="color:var(--ink-500)">Locked items are required by this style. Recommended gear is pre-selected — change anything else.</span>';
+  }
+
+  function syncSizeUI(){
+    const noPlants = state.planting === 'none';
+    const presets = document.getElementById('sizePresets');
+    const custom = document.getElementById('sizeCustom');
+    presets.hidden = noPlants;
+    custom.hidden = !(noPlants || state.size === 'custom');
+    document.getElementById('sizeSub').textContent = noPlants
+      ? 'Enter the length, width and height of the space. We show the litres and price it straight away.'
+      : 'Measure the wall or counter first. Every size includes the cabinet and a lid unless you tell us otherwise.';
+    document.querySelectorAll('[data-pick="size"].card').forEach(card => {
+      card.classList.toggle('is-selected', !card.hidden && card.dataset.value === state.size);
+    });
+    if (custom.hidden) return;
+    document.getElementById('dimL').value = state.dims.l || '';
+    document.getElementById('dimW').value = state.dims.w || '';
+    document.getElementById('dimH').value = state.dims.h || '';
+    updateDimensionOutput();
+  }
+
+  function updateDimensionOutput(){
+    const el = document.getElementById('dimLitres');
+    const l = dimsLitres(state.dims);
+    el.textContent = l
+      ? '≈ ' + l.toLocaleString('en-IN') + ' litres · tank + cabinet from ' + money(customTankCost(l))
+      : 'Enter all three dimensions to see the volume.';
+  }
+
+  [['dimL','l'], ['dimW','w'], ['dimH','h']].forEach(([id, key]) => {
+    document.getElementById(id).addEventListener('input', e => {
+      const n = Number(e.target.value);
+      state.dims[key] = n > 0 ? n : null;
+      updateDimensionOutput();
+      if (state.planting) syncInsideUI(false);
+      nextBtn.disabled = !canContinue(state.step);
+      renderSummary();
+    });
+  });
+
+  function syncPicks(){
+    document.querySelectorAll('[data-pick]').forEach(btn => {
+      const key = btn.dataset.pick;
+      btn.classList.toggle('is-selected', String(state[key]) === btn.dataset.value);
+    });
+    document.querySelectorAll('[data-single]').forEach(group => {
+      const key = group.dataset.single;
+      const equipParent = group.closest('[data-equip]');
+      const current = equipParent ? state.equip[key] : state[key];
+      group.querySelectorAll('.chip').forEach(chip => {
+        chip.classList.toggle('is-selected', chip.dataset.value === current);
+      });
+    });
+    document.querySelectorAll('[data-multi]').forEach(group => {
+      const key = group.dataset.multi;
+      group.querySelectorAll('.chip').forEach(chip => {
+        chip.classList.toggle('is-selected', state[key].includes(chip.dataset.value));
+      });
+    });
+  }
+
+  const stepper = document.getElementById('stepper');
+  const steps = [...document.querySelectorAll('.step')];
+  const navRow = document.getElementById('navRow');
+  const backBtn = document.getElementById('backBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const skipBtn = document.getElementById('skipBtn');
+
+  const stepNames = ['Where','Planting','Size','Style','Inside','Finish'];
+
+  function stepFlow(){
+    return state.planting === 'none' ? [0,1,2,4,5] : [0,1,2,3,4,5];
+  }
+
+  function sizeReady(){
+    if (state.size === 'custom') return !!dimsLitres(state.dims);
+    return !!state.size;
+  }
+
+  function renderStepper(){
+    const flow = stepFlow();
+    const currentPos = flow.indexOf(state.step);
+    stepper.innerHTML = '';
+    flow.forEach((stepIdx, pos) => {
+      if (pos > 0) {
+        const line = document.createElement('span');
+        line.className = 'step-line';
+        stepper.appendChild(line);
+      }
+      const done = currentPos >= 0 ? pos < currentPos : state.step > stepIdx;
+      const b = document.createElement('button');
+      b.className = 'step-pill' + (stepIdx === state.step ? ' is-current' : (done ? ' is-done' : ''));
+      b.innerHTML = '<span class="n">' + (done ? '✓' : (pos + 1)) + '</span><span>' + stepNames[stepIdx] + '</span>';
+      b.onclick = () => { if (stepIdx <= maxReachable()) go(stepIdx); };
+      stepper.appendChild(b);
+    });
+  }
+
+  function maxReachable(){
+    if (!state.setting) return 0;
+    if (!state.planting) return 1;
+    if (!sizeReady()) return 2;
+    if (state.planting === 'co2' && !state.style) return 3;
+    return 5;
+  }
+
+  function nextStep(n){
+    if (n === 2) return state.planting === 'none' ? 4 : 3;
+    if (n === 5) return 6;
+    return Math.min(5, n + 1);
+  }
+
+  function prevStep(n){
+    if (n === 4) return state.planting === 'none' ? 2 : 3;
+    if (n === 6) return 5;
+    return Math.max(0, n - 1);
+  }
+
+  function go(n){
+    state.step = n;
+    steps.forEach((s) => s.classList.toggle('is-active', +s.dataset.step === n));
+    const finished = n === 6;
+    stepper.style.display = finished ? 'none' : 'flex';
+    navRow.style.display = finished ? 'none' : 'flex';
+    backBtn.style.visibility = n === 0 ? 'hidden' : 'visible';
+    nextBtn.textContent = n === 5 ? 'Send my build request' : 'Continue →';
+    nextBtn.disabled = !canContinue(n);
+    skipBtn.style.display = (n === 5 || n === 6) ? 'none' : 'inline';
+    if (n === 5) renderReview();
+    renderStepper();
+    renderSummary();
+    document.querySelector('.panel').scrollIntoView({behavior:'auto', block:'start'});
+  }
+
+  function canContinue(n){
+    if (n === 0) return !!state.setting;
+    if (n === 1) return !!state.planting;
+    if (n === 2) return sizeReady();
+    if (n === 3) return !!state.style;
+    return true;
+  }
+
+  /* picks */
+  document.querySelectorAll('[data-pick]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.pick;
+      state[key] = btn.dataset.value;
+      btn.closest('.cards').querySelectorAll('.card').forEach(c => c.classList.remove('is-selected'));
+      btn.classList.add('is-selected');
+
+      if (key === 'planting') {
+        if (state.planting === 'none') {
+          state.style = null;
+          state.size = 'custom';
+          state.plants = 'none';
+        } else if (state.size === 'custom' && !dimsLitres(state.dims)) {
+          state.size = null;
+        }
+        syncSizeUI();
+        syncInsideUI(true);
+        updatePlantingNote();
+        syncPicks();
+      }
+      if (key === 'style') { syncInsideUI(true); }
+      if (key === 'size') { syncSizeUI(); if (state.style) syncInsideUI(false); }
+      if (key === 'setting') { syncBilling(); }
+
+      nextBtn.disabled = !canContinue(state.step);
+      renderSummary();
+    });
+  });
+
+  document.querySelectorAll('[data-single]').forEach(group => {
+    const key = group.dataset.single;
+    const equipParent = group.closest('[data-equip]');
+    group.querySelectorAll('.chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        if (chip.classList.contains('is-locked')) return;
+        if (equipParent) state.equip[key] = chip.dataset.value;
+        else state[key] = chip.dataset.value;
+        group.querySelectorAll('.chip').forEach(c => c.classList.remove('is-selected'));
+        chip.classList.add('is-selected');
+        if (key === 'budget') syncBudget();
+        renderSummary();
+      });
+    });
+  });
+
+  document.querySelectorAll('[data-multi]').forEach(group => {
+    const key = group.dataset.multi;
+    group.querySelectorAll('.chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        if (chip.classList.contains('is-locked')) return;
+        const v = chip.dataset.value;
+        const i = state[key].indexOf(v);
+        if (i >= 0) { state[key].splice(i,1); chip.classList.remove('is-selected'); }
+        else { state[key].push(v); chip.classList.add('is-selected'); }
+        renderSummary();
+      });
+    });
+  });
+
+  document.getElementById('teamDesign').addEventListener('change', e => {
+    state.team = e.target.checked;
+    renderSummary();
+  });
+
+  function updatePlantingNote(){
+    const note = document.getElementById('plantingNote');
+    if (!state.planting) { note.hidden = true; return; }
+    note.hidden = false;
+    note.innerHTML = state.planting === 'none'
+      ? '<strong>No plants · no CO₂</strong>Next you enter your own dimensions. The style step is skipped, so you go straight to fish, decorations and equipment.'
+      : '<strong>Planted · CO₂ required</strong>Next you pick a size, then a style. The style locks the hardscape, plants and gear it cannot work without.';
+  }
+
+  function equipText(){
+    const parts = ['filter','light','heater']
+      .map(k => state.equip[k] && EQUIP[k][state.equip[k]] ? EQUIP[k][state.equip[k]].label : null)
+      .filter(Boolean);
+    return parts.length ? parts.join(' · ') : null;
+  }
+
+  function co2Text(){
+    if (state.planting === 'none') return 'None';
+    if (state.planting === 'co2') return state.style === 'reef' ? 'Marine · no CO₂' : 'Included';
+    return null;
+  }
+
+  function renderSummary(){
+    const budgetText = state.budget === 'other'
+      ? (state.budgetAmount ? 'NPR ' + state.budgetAmount.toLocaleString('en-IN') : 'Other amount')
+      : (state.budget ? labels.budget[state.budget] : null);
+
+    const rows = [
+      ['Space', state.setting ? labels.setting[state.setting] : null],
+      ['Planting', state.planting ? labels.planting[state.planting] : null],
+      ['Size', state.size ? sizeText() : null],
+      ['Style', state.planting === 'none' ? 'Skipped · no plants' : (state.style ? labels.style[state.style] : null)],
+      ['Hardscape', state.hardscape.length ? state.hardscape.map(cap).join(', ') : null],
+      ['Plants', state.planting === 'none' ? 'No plants' : (state.plants ? labels.plants[state.plants] : null)],
+      ['Fish', state.fish ? labels.fish[state.fish] : null],
+      ['Equipment', equipText()],
+      ['CO₂', co2Text()],
+      ['Design', state.team ? 'Team design' : null],
+      ['Budget', budgetText]
+    ];
+    const html = rows.map(([k,v]) =>
+      '<div class="sum-row"><span class="k">' + k + '</span><span class="v ' + (v ? '' : 'empty') + '">' + (v || 'Not chosen') + '</span></div>'
+    ).join('');
+    document.getElementById('sumRows').innerHTML = html;
+
+    const est = estimate();
+    document.getElementById('estAmount').textContent = est || 'After the visit';
+
+    const b = billLines();
+    const ceiling = budgetCeiling();
+    const total = b ? b.total : null;
+    const over = ceiling != null && total != null && total > ceiling;
+    const fits = ceiling != null && total != null && total <= ceiling;
+    const flagText = over
+      ? 'Above the budget you picked — the final step shows ways to fit it.'
+      : (fits ? '✓ Within the budget you picked.' : '');
+
+    document.getElementById('sumMobile').innerHTML =
+      '<div class="line"><span>Your tank</span><b>' + [
+        state.size ? shortSize() : 'Size?',
+        state.planting ? labels.planting[state.planting] : 'Planting?'
+      ].join(' · ') + '</b></div>' +
+      '<div class="line"><span>Estimate</span><span class="est">' + (est || 'After the visit') + '</span></div>' +
+      (over ? '<div class="line" style="color:#a15c00; align-items:flex-start"><span>–</span><span style="max-width:78%; text-align:right">' + flagText + '</span></div>' : '') +
+      (fits ? '<div class="line" style="color:#116b3d; align-items:flex-start"><span>✓</span><span style="max-width:78%; text-align:right">Within your budget</span></div>' : '');
+
+    // Keep the review list in sync while the last step is on screen.
+    if (state.step === 5) renderReview();
+
+    const flag = document.getElementById('estFlag');
+    if (flag) {
+      flag.textContent = flagText;
+      flag.style.display = (over || fits) ? 'block' : 'none';
+      flag.style.color = over ? '#ffc98a' : '#bff5fb';
+    }
+
+    renderBill();
+    updateFitBadges();
+    renderFitPanel();
+  }
+
+  function estimateNumbers(){
+    const b = billLines();
+    if (!b) return null;
+    return [Math.round(b.total*0.9/5000)*5000, Math.round(b.total*1.2/5000)*5000];
+  }
+
+  function cap(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+
+  function estimate(){
+    const nums = estimateNumbers();
+    if (!nums) return null;
+    const f = n => n.toLocaleString('en-IN');
+    return 'NPR ' + f(nums[0]) + ' – ' + f(nums[1]);
+  }
+
+  // Drawn layout guides for styles that do not have a matching photo yet.
+  const previewSvgCache = {};
+  function previewSvg(key){
+    if (previewSvgCache[key]) return previewSvgCache[key];
+
+    let svg;
+    if (key === 'iwagumi') {
+      svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#06323f"/><stop offset=".55" stop-color="#158a97"/><stop offset="1" stop-color="#0a4841"/></linearGradient>
+<linearGradient id="carpet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4bc173"/><stop offset="1" stop-color="#0f5c3a"/></linearGradient>
+<linearGradient id="stone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#aab9ba"/><stop offset=".55" stop-color="#66797b"/><stop offset="1" stop-color="#344649"/></linearGradient>
+<radialGradient id="glow" cx=".5" cy=".05" r=".9"><stop offset="0" stop-color="#dcffff" stop-opacity=".5"/><stop offset="1" stop-color="#dcffff" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1600" height="900" fill="url(#bg)"/>
+<rect width="1600" height="470" fill="url(#glow)"/>
+<g opacity=".08" fill="#f0ffff"><polygon points="260,0 390,0 700,900 520,900"/><polygon points="900,0 980,0 1210,900 1070,900"/></g>
+<path d="M0 710 C 220 675 430 706 640 684 C 930 652 1190 704 1600 674 L1600 900 L0 900Z" fill="#0a2c2b"/>
+<path d="M0 690 C 250 650 430 700 650 668 C 910 632 1190 684 1600 648 L1600 790 C 1220 800 930 766 660 796 C 420 822 190 796 0 820Z" fill="url(#carpet)"/>
+<g>
+<polygon points="408,706 462,430 556,386 646,470 610,706" fill="url(#stone)"/>
+<polygon points="462,430 556,386 646,470 566,516" fill="#d9e6e5" opacity=".32"/>
+<polygon points="604,706 648,540 712,508 762,574 754,706" fill="url(#stone)"/>
+<polygon points="648,540 712,508 762,574 698,604" fill="#d9e6e5" opacity=".24"/>
+</g>
+<g>
+<polygon points="1018,700 1072,562 1136,540 1192,608 1168,700" fill="url(#stone)"/>
+<polygon points="1072,562 1136,540 1192,608 1120,630" fill="#d9e6e5" opacity=".28"/>
+</g>
+<g fill="#e8fcff" opacity=".85">
+<g transform="translate(820 322)"><path d="M-26 0 L-44 -10 L-44 10Z"/><ellipse rx="18" ry="7"/></g>
+<g transform="translate(895 350) scale(.85)"><path d="M-26 0 L-44 -10 L-44 10Z"/><ellipse rx="18" ry="7"/></g>
+<g transform="translate(760 372) scale(.75)"><path d="M-26 0 L-44 -10 L-44 10Z"/><ellipse rx="18" ry="7"/></g>
+<g transform="translate(960 300) scale(.7)"><path d="M-26 0 L-44 -10 L-44 10Z"/><ellipse rx="18" ry="7"/></g>
+</g>
+<rect x="46" y="40" width="1508" height="820" fill="none" stroke="#d8feff" stroke-opacity=".22" stroke-width="4"/>
+<path d="M90 88 L 430 88" stroke="#fff" stroke-opacity=".22" stroke-width="9" stroke-linecap="round"/>
+</svg>`;
+    } else {
+      svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#073443"/><stop offset=".55" stop-color="#107b8c"/><stop offset="1" stop-color="#0b4650"/></linearGradient>
+<linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b8273"/><stop offset="1" stop-color="#3b3831"/></linearGradient>
+<linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9b7352"/><stop offset=".55" stop-color="#6b4a32"/><stop offset="1" stop-color="#3f2b1d"/></linearGradient>
+<linearGradient id="stone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8e9696"/><stop offset="1" stop-color="#3d4749"/></linearGradient>
+<radialGradient id="glow" cx=".5" cy=".05" r=".9"><stop offset="0" stop-color="#dcffff" stop-opacity=".45"/><stop offset="1" stop-color="#dcffff" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1600" height="900" fill="url(#bg)"/>
+<rect width="1600" height="470" fill="url(#glow)"/>
+<g opacity=".07" fill="#f0ffff"><polygon points="340,0 430,0 690,900 530,900"/><polygon points="1010,0 1080,0 1290,900 1160,900"/></g>
+<path d="M0 706 C 250 678 480 708 700 690 C 960 668 1230 702 1600 682 L1600 900 L0 900Z" fill="#24221e"/>
+<path d="M0 688 C 260 658 480 692 700 672 C 980 648 1230 686 1600 664 L1600 760 C 1250 776 960 744 690 770 C 450 792 210 770 0 790Z" fill="url(#sand)"/>
+<g fill="none" stroke="url(#wood)" stroke-linecap="round">
+<path d="M282 728 C 470 646 660 690 836 584 C 1006 482 1198 548 1390 466" stroke-width="54"/>
+<path d="M706 646 C 728 566 772 522 838 470" stroke-width="30"/>
+<path d="M1040 524 C 1072 462 1124 430 1192 408" stroke-width="24"/>
+</g>
+<g fill="none" stroke="#b08a66" stroke-opacity=".55" stroke-linecap="round">
+<path d="M318 706 C 492 634 666 676 832 580 C 1002 482 1194 542 1360 476" stroke-width="9"/>
+<path d="M716 630 C 740 560 780 520 830 482" stroke-width="6"/>
+</g>
+<g>
+<ellipse cx="468" cy="724" rx="112" ry="52" fill="url(#stone)"/>
+<ellipse cx="596" cy="744" rx="74" ry="36" fill="url(#stone)" opacity=".9"/>
+<ellipse cx="1238" cy="730" rx="92" ry="42" fill="url(#stone)"/>
+<ellipse cx="1138" cy="746" rx="54" ry="26" fill="url(#stone)" opacity=".85"/>
+</g>
+<g>
+<g transform="translate(946 372)"><path d="M-24 0 L-45 -12 L-45 12Z" fill="#ff9d3c"/><ellipse rx="18" ry="9" fill="#ffb45c"/><circle cx="8" cy="-2" r="2" fill="#3b210d"/></g>
+<g transform="translate(1030 326) scale(.8)"><path d="M-24 0 L-45 -12 L-45 12Z" fill="#3fc2ff"/><ellipse rx="18" ry="9" fill="#69d3ff"/><circle cx="8" cy="-2" r="1.8" fill="#0c3344"/></g>
+<g transform="translate(872 330) scale(.72)"><path d="M-24 0 L-45 -12 L-45 12Z" fill="#ff7d6e"/><ellipse rx="18" ry="9" fill="#ff9a8c"/><circle cx="8" cy="-2" r="1.8" fill="#401815"/></g>
+<g transform="translate(1110 402) scale(.62)"><path d="M-24 0 L-45 -12 L-45 12Z" fill="#ffe066"/><ellipse rx="18" ry="9" fill="#ffe89a"/><circle cx="8" cy="-2" r="1.8" fill="#3b330d"/></g>
+</g>
+<rect x="46" y="40" width="1508" height="820" fill="none" stroke="#d8feff" stroke-opacity=".22" stroke-width="4"/>
+<path d="M90 88 L 430 88" stroke="#fff" stroke-opacity=".22" stroke-width="9" stroke-linecap="round"/>
+</svg>`;
+    }
+
+    previewSvgCache[key] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    return previewSvgCache[key];
+  }
+
+  function previewSpecsText(){
+    const bits = [];
+    if (sizeText()) bits.push(sizeText());
+    if (state.planting === 'none') bits.push('No plants · no CO₂');
+    else if (state.style === 'reef') bits.push('Marine · no CO₂');
+    else bits.push('CO₂ planted');
+    const hard = (state.hardscape || []).map(cap).join(' · ');
+    if (hard) bits.push(hard);
+    if (state.fish) bits.push(labels.fish[state.fish]);
+    return bits.join(' · ');
+  }
+
+  function renderPreview(){
+    const wrap = document.getElementById('tankPreview');
+    if (!wrap) return;
+    if (!state.size) { wrap.hidden = true; return; }
+    wrap.hidden = false;
+
+    const key = state.planting === 'none' ? 'no-plants' : (state.style || 'planted');
+    const meta = PREVIEW_META[key] || PREVIEW_META.planted;
+    const img = document.getElementById('previewImg');
+
+    img.onerror = () => {
+      img.onerror = null;
+      img.src = previewSvg(key);
+    };
+    img.src = PREVIEW_PHOTOS[key] || previewSvg(key);
+    img.alt = meta.title + ' — representative preview';
+
+    document.getElementById('previewTag').textContent = meta.tag;
+    document.getElementById('previewTitle').textContent = meta.title;
+    document.getElementById('previewSpecs').textContent = previewSpecsText();
+    document.getElementById('previewSize').textContent = shortSize();
+  }
+
+  function renderReview(){
+    renderPreview();
+    const rows = [
+      ['Space', state.setting ? labels.setting[state.setting] : '—'],
+      ['Planting', state.planting ? labels.planting[state.planting] : '—'],
+      ['Size', state.size ? sizeText() : '—'],
+      ['Style', state.planting === 'none' ? 'Skipped · no plants' : (state.style ? labels.style[state.style] : '—')],
+      ['Hardscape', state.hardscape.length ? state.hardscape.map(cap).join(', ') : '—'],
+      ['Plants', state.planting === 'none' ? 'No plants' : (state.plants ? labels.plants[state.plants] : '—')],
+      ['Fish', state.fish ? labels.fish[state.fish] : '—'],
+      ['Equipment', equipText() || '—'],
+      ['CO₂', co2Text() || '—'],
+      ['Budget', state.budget === 'other'
+        ? (state.budgetAmount ? 'NPR ' + state.budgetAmount.toLocaleString('en-IN') : 'Other amount')
+        : (state.budget ? labels.budget[state.budget] : '—')]
+    ];
+    document.getElementById('review').innerHTML =
+      '<ul>' + rows.map(([k,v]) => '<li><span>' + k + '</span><span>' + v + '</span></li>').join('') + '</ul>';
+  }
+
+  backBtn.addEventListener('click', () => go(prevStep(state.step)));
+  nextBtn.addEventListener('click', () => {
+    if (!canContinue(state.step)) return;
+    go(nextStep(state.step));
+  });
+  skipBtn.addEventListener('click', () => {
+    // "recommend for me": pick a sensible default and move on.
+    if (state.step === 0 && !state.setting) {
+      state.setting = 'home';
+      syncBilling();
+    }
+    if (state.step === 1 && !state.planting) {
+      state.planting = 'co2';
+      syncSizeUI(); syncInsideUI(true); updatePlantingNote();
+    }
+    if (state.step === 2) {
+      if (state.planting === 'none' || state.size === 'custom') {
+        if (!dimsLitres(state.dims)) {
+          state.dims = { l:120, w:45, h:50 };
+          syncSizeUI();
+        }
+      } else if (!state.size) {
+        state.size = '120';
+        syncSizeUI();
+      }
+    }
+    if (state.step === 3) {
+      state.team = true;
+      if (!state.style) { state.style = 'community'; syncInsideUI(true); }
+    }
+    if (state.step === 4) state.team = true;
+    syncPicks();
+    renderSummary();
+    go(nextStep(state.step));
+  });
+
+  function resetAll(){
+    state.step = 0;
+    state.setting = null;
+    state.planting = null;
+    state.size = null;
+    state.dims = { l:null, w:null, h:null };
+    state.style = null;
+    state.hardscape = [];
+    state.plants = 'none';
+    state.fish = null;
+    state.team = false;
+    state.equip = { filter:null, light:null, heater:null };
+    state.budget = null;
+    state.budgetAmount = null;
+
+    document.querySelectorAll('.card.is-selected, .chip.is-selected').forEach(el => el.classList.remove('is-selected'));
+    document.querySelectorAll('.chip.is-locked').forEach(el => el.classList.remove('is-locked'));
+    document.querySelectorAll('.chip.is-recommended').forEach(el => {
+      el.classList.remove('is-recommended');
+      const rec = el.querySelector('.rec');
+      if (rec) rec.textContent = '';
+    });
+    document.querySelectorAll('.chip').forEach(el => { el.hidden = false; });
+    document.querySelectorAll('[data-single="plants"] .chip').forEach(c => {
+      if (c.dataset.value === 'none') c.classList.add('is-selected');
+    });
+
+    document.getElementById('teamDesign').checked = false;
+    document.getElementById('budgetAmount').value = '';
+    document.getElementById('insideNote').hidden = true;
+    document.getElementById('plantingNote').hidden = true;
+    syncBudget();
+    syncBilling();
+    syncSizeUI();
+    syncInsideUI(false);
+    updatePlantingNote();
+    go(0);
+  }
+
+  syncSizeUI();
+  updatePlantingNote();
+  go(0);
+  renderSummary();
+</script>
+</body>
+</html>

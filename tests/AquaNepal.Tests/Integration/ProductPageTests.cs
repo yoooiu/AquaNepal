@@ -38,7 +38,7 @@ public class ProductPageTests : IClassFixture<AquaNepalWebAppFactory>
         Assert.Contains("7 in stock", html);
         Assert.Contains("action=\"/cart/add/led-planted-light-60cm\"", html);
         Assert.Contains("action=\"/products/led-planted-light-60cm/order\"", html);
-        Assert.Contains("Request this order", html);
+        Assert.Contains("Place order", html);
     }
 
     [Fact]

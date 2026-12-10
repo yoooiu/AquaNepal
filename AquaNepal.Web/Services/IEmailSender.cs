@@ -102,8 +102,11 @@ public class EmailSender : IEmailSender
                 message.HtmlBody, Encoding.UTF8, MediaTypeNames.Text.Html));
         }
 
+        // Without this the built-in client waits up to 100 seconds on a server
+        // that accepts the connection and then says nothing.
         using var client = new SmtpClient(_settings.Host, _settings.Port)
         {
+            Timeout = Math.Clamp(_settings.TimeoutSeconds, 2, 60) * 1000,
             EnableSsl = _settings.EnableSsl,
             Credentials = string.IsNullOrWhiteSpace(_settings.UserName)
                 ? CredentialCache.DefaultNetworkCredentials

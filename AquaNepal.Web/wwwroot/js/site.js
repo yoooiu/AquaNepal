@@ -100,6 +100,53 @@
     var productSearchStatus = document.getElementById("productSearchStatus");
     var productCategories = document.querySelector("[data-product-categories]");
     var productShelf = document.querySelector("[data-product-shelf]");
+    var productToolbar = document.querySelector("[data-product-toolbar]");
+
+    // The search bar and chips stay on screen while the shelf scrolls. A line
+    // and a soft shadow mark the bar once it leaves its own place.
+    if (productToolbar) {
+        var navBar = document.querySelector(".site-nav");
+        var navHeightTimer = null;
+
+        // The bar parks under the navigation bar. Its height changes with the
+        // width and while it shrinks on scroll, so measure it once the page
+        // stops moving and write the height into CSS.
+        var measureNavHeight = function () {
+            if (!navBar) return;
+
+            // Above the fold the bar is tall and still growing; the default
+            // offset is close enough until the visitor scrolls.
+            if (!navBar.classList.contains("is-scrolled")) {
+                document.documentElement.style.removeProperty("--nav-height");
+                return;
+            }
+
+            document.documentElement.style.setProperty(
+                "--nav-height", Math.round(navBar.getBoundingClientRect().height) + "px");
+        };
+
+        var markToolbarWhenStuck = function () {
+            var top = productToolbar.getBoundingClientRect().top;
+            var limit = navBar ? navBar.getBoundingClientRect().height + 1 : 73;
+            productToolbar.classList.toggle("is-stuck", top <= limit);
+        };
+
+        var queueNavMeasure = function () {
+            window.clearTimeout(navHeightTimer);
+            navHeightTimer = window.setTimeout(measureNavHeight, 380);
+        };
+
+        measureNavHeight();
+        markToolbarWhenStuck();
+        window.addEventListener("scroll", function () {
+            markToolbarWhenStuck();
+            queueNavMeasure();
+        }, { passive: true });
+        window.addEventListener("resize", function () {
+            measureNavHeight();
+            markToolbarWhenStuck();
+        });
+    }
 
     if (productSearch) {
         var hadServerQuery = productSearch.getAttribute("data-server-query") === "true";

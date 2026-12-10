@@ -74,11 +74,11 @@
 
                             <div class="col-12">
                                 <label asp-for="ServiceId" class="form-label"></label>
-                                <select asp-for="ServiceId" class="form-control">
+                                <select asp-for="ServiceId" class="form-control" data-booking-service>
                                     <option value="">Choose the service you need…</option>
                                     @foreach (var service in Model.Services)
                                     {
-                                        <option value="@service.Id">
+                                        <option value="@service.Id" data-booking-prompt="@service.BookingPrompt">
                                             @service.Name · @AppointmentDisplay.Duration(service.DurationMinutes) · @AppointmentDisplay.Money(service.BasePrice)
                                         </option>
                                     }
@@ -94,8 +94,9 @@
 
                             <div class="col-12">
                                 <label asp-for="Requirements" class="form-label"></label>
+                                <p class="form-hint mt-0" data-booking-prompt-hint hidden></p>
                                 <textarea asp-for="Requirements" class="form-control" rows="4"
-                                          placeholder="Cloudy water, algae, a leaking seal, a new setup — anything that helps us prepare."></textarea>
+                                          placeholder="Tank size, symptoms, or what you want done — anything that helps us prepare."></textarea>
                                 <span asp-validation-for="Requirements" class="text-danger small"></span>
                             </div>
                         </div>
@@ -149,6 +150,32 @@
         </div>
     </div>
 </section>
+
+@section Scripts {
+    <script>
+        // Show the prompt that belongs to the chosen service. Services without one
+        // fall back to the general placeholder, so nothing looks broken.
+        (function () {
+            var select = document.querySelector('[data-booking-service]');
+            var hint = document.querySelector('[data-booking-prompt-hint]');
+
+            if (!select || !hint) {
+                return;
+            }
+
+            function sync() {
+                var option = select.options[select.selectedIndex];
+                var prompt = option ? option.getAttribute('data-booking-prompt') : '';
+
+                hint.textContent = prompt || '';
+                hint.hidden = !prompt;
+            }
+
+            select.addEventListener('change', sync);
+            sync();
+        })();
+    </script>
+}
 
 <section class="section section--tint">
     <div class="container">

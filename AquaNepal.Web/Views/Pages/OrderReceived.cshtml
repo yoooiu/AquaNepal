@@ -8,8 +8,8 @@
 }
 
 <partial name="_PageHeader" model="@(new PageHeaderViewModel(
-    "Your order request is in",
-    "Keep the reference. We'll call to confirm stock and pickup or delivery.",
+    "Order placed",
+    "Keep the reference. We call to confirm the time and place.",
     "Aquarium Products"))" />
 
 <section class="section">
@@ -20,8 +20,8 @@
                     <span class="service-icon mx-auto"><i class="bi bi-bag-check" aria-hidden="true"></i></span>
                     <h2 class="mt-3">Thank you, @Model.CustomerName</h2>
                     <p class="muted mb-4">
-                        We have your request and will call you on the number you gave us to confirm stock
-                        and the handover.
+                        We have your order and will call you on the number you gave us to confirm stock
+                        and the handover time.
                     </p>
 
                     <div class="booking-reference">
@@ -55,7 +55,7 @@
                         </div>
                         <div>
                             <dt>Payment</dt>
-                            <dd>@PaymentMethodRules.Label(Model.PaymentMethod) &middot; pay on handover</dd>
+                            <dd>@PaymentMethodRules.Label(Model.PaymentMethod)</dd>
                         </div>
                         <div>
                             <dt>Fulfilment</dt>
@@ -70,9 +70,8 @@
                     </dl>
 
                     <p class="muted mb-4" style="font-size:.9rem;">
-                        The order is not confirmed until we call you. Pay on pickup or delivery using
-                        the method you chose — no card details are collected online. Use your reference
-                        and phone number on the Track order page to check the status.
+                        Pay on delivery or pickup with the method you chose — no card details are taken
+                        online. Use your reference and phone number on the Track order page to see the status.
                     </p>
 
                     <div class="d-flex flex-wrap gap-3 justify-content-center">

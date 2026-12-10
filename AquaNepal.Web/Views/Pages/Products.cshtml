@@ -14,10 +14,17 @@
     "Tanks, fish, plants, filters, lighting and water care at our Lalitpur showroom.",
     "Aquarium Products"))" />
 
-<section class="product-explore" id="productExplore">
+<section class="product-explore">
     <div class="container">
         <h2 class="product-explore-title">Explore Our Products</h2>
         <p class="product-explore-lead">Search the shelf by name, category or description.</p>
+    </div>
+</section>
+
+@* The search bar and the chip row stay on screen while the shelf scrolls,
+   so a visitor can change the category or the search at any point. *@
+<div class="product-toolbar" id="productExplore" data-product-toolbar>
+    <div class="container">
         <form class="product-search" method="get" asp-controller="Pages" asp-action="Products"
               asp-fragment="productExplore" role="search" data-product-search-form>
             @if (Model.SelectedCategorySlug is not null)
@@ -36,6 +43,26 @@
                 <i class="bi bi-x-lg" aria-hidden="true"></i>
             </button>
         </form>
+
+        <nav class="category-strip" aria-label="Product categories" data-product-categories>
+            <a class="category-pill@(Model.SelectedCategorySlug is null ? " is-selected" : string.Empty)"
+               href="@allCategoriesUrl"
+               aria-current="@(Model.SelectedCategorySlug is null ? "page" : null)">All products</a>
+            @foreach (var category in Model.Categories)
+            {
+                var isSelected = string.Equals(
+                    Model.SelectedCategorySlug, category.Slug, StringComparison.OrdinalIgnoreCase);
+
+                <a class="category-pill@(isSelected ? " is-selected" : string.Empty)"
+                   asp-controller="Pages" asp-action="Products"
+                   asp-route-category="@category.Slug" asp-route-q="@Model.Query" asp-fragment="productExplore"
+                   aria-current="@(isSelected ? "page" : null)">
+                    @category.Name
+                    <span class="category-pill-count">@category.ProductCount</span>
+                </a>
+            }
+        </nav>
+
         <p id="productSearchStatus" class="product-search-status" aria-live="polite"
            hidden="@(!hasServerQuery || Model.Products.Count == 0)">
             @if (hasServerQuery && Model.Products.Count > 0)
@@ -45,84 +72,24 @@
                     : $"Showing {Model.Products.Count} matching products")
             }
         </p>
-        @if (Model.SelectedCategoryName is not null)
+    </div>
+</div>
+
+<section class="section section--shelf@(Model.SelectedCategorySlug is not null ? " is-filtered" : string.Empty)@(hasServerQuery ? " is-searching" : string.Empty)" id="products" data-product-shelf>
+    <div class="container">
+        @* A chosen category already shows in the chip row, so the shelf head is
+           only drawn for the unfiltered page. *@
+        @if (Model.SelectedCategorySlug is null)
         {
-            <div class="product-search-scope" data-product-search-scope>
-                <span>Filtering in <strong>@Model.SelectedCategoryName</strong></span>
-                <a href="@allCategoriesUrl" data-product-all-categories>Search all categories</a>
+            <div class="section-head section-head--center@(hasServerQuery ? " d-none" : string.Empty)" data-shelf-head>
+                <span class="eyebrow">Everything in stock</span>
+                <h2 class="section-title">On the shelf this week</h2>
+                <p class="section-lead">
+                    Prices are shown in NPR. Add what you need to the cart and place your order.
+                    Pay on delivery or pickup — nothing is charged online.
+                </p>
             </div>
         }
-    </div>
-</section>
-
-<section class="section section--categories@(hasServerQuery ? " d-none" : "")" data-product-categories>
-    <div class="container">
-        <div class="row g-4">
-            @foreach (var category in Model.Categories)
-            {
-                var isSelected = string.Equals(
-                    Model.SelectedCategorySlug, category.Slug, StringComparison.OrdinalIgnoreCase);
-
-                <div class="col-md-6 col-lg-4">
-                    <a class="category-card category-card--media service-card-link h-100@(isSelected ? " is-selected" : "")"
-                       asp-controller="Pages" asp-action="Products"
-                       asp-route-category="@category.Slug" asp-fragment="products"
-                       aria-current="@(isSelected ? "true" : null)">
-                        <div class="category-media">
-                            @if (!string.IsNullOrWhiteSpace(category.ImagePath))
-                            {
-                                <img src="@category.ImagePath" alt="@category.Name" loading="lazy" />
-                            }
-                            else
-                            {
-                                <span class="d-grid h-100" style="place-items:center;">
-                                    <i class="bi @category.Icon" style="font-size:2rem;color:var(--teal-700);" aria-hidden="true"></i>
-                                </span>
-                            }
-                        </div>
-                        <div class="category-body">
-                            <span class="service-icon"><i class="bi @category.Icon" aria-hidden="true"></i></span>
-                            <h3>@category.Name</h3>
-                            <p>@category.Description</p>
-                            @if (isSelected)
-                            {
-                                <span class="category-selected-badge">
-                                    <i class="bi bi-check2-circle" aria-hidden="true"></i> Showing below
-                                </span>
-                            }
-
-                            <span class="category-examples">
-                                @(category.ProductCount == 0 ? "Ask us what is in stock" : $"{category.ProductCount} product(s) in stock")
-                            </span>
-                        </div>
-                    </a>
-                </div>
-            }
-        </div>
-    </div>
-</section>
-
-<section class="section section--shelf@(hasServerQuery ? " is-searching" : "")" id="products" data-product-shelf>
-    <div class="container">
-        <div class="section-head section-head--center@(hasServerQuery ? " d-none" : "")" data-shelf-head>
-            <span class="eyebrow">@(Model.SelectedCategoryName ?? "Everything in stock")</span>
-            <h2 class="section-title">
-                @(Model.SelectedCategoryName is null ? "On the shelf this week" : Model.SelectedCategoryName)
-            </h2>
-            <p class="section-lead">
-                Prices are shown in NPR. Request an order here and the team confirms stock, delivery
-                or pickup, and payment — nothing is charged online.
-            </p>
-            @if (Model.SelectedCategorySlug is not null)
-            {
-                <p class="mt-3 mb-0">
-                    <a class="btn-aqua-outline btn-sm-aqua"
-                       asp-controller="Pages" asp-action="Products" asp-fragment="products">
-                        <i class="bi bi-x-circle" aria-hidden="true"></i> Show all products
-                    </a>
-                </p>
-            }
-        </div>
 
         @if (Model.Products.Count == 0)
         {

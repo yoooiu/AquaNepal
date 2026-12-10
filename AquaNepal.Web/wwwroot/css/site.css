@@ -769,7 +769,7 @@ img {
 
 /* Product search */
 .product-explore {
-    padding: 34px 0 8px;
+    padding: 34px 0 0;
 }
 
 .product-explore-title {
@@ -784,10 +784,27 @@ img {
     text-align: center;
 }
 
-.product-search {
+/* The search bar and the chips sit in one bar that stays on screen while the
+   shelf scrolls. It parks just under the fixed navigation bar, whose height
+   changes with the width, so the script writes the measured height here. */
+.product-toolbar {
     position: sticky;
-    top: 80px;
-    z-index: 30;
+    top: var(--nav-height, 72px);
+    z-index: 40;
+    padding: 8px 0 10px;
+    background: var(--white);
+    border-bottom: 1px solid transparent;
+    transition: border-color .2s ease, box-shadow .2s ease;
+    scroll-margin-top: 70px;
+}
+
+.product-toolbar.is-stuck {
+    border-bottom-color: var(--line);
+    box-shadow: 0 18px 28px -26px rgba(3, 26, 40, .75);
+}
+
+.product-search {
+    position: relative;
     max-width: 560px;
     margin: 0 auto;
     background: var(--white);
@@ -852,32 +869,103 @@ img {
     display: none;
 }
 
-.product-search-scope {
+/* Categories as one chip row under the search bar */
+.category-strip {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 6px;
     align-items: center;
     justify-content: center;
-    margin-top: 10px;
-    font-size: .88rem;
+    margin: 14px auto 0;
+}
+
+.category-pill {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    padding: 6px 12px;
+    font-size: .84rem;
+    white-space: nowrap;
+    font-weight: 600;
+    color: var(--ink-900);
+    text-decoration: none;
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    transition: color .2s ease, background .2s ease, border-color .2s ease;
+}
+
+.category-pill:hover,
+.category-pill:focus-visible {
+    color: var(--teal-700);
+    background: var(--aqua-50);
+    border-color: var(--aqua-300);
+}
+
+.category-pill.is-selected {
+    color: var(--white);
+    background: var(--teal-600);
+    border-color: var(--teal-600);
+}
+
+.category-pill.is-selected:hover,
+.category-pill.is-selected:focus-visible {
+    color: var(--white);
+    background: var(--teal-700);
+    border-color: var(--teal-700);
+}
+
+.category-pill-count {
+    font-size: .72rem;
+    font-weight: 700;
     color: var(--ink-500);
 }
 
-.product-search-scope a {
-    font-weight: 600;
-    color: var(--teal-700);
-    text-decoration: underline;
-    text-underline-offset: 3px;
+.category-pill.is-selected .category-pill-count {
+    color: rgba(255, 255, 255, .78);
 }
 
-/* The heading, search and filters sit closer together than the page's
-   default section rhythm so the shelf is reachable sooner. */
-.section.section--categories {
-    padding: 34px 0 0;
+/* On a phone the chips scroll sideways in one row. Several wrapped rows would
+   make the sticky bar too tall and cover the products. */
+@media (max-width: 767.98px) {
+    .category-strip {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        scrollbar-width: none;
+    }
+
+    .category-strip::-webkit-scrollbar {
+        display: none;
+    }
+
+    .category-pill {
+        padding: 5px 10px;
+        font-size: .8rem;
+    }
 }
 
 .section.section--shelf {
     padding-top: 56px;
+}
+
+/* A chosen category already shows in the chip row, so the shelf draws no head
+   and the products sit close under the chips. */
+.section--shelf.is-filtered {
+    padding-top: 20px;
+}
+
+/* The chip rows and the shelf head stack up on a phone, so the shelf padding
+   and the head spacing both shrink. */
+@media (max-width: 575.98px) {
+    .section.section--shelf {
+        padding-top: 30px;
+    }
+
+    .section--shelf .section-head--center {
+        margin-bottom: 28px;
+    }
 }
 
 .product-card {
@@ -2114,4 +2202,305 @@ img {
     font-size: .95rem;
     font-weight: 600;
     color: var(--ink-900, #102a3a);
+}
+
+/* 17. Checkout ----------------------------------------------------------- */
+.checkout-panel {
+    padding: 30px;
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+}
+
+.checkout-panel + .checkout-panel {
+    margin-top: 20px;
+}
+
+.checkout-summary {
+    position: sticky;
+    top: 96px;
+}
+
+.checkout-block + .checkout-block {
+    padding-top: 26px;
+    margin-top: 26px;
+    border-top: 1px solid var(--line);
+}
+
+.checkout-block h2,
+.checkout-summary-title {
+    margin-bottom: 16px;
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: var(--ink-900);
+}
+
+.checkout-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 16px;
+}
+
+.checkout-field--wide {
+    grid-column: 1 / -1;
+}
+
+.checkout-field .form-hint {
+    margin-bottom: 0;
+}
+
+.form-control-static {
+    display: flex;
+    align-items: center;
+    min-height: 46px;
+    padding: .72rem .95rem;
+    margin: 0;
+    font-size: .95rem;
+    color: var(--ink-500);
+    background: var(--aqua-50);
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius-sm);
+}
+
+.choice-group {
+    padding: 0;
+    margin: 0;
+    border: 0;
+}
+
+.choice-list {
+    display: grid;
+    gap: 10px;
+}
+
+.choice {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 14px 16px;
+    cursor: pointer;
+    background: var(--white);
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius-sm);
+    transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+}
+
+.choice:hover {
+    border-color: var(--aqua-300);
+}
+
+.choice input {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    accent-color: var(--teal-700);
+}
+
+.choice:has(input:checked) {
+    background: var(--aqua-50);
+    border-color: var(--aqua-400);
+    box-shadow: 0 0 0 3px rgba(60, 207, 221, .14);
+}
+
+.choice-body {
+    display: block;
+}
+
+.choice-title {
+    display: block;
+    font-size: .95rem;
+    font-weight: 600;
+    color: var(--ink-900);
+}
+
+.choice-meta {
+    display: block;
+    margin-top: 2px;
+    font-size: .85rem;
+    line-height: 1.55;
+    color: var(--ink-500);
+}
+
+.delivery-notice {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 12px 14px;
+    margin: 12px 0 0;
+    font-size: .88rem;
+    line-height: 1.55;
+    color: var(--ink-900);
+    background: var(--aqua-50);
+    border: 1px solid var(--aqua-300);
+    border-radius: var(--radius-sm);
+}
+
+.delivery-notice i {
+    flex: 0 0 auto;
+    margin-top: 2px;
+    color: var(--teal-700);
+}
+
+.checkout-submit {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-top: 24px;
+}
+
+.summary-items {
+    display: grid;
+    gap: 12px;
+    padding: 0;
+    margin: 0 0 18px;
+    list-style: none;
+}
+
+.summary-item {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    justify-content: space-between;
+    font-size: .92rem;
+    color: var(--ink-900);
+}
+
+.summary-item-qty {
+    display: block;
+    margin-top: 2px;
+    font-size: .82rem;
+    color: var(--ink-500);
+}
+
+.summary-item-price {
+    flex: 0 0 auto;
+    font-weight: 600;
+}
+
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    font-size: .92rem;
+    color: var(--ink-500);
+}
+
+.summary-row.is-total {
+    margin-top: 8px;
+    padding-top: 14px;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--ink-900);
+    border-top: 1px solid var(--line);
+}
+
+.summary-row.is-total span:last-child {
+    font-size: 1.1rem;
+}
+
+@media (max-width: 991.98px) {
+    .checkout-summary {
+        position: static;
+    }
+
+    .checkout-panel {
+        padding: 22px;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .checkout-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Product page: one clear way to buy. The price leads, the cart button is the
+   main action, and the long request form waits inside a closed disclosure. */
+.product-buy {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding-bottom: 18px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--line);
+}
+
+.product-buy-price {
+    font-size: 1.85rem;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -.02em;
+    color: var(--ink-900);
+}
+
+.product-buy-stock {
+    margin: 4px 0 0;
+    font-size: .9rem;
+    color: var(--ink-500);
+}
+
+.product-buy-badge {
+    padding: 6px 12px;
+    font-size: .78rem;
+    font-weight: 600;
+    color: var(--teal-700);
+    background: var(--aqua-50);
+    border-radius: 999px;
+}
+
+.product-buy-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+}
+
+.product-buy-button {
+    flex: 1 1 180px;
+    justify-content: center;
+}
+
+.order-request {
+    margin-top: 4px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+}
+
+.order-request summary {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 4px 0;
+    cursor: pointer;
+    list-style: none;
+}
+
+.order-request summary::-webkit-details-marker {
+    display: none;
+}
+
+.order-request summary span {
+    font-size: .95rem;
+    font-weight: 600;
+    color: var(--ink-900);
+}
+
+.order-request summary small {
+    font-size: .84rem;
+    color: var(--ink-500);
+}
+
+.order-request summary:hover span,
+.order-request[open] summary span {
+    color: var(--teal-700);
+}
+
+.order-request[open] summary {
+    margin-bottom: 12px;
 }

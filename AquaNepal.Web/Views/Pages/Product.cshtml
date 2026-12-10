@@ -49,6 +49,14 @@
     }
 
     var productJson = JsonSerializer.Serialize(productData);
+
+    // A failed order comes back to this page. The form sits in a closed
+    // disclosure, so open it again when it holds errors, or the visitor sees a
+    // red box and no reason for it.
+    var orderHasErrors = ViewData.ModelState
+        .Where(entry => entry.Key.Length == 0 || entry.Key.StartsWith("Order.", StringComparison.Ordinal))
+        .SelectMany(entry => entry.Value!.Errors)
+        .Any();
 }
 
 <script type="application/ld+json">@Html.Raw(productJson)</script>
@@ -98,12 +106,15 @@
 
             <div class="col-lg-6">
                 <div class="aqua-card">
-                    <span class="eyebrow">Order request</span>
-                    <h2 class="section-title mb-2" style="font-size:1.5rem;">Request this product</h2>
-                    <p class="muted mb-4">
-                        Send the request and our team confirms stock and the pickup or delivery slot,
-                        usually the same day. Nothing is charged on this page.
-                    </p>
+                    <div class="product-buy">
+                        <div>
+                            <span class="product-buy-price">@ProductDisplay.Money(Model.Price)</span>
+                            <p class="product-buy-stock">
+                                @(Model.InStock ? ProductDisplay.Stock(Model.StockQuantity) : "Out of stock right now")
+                            </p>
+                        </div>
+                        <span class="product-buy-badge">Pay on pickup or delivery</span>
+                    </div>
 
                     @if (!Model.InStock)
                     {
@@ -138,20 +149,32 @@
                     {
                         <div class="alert-aqua is-error" role="alert">
                             <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-                            <div asp-validation-summary="ModelOnly"></div>
+                            <div asp-validation-summary="All"></div>
                         </div>
                     }
 
-                    <form asp-controller="Pages" asp-action="AddToCart" asp-route-slug="@Model.Slug" method="post" class="mb-3">
+                    <form asp-controller="Pages" asp-action="AddToCart" asp-route-slug="@Model.Slug" method="post" class="mb-2">
                         @Html.AntiForgeryToken()
-                        <div class="d-flex flex-wrap gap-2 align-items-center">
-                            <input type="number" name="quantity" value="@Model.Order.Quantity" min="1" max="@Math.Max(1, Model.StockQuantity)" class="form-control" style="width:100px;" />
-                            <button type="submit" class="btn-aqua-outline" disabled="@(!Model.InStock)">
+                        <div class="product-buy-actions">
+                            <input type="number" name="quantity" value="@Model.Order.Quantity" min="1" max="@Math.Max(1, Model.StockQuantity)"
+                                   class="form-control" aria-label="Quantity" style="width:92px;" />
+                            <button type="submit" class="btn-aqua product-buy-button" disabled="@(!Model.InStock)">
                                 <i class="bi bi-cart-plus" aria-hidden="true"></i> Add to cart
                             </button>
                         </div>
                     </form>
 
+                    <p class="form-hint mb-4">
+                        We deliver inside the Kathmandu Valley. Pay on delivery or pickup.
+                        <a asp-controller="Pages" asp-action="Cart">Go to cart</a>
+                    </p>
+
+                    <details class="order-request"@Html.Raw(orderHasErrors ? " open" : string.Empty)>
+                        <summary>
+                            <span>Prefer one short form instead of the cart?</span>
+                            <small>Fill in your details and place the order in one step.</small>
+                        </summary>
+                        <div class="order-request-body">
                     <form asp-controller="Pages" asp-action="Order" asp-route-slug="@Model.Slug" method="post" novalidate>
                         @Html.AntiForgeryToken()
 
@@ -219,13 +242,15 @@
 
                         <div class="d-flex flex-wrap gap-3 align-items-center mt-4">
                             <button type="submit" class="btn-aqua" disabled="@(!Model.InStock)">
-                                <i class="bi bi-bag-check" aria-hidden="true"></i> Request this order
+                                <i class="bi bi-bag-check" aria-hidden="true"></i> Place order
                             </button>
                             <span class="muted" style="font-size:.85rem;">
                                 Total @ProductDisplay.Money(Model.Price * Model.Order.Quantity) at the listed price.
                             </span>
                         </div>
                     </form>
+                        </div>
+                    </details>
                 </div>
 
                 <div class="aqua-card mt-4">

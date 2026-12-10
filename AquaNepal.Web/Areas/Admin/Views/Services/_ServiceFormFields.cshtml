@@ -32,6 +32,16 @@
                   placeholder="What the visit includes, in one or two sentences."></textarea>
         <span asp-validation-for="Description" class="text-danger small"></span>
     </div>
+    <div class="col-12">
+        <label asp-for="BookingPrompt" class="form-label"></label>
+        <textarea asp-for="BookingPrompt" class="form-control" rows="2" maxlength="200"
+                  placeholder="Which details help for this service? e.g. What is broken: seal, glass, filter, pump or light."></textarea>
+        <p class="form-hint">
+            Shown to the customer under "Tell us about the tank" on the booking page once this
+            service is chosen. Leave empty to show one general sentence.
+        </p>
+        <span asp-validation-for="BookingPrompt" class="text-danger small"></span>
+    </div>
     <div class="col-md-6">
         <label asp-for="BasePrice" class="form-label"></label>
         <div class="input-group">

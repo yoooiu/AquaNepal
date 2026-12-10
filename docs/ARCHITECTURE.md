@@ -110,7 +110,7 @@ Roles seeded: **Admin, Manager, Staff, Technician, Receptionist**.
 
 | Entity | Key fields | Relationships |
 | --- | --- | --- |
-| `Service` | Name, Slug (unique), Description, BasePrice, DurationMinutes, IsActive, Icon | 1–N Appointments, InvoiceItems |
+| `Service` | Name, Slug (unique), Description, BookingPrompt, BasePrice, DurationMinutes, IsActive, Icon | 1–N Appointments, InvoiceItems |
 | `Appointment` | ReferenceNumber (unique), AppointmentDate, StartTime, EndTime, Status, AquariumType, Requirements, EstimatedCost, AdminNotes | N–1 Customer, Service, ApplicationUser (technician) |
 
 `Status` enum: Pending → Confirmed → InProgress → Completed, plus Cancelled/Rejected.
@@ -124,6 +124,13 @@ window; back-to-back visits (one ending exactly when the next starts) are allowe
 can be recorded without a technician (a public request) but cannot be **confirmed** until
 one is assigned. The eight advertised services are seeded as reference data on first run,
 and appointments may only be booked against an active service.
+
+`Service.BookingPrompt` is the hint shown on the public booking page under
+"What should we know?" once a service is chosen: for example, the repair prompt asks what
+is broken, and the fish-health prompt asks which fish and what the visitor sees. Admins edit
+it in Services → Edit; an empty prompt falls back to one general sentence, so a new service
+is never left with the wrong wording. The migration that added the column filled the eight
+seeded services, and fills a row only while it is still empty.
 
 ### Inventory & purchasing
 
@@ -359,24 +366,42 @@ notice, because those wait for approval before they appear on the site.
 All three need `FromAddress` (and use `FromName`), and every message carries a plain-text and
 an HTML body built by `Services/EmailTemplates.cs`.
 
-Email stays **off** until it is configured. `Email:Enabled` is `false` in `appsettings.json`,
-and the app validates the section at startup: if it is enabled while `FromAddress` or the
-provider's credentials are missing, the process refuses to start with a message naming the
-missing key rather than silently dropping confirmations. Credentials belong in user-secrets
-or environment variables, never in `appsettings.json`:
+`Email:Enabled` is now `true` in `appsettings.json`, so every order, booking and quote that
+carries an email address sends a confirmation. The shipping values in that file are
+placeholders: `Host` is `smtp.example.com` and `UserName` and `Password` are empty. Until the
+real mailbox details are filled in, a send fails, the reason is logged, and the customer
+still gets the confirmation page. The app validates the section at startup: if it is enabled
+while `FromAddress` or the provider's credentials are missing, the process refuses to start
+with a message naming the missing key rather than silently dropping confirmations.
+
+Non-secret values (`Enabled`, `Provider`, `Host`, `Port`, `FromAddress`, `FromName`,
+`AdminAddress`) can sit in `appsettings.json`. Put the password or API key in user-secrets or
+an environment variable, never in `appsettings.json`:
 
 ```bash
-dotnet user-secrets set "Email:Enabled" "true" --project AquaNepal.Web
-dotnet user-secrets set "Email:FromAddress" "orders@aquanepal.com" --project AquaNepal.Web
-dotnet user-secrets set "Email:Host" "smtp.example.com" --project AquaNepal.Web
+dotnet user-secrets set "Email:Host" "smtp.gmail.com" --project AquaNepal.Web
 dotnet user-secrets set "Email:UserName" "orders@aquanepal.com" --project AquaNepal.Web
-dotnet user-secrets set "Email:Password" "<password>" --project AquaNepal.Web
+dotnet user-secrets set "Email:Password" "<app password>" --project AquaNepal.Web
 ```
 
+A customer who checks out without an email address gets no message, because the address is
+optional at checkout; the business copy still goes to `AdminAddress`.
+
 `Email:AdminAddress` receives the business copy, stock-restock mail, the low-stock digest
-and the daily digest. It falls back to `SiteInfo:Email` when empty. Sending is best effort:
-a failure is logged with the provider's response body and the customer still sees their
-confirmation page, so a mail outage never loses an order.
+and the daily digest. It falls back to `SiteInfo:Email` when empty.
+
+Sending never runs inside the visitor's request. A confirmation is written to a bounded
+in-memory queue (`Services/EmailQueue.cs`) and a background worker
+(`Services/QueuedEmailService.cs`) drains it one message at a time in its own scope, so the
+order page returns as soon as the order is saved and a hung mail server cannot delay it.
+SMTP also gets a hard timeout, `Email:TimeoutSeconds` (default 10 seconds, clamped to 2–60),
+because the built-in `SmtpClient` otherwise waits 100 seconds on a server that connects and
+then says nothing.
+
+Sending is best effort: a failure is logged with the provider's reason and the customer still
+sees their confirmation page, so a mail outage never loses an order. Messages still queued
+when the process stops are lost; the order itself is already in the database and in the admin
+area.
 
 ## 10. Monitoring, health probes and request ids
 

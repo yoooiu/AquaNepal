@@ -27,6 +27,15 @@ public class Service
     [Display(Name = "Description")]
     public string Description { get; set; } = string.Empty;
 
+    /// <summary>
+    /// The hint shown under "Tell us about the tank" on the public booking page once
+    /// this service is chosen, so the visitor knows which details help. Empty falls
+    /// back to one general sentence.
+    /// </summary>
+    [StringLength(200)]
+    [Display(Name = "Booking page prompt")]
+    public string? BookingPrompt { get; set; }
+
     /// <summary>Starting price in NPR. Zero means "quoted after inspection".</summary>
     [Range(0, 1_000_000)]
     [Display(Name = "Base price (NPR)")]

@@ -109,6 +109,7 @@ public static class DatabaseInitializer
                 Name = "Aquarium Installation",
                 Slug = "aquarium-installation",
                 Description = "Complete design and installation of freshwater, planted or reef aquariums, including stand, filtration, lighting and the first cycle.",
+                BookingPrompt = "Tank size, the room or wall, freshwater, planted or reef, and your budget. A photo of the space helps.",
                 BasePrice = 18000m,
                 DurationMinutes = 240,
                 Icon = "bi-tools"
@@ -118,6 +119,7 @@ public static class DatabaseInitializer
                 Name = "Aquarium Cleaning",
                 Slug = "aquarium-cleaning",
                 Description = "Deep cleaning of glass, substrate, decorations and filters, with a partial water change and water quality check.",
+                BookingPrompt = "Tank size, when it was last cleaned, and what you see: algae, cloudy water or dirty glass.",
                 BasePrice = 2500m,
                 DurationMinutes = 90,
                 Icon = "bi-stars"
@@ -127,6 +129,7 @@ public static class DatabaseInitializer
                 Name = "Aquarium Maintenance",
                 Slug = "aquarium-maintenance",
                 Description = "Scheduled weekly, fortnightly or monthly visits that keep your tank stable, clear and healthy all year round.",
+                BookingPrompt = "Tank size, how often you want visits, and what the tank is like now.",
                 BasePrice = 3500m,
                 DurationMinutes = 60,
                 Icon = "bi-calendar2-week"
@@ -136,6 +139,7 @@ public static class DatabaseInitializer
                 Name = "Aquarium Repair",
                 Slug = "aquarium-repair",
                 Description = "Leak repair, resealing, filter and pump servicing, lighting fixes and replacement of worn equipment.",
+                BookingPrompt = "What is wrong: leaking seal, cracked glass, filter, pump or light. A photo of the fault helps.",
                 BasePrice = 0m,
                 DurationMinutes = 90,
                 Icon = "bi-wrench-adjustable"
@@ -145,6 +149,7 @@ public static class DatabaseInitializer
                 Name = "Aquarium Consultation",
                 Slug = "aquarium-consultation",
                 Description = "One-to-one advice on tank size, placement, equipment, budgeting and livestock for homes, offices and restaurants.",
+                BookingPrompt = "The space, your budget and what you want from the tank. No tank yet is fine.",
                 BasePrice = 1500m,
                 DurationMinutes = 45,
                 Icon = "bi-chat-square-text"
@@ -154,6 +159,7 @@ public static class DatabaseInitializer
                 Name = "Fish Health Consultation",
                 Slug = "fish-health-consultation",
                 Description = "Diagnosis and treatment plans for disease, parasites, algae outbreaks and sudden livestock losses.",
+                BookingPrompt = "Which fish, what you see, when it started, and any losses. A photo or video helps.",
                 BasePrice = 2000m,
                 DurationMinutes = 45,
                 Icon = "bi-heart-pulse"
@@ -163,6 +169,7 @@ public static class DatabaseInitializer
                 Name = "Aquascaping",
                 Slug = "aquascaping",
                 Description = "Nature-style layouts with driftwood, stone and live plants, arranged by aquascapers who build them for a living.",
+                BookingPrompt = "Tank size and shape, stone, wood or plants you like, and a photo of a tank you admire.",
                 BasePrice = 12000m,
                 DurationMinutes = 240,
                 Icon = "bi-tree"
@@ -172,6 +179,7 @@ public static class DatabaseInitializer
                 Name = "Custom Aquarium Projects",
                 Slug = "custom-aquarium-projects",
                 Description = "Built-in and large-format aquariums for lobbies, cafés and corporate spaces, delivered as a turnkey project.",
+                BookingPrompt = "The space, the size, your budget and the look you want. Photos of the room help.",
                 BasePrice = 0m,
                 DurationMinutes = 480,
                 Icon = "bi-droplet-half"

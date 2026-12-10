@@ -70,6 +70,14 @@ public class OperationsTests : IClassFixture<AquaNepalWebAppFactory>
 
         await digest.SendAsync();
 
+        // The digest is queued and sent on a background thread, so give the
+        // worker a moment instead of reading the capture straight away.
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (capture.Messages.Count == 0 && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(100);
+        }
+
         var message = Assert.Single(capture.Messages);
         Assert.Contains("Daily digest", message.Subject);
         Assert.Contains("Visits booked today:", message.TextBody);
@@ -82,11 +90,27 @@ public class OperationsTests : IClassFixture<AquaNepalWebAppFactory>
 
     private sealed class CapturingEmailSender : IEmailSender
     {
-        public List<EmailMessage> Messages { get; } = new();
+        private readonly List<EmailMessage> _messages = new();
+
+        /// <summary>A copy, because the background worker writes while the test reads.</summary>
+        public IReadOnlyList<EmailMessage> Messages
+        {
+            get
+            {
+                lock (_messages)
+                {
+                    return _messages.ToList();
+                }
+            }
+        }
 
         public Task<ServiceResult> SendAsync(EmailMessage message)
         {
-            Messages.Add(message);
+            lock (_messages)
+            {
+                _messages.Add(message);
+            }
+
             return Task.FromResult(ServiceResult.Ok("Captured."));
         }
     }

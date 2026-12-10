@@ -357,7 +357,8 @@ public class AppointmentService : IAppointmentService
                 service.Name,
                 service.Slug,
                 service.DurationMinutes,
-                service.BasePrice
+                service.BasePrice,
+                service.BookingPrompt
             })
             .ToListAsync();
 
@@ -365,7 +366,7 @@ public class AppointmentService : IAppointmentService
         {
             Services = catalogue
                 .Select(service => new ServiceOptionViewModel(
-                    service.Id, service.Name, service.DurationMinutes, service.BasePrice))
+                    service.Id, service.Name, service.DurationMinutes, service.BasePrice, service.BookingPrompt))
                 .ToList()
         };
 
@@ -717,7 +718,7 @@ public class AppointmentService : IAppointmentService
             .Where(service => service.IsActive)
             .OrderBy(service => service.Name)
             .Select(service => new ServiceOptionViewModel(
-                service.Id, service.Name, service.DurationMinutes, service.BasePrice))
+                service.Id, service.Name, service.DurationMinutes, service.BasePrice, service.BookingPrompt))
             .ToListAsync();
 
         var roles = new[] { AppRoles.Technician, AppRoles.Staff };

@@ -187,7 +187,7 @@ public class PublicBookingFormViewModel
     public string? AquariumType { get; set; }
 
     [StringLength(1000)]
-    [Display(Name = "Tell us about the tank")]
+    [Display(Name = "What should we know?")]
     public string? Requirements { get; set; }
 
     /// <summary>Set when the visitor arrived from a maintenance plan card.</summary>
